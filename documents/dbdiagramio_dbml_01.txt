@@ -119,6 +119,7 @@ Table committees {
   id uuid [pk]
   committee_team_id uuid [not null, ref: > committee_teams.id]
   name varchar [not null, note: '멤버 이름']
+  type varchar [not null, note: '멤버 구분 (팀장, 팀원)']
 }
 
 Table admin_keys {

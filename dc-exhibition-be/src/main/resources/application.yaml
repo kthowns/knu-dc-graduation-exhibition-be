@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: exhibition
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 26MB
+  datasource:
+    hikari:
+      connection-init-sql: SET TIME ZONE 'UTC'
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations:
+      - classpath:db/migration/core
+      - classpath:db/migration/${spring.profiles.active}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
