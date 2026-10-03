@@ -23,20 +23,33 @@
 ## 1. 공통 규격
 
 ### 1.1 공통 응답 구조
-
+- 성공 시
 ```json
 {
-  "success": true,
-  "data": { },
-  "message": null
+  "message": null,
+  "data": { }
 }
 ```
 
 | 필드 | 타입 | 설명 |
 |------|------|------|
-| `success` | boolean | 요청 성공 여부 |
 | `data` | object \| array \| null | 응답 데이터 |
-| `message` | string \| null | 오류 메시지 (성공 시 null) |
+| `message` | string \| null | 메시지 |
+
+- 실패 시
+```json
+{
+  "errorCode": "COMMON_0001",
+  "message": "서버 내부에 오류가 발생했습니다.",
+  "errors": {}
+}
+```
+
+| 필드          | 타입          | 설명    |
+|-------------|-------------|-------|
+| `errorCode` | string      | 에러코드  |
+| `message`   | string      | 메시지   |
+| `errors`    | map \| null | 필드 에러 |
 
 ### 1.2 페이지네이션 응답 구조
 
