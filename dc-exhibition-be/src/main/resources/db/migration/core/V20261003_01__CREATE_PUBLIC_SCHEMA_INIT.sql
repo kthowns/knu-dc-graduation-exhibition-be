@@ -58,17 +58,17 @@ CREATE TABLE committees
     committee_team_id uuid         NOT NULL,
     name              varchar(255) NOT NULL,
     type              varchar(255) NOT NULL,
-    created_at timestamptz  NOT NULL DEFAULT now(),
-    updated_at timestamptz  NOT NULL DEFAULT now(),
-    deleted_at timestamptz
+    created_at        timestamptz  NOT NULL DEFAULT now(),
+    updated_at        timestamptz  NOT NULL DEFAULT now(),
+    deleted_at        timestamptz,
     CONSTRAINT fk_committees_committee_team_id FOREIGN KEY (committee_team_id) REFERENCES committee_teams (id)
 );
 
 
 CREATE TABLE admin_keys
 (
-    id  uuid PRIMARY KEY,
-    key varchar(255) NOT NULL,
+    id         uuid PRIMARY KEY,
+    key        varchar(255) NOT NULL,
     created_at timestamptz  NOT NULL DEFAULT now(),
     updated_at timestamptz  NOT NULL DEFAULT now(),
     deleted_at timestamptz
@@ -108,7 +108,7 @@ CREATE TABLE projects
     designer_id uuid         NOT NULL,
     type        varchar(255) NOT NULL,
     content     text         NOT NULL,
-    views       bigint          NOT NULL,
+    views       bigint       NOT NULL,
     created_at  timestamptz  NOT NULL DEFAULT now(),
     updated_at  timestamptz  NOT NULL DEFAULT now(),
     deleted_at  timestamptz,
