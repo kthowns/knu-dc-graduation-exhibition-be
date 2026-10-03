@@ -1,6 +1,6 @@
 package com.dc2026.exhibition.project.domain.entity
 
-import com.dc2026.exhibition.common.persistence.entity.BaseEntity
+import com.dc2026.exhibition.common.entity.BaseEntity
 import jakarta.persistence.Entity
 import jakarta.persistence.FetchType
 import jakarta.persistence.JoinColumn

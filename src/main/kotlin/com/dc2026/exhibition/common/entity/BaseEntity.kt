@@ -1,4 +1,4 @@
-package com.dc2026.exhibition.common.persistence.entity
+package com.dc2026.exhibition.common.entity
 
 import jakarta.persistence.Column
 import jakarta.persistence.EntityListeners
