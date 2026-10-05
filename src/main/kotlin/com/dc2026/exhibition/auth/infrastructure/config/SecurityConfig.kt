@@ -32,11 +32,12 @@ class SecurityConfig(
     fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
         http {
             csrf { disable() }
-            cors { corsConfigurationSource() }
+            cors { }
             sessionManagement { sessionCreationPolicy = SessionCreationPolicy.STATELESS }
             authorizeHttpRequests {
-                authorize("/api/v1/**", permitAll)
+                authorize("/api/v1/admin", hasRole("ADMIN"))
                 authorize("/api/v1/admin/**", hasRole("ADMIN"))
+                authorize("/api/v1/**", permitAll)
                 authorize(anyRequest, authenticated)
             }
             addFilterBefore<UsernamePasswordAuthenticationFilter>(jwtAuthenticationFilter())
