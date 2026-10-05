@@ -89,11 +89,12 @@ CREATE TABLE committees
 );
 
 
-CREATE TABLE admin_keys
+CREATE TABLE users
 (
     id         uuid PRIMARY KEY,
-    name       varchar(255) NOT NULL,
-    key        varchar(255) NOT NULL,
+    username   varchar(255) NOT NULL,
+    password   varchar(255) NOT NULL,
+    role       varchar(32)  NOT NULL,
     expired_at timestamptz  NOT NULL DEFAULT now(),
     created_at timestamptz  NOT NULL DEFAULT now(),
     updated_at timestamptz  NOT NULL DEFAULT now(),
@@ -101,8 +102,7 @@ CREATE TABLE admin_keys
     created_by uuid,
     updated_by uuid,
     deleted_by uuid,
-    CONSTRAINT uk_admin_keys_key UNIQUE (key),
-    CONSTRAINT uk_admin_keys_name UNIQUE (name)
+    CONSTRAINT uk_users_username UNIQUE (username)
 );
 
 -- ==========================================

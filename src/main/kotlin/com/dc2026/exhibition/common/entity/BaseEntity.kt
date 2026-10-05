@@ -1,4 +1,4 @@
-package com.dc2026.exhibition.common.persistence.entity
+package com.dc2026.exhibition.common.entity
 
 import jakarta.persistence.Column
 import jakarta.persistence.EntityListeners
@@ -11,7 +11,7 @@ import org.springframework.data.annotation.LastModifiedBy
 import org.springframework.data.annotation.LastModifiedDate
 import org.springframework.data.jpa.domain.support.AuditingEntityListener
 import java.time.Instant
-import java.util.*
+import java.util.UUID
 
 @MappedSuperclass
 @EntityListeners(AuditingEntityListener::class)
@@ -19,13 +19,11 @@ abstract class BaseEntity {
     @Id
     @Column(name = "id", nullable = false, updatable = false)
     @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
-    var id: UUID? = null
-        protected set
+    val id: UUID? = null
 
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
-    var createdAt: Instant? = null
-        protected set
+    val createdAt: Instant? = null
 
     @LastModifiedDate
     @Column(name = "updated_at")
@@ -38,8 +36,7 @@ abstract class BaseEntity {
 
     @CreatedBy
     @Column(name = "created_by", nullable = false, updatable = false)
-    var createdBy: UUID? = null
-        protected set
+    val createdBy: UUID? = null
 
     @LastModifiedBy
     @Column(name = "updated_by")
