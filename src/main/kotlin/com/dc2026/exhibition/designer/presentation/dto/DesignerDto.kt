@@ -1,0 +1,82 @@
+package com.dc2026.exhibition.designer.presentation.dto
+
+import com.dc2026.exhibition.designer.domain.model.DesignerContactType
+import com.dc2026.exhibition.designer.domain.model.DesignerIconType
+import com.dc2026.exhibition.designer.domain.model.DesignerMajorType
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotNull
+import java.time.Instant
+import java.util.UUID
+
+data class CreateDesignerRequest(
+    @NotBlank(message = "이름을 입력해주세요.")
+    val name: String,
+    @NotBlank(message = "설명을 입력해주세요.")
+    val description: String,
+    @NotNull(message = "세부 전공을 입력해주세요.")
+    val majorType: DesignerMajorType
+)
+
+data class UpdateDesignerRequest(
+    @NotBlank(message = "이름을 입력해주세요.")
+    val name: String,
+    @NotBlank(message = "설명을 입력해주세요.")
+    val description: String,
+    @NotNull(message = "세부 전공을 입력해주세요.")
+    val majorType: DesignerMajorType
+)
+
+data class CreateDesignerContactRequest(
+    @NotNull(message = "연락처 타입을 입력해주세요. (EMAIL, PHONE, INSTAGRAM)")
+    val type: DesignerContactType,
+    @NotBlank(message = "내용을 입력해주세요.")
+    val content: String
+)
+
+data class UpdateDesignerContactRequest(
+    @NotNull(message = "연락처 타입을 입력해주세요. (EMAIL, PHONE, INSTAGRAM)")
+    val type: DesignerContactType,
+    @NotBlank(message = "내용을 입력해주세요.")
+    val content: String
+)
+
+data class CreateDesignerIconRequest(
+    @NotBlank(message = "url을 입력해주세요.")
+    val url: String,
+    @NotNull(message = "아이콘 타입을 입력해주세요. BLACK, HOVERED")
+    val type: DesignerIconType
+)
+
+data class UpdateDesignerIconRequest(
+    @NotBlank(message = "url을 입력해주세요.")
+    val url: String,
+    @NotNull(message = "아이콘 타입을 입력해주세요.")
+    val type: DesignerIconType
+)
+
+data class DesignerResponse(
+    val id: UUID,
+    val name: String,
+    val description: String,
+    val majorType: DesignerMajorType,
+    val contacts: List<DesignerContactResponse> = emptyList(),
+    val icons: List<DesignerIconResponse> = emptyList(),
+    val createdAt: Instant,
+    val updatedAt: Instant
+)
+
+data class DesignerContactResponse(
+    val id: UUID,
+    val designerId: UUID,
+    val type: DesignerContactType,
+    val content: String,
+    val createdAt: Instant
+)
+
+data class DesignerIconResponse(
+    val id: UUID,
+    val designerId: UUID,
+    val url: String,
+    val type: DesignerIconType,
+    val createdAt: Instant
+)
