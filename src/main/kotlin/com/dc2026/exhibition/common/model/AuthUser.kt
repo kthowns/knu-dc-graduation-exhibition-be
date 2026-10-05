@@ -1,0 +1,9 @@
+package com.dc2026.exhibition.common.model
+
+import com.dc2026.exhibition.auth.domain.model.UserRole
+import java.util.*
+
+data class AuthUser(
+    val id: UUID,
+    val role: UserRole,
+)
