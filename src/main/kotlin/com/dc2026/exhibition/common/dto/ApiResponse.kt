@@ -12,15 +12,15 @@ data class ApiResponse<T>(
 
         fun <T> ok(
             message: String = DEFAULT_SUCCESS_MESSAGE,
-            data: T?
-        ): ResponseEntity<ApiResponse<T?>> {
+            data: T? = null
+        ): ResponseEntity<ApiResponse<T>> {
             return ResponseEntity.ok(ApiResponse(message, data))
         }
 
         fun <T> created(
             message: String = DEFAULT_SUCCESS_MESSAGE,
-            data: T?
-        ): ResponseEntity<ApiResponse<T?>> {
+            data: T? = null
+        ): ResponseEntity<ApiResponse<T>> {
             return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse(message, data))
         }
     }

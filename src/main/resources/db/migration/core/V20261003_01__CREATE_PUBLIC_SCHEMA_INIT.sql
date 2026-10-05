@@ -94,6 +94,7 @@ CREATE TABLE users
     id         uuid PRIMARY KEY,
     username   varchar(255) NOT NULL,
     password   varchar(255) NOT NULL,
+    role       varchar(32)  NOT NULL,
     expired_at timestamptz  NOT NULL DEFAULT now(),
     created_at timestamptz  NOT NULL DEFAULT now(),
     updated_at timestamptz  NOT NULL DEFAULT now(),
