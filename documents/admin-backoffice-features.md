@@ -52,12 +52,12 @@
 | 테이블 | 주요 컬럼 및 SQL 타입 | 관계·제약 |
 |---|---|---|
 | users | username varchar(255), password varchar(255), role varchar(32), expired_at timestamptz | username 고유 |
-| designers | name varchar(255), description text, major_type varchar(255), views int DEFAULT 0 | name + major_type 고유 |
+| designers | name varchar(255), description text, major_type varchar(255), views bigint DEFAULT 0 | name + major_type 고유 |
 | designer_contacts | designer_id uuid, type varchar(255), content varchar(255) | designer_id → designers |
 | designer_icons | designer_id uuid, url varchar(255), type varchar(255) | designer_id → designers |
 | projects | designer_id uuid, title varchar(255), type varchar(255), content text, views bigint | designer_id → designers, title 고유, DB views 기본값 없음 |
 | project_files | project_id uuid, file_type varchar(255), priority integer DEFAULT 0, url varchar(255) | project_id → projects, 프로젝트별 priority·url 각각 고유 |
-| hashtags | name varchar(255), usage_count int DEFAULT 0 | name 고유 |
+| hashtags | name varchar(255), usage_count bigint DEFAULT 0 | name 고유 |
 | project_hashtags | project_id uuid, hashtag_id uuid | projects·hashtags 참조, hashtag_id + project_id 고유 |
 | professors | name varchar(255), campus varchar(255), lab_address varchar(255) | 교수 기본 정보 |
 | professor_contacts | professor_id uuid, type varchar(255), value varchar(255) | professor_id → professors |
