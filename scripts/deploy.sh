@@ -6,10 +6,13 @@ cd -- "${WORK_DIRECTORY:?Deployment directory is required}"
 [[ -f .env ]] || { echo 'Server .env is missing.' >&2; exit 1; }
 chmod 600 .env
 
-compose() { docker compose --env-file .env -f compose.prod.yml "$@"; }
+compose() {
+  sudo -n --preserve-env=REGISTRY,REPOSITORY,IMAGE_NAME \
+    docker compose --env-file .env -f compose.prod.yml "$@"
+}
 
 printf '%s' "${GHCR_PAT:?GHCR_PAT is required}" \
-  | docker login "$REGISTRY" --username "${GHCR_USERNAME:?GHCR_USERNAME is required}" --password-stdin
+  | sudo -n docker login "$REGISTRY" --username "${GHCR_USERNAME:?GHCR_USERNAME is required}" --password-stdin
 
 compose pull dc-exhibition-api
 compose up -d --wait --wait-timeout 300

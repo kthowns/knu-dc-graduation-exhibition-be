@@ -34,7 +34,7 @@
 ## 서버 준비
 
 - Docker·Compose(`up --wait` 지원), bash, tar 설치
-- 배포 사용자: Docker 실행·배포 경로 쓰기 권한, 로그인 shell은 bash
+- 배포 사용자: 비밀번호 없는 sudo·배포 경로 쓰기 권한, 로그인 shell은 bash
 - 외부 네트워크: `dc-exhibition-net` 생성
 - Nginx: 같은 네트워크 연결, upstream `dc-exhibition-api:8080`
 - 서버 GHCR 로그인: 배포 스크립트에서 자동 실행
@@ -43,7 +43,7 @@
 ## 배포 실행
 
 - SCP: `compose.prod.yml`, `.env` 업로드. `.env`는 매 배포마다 갱신
-- SSH: `scripts/deploy.sh` 실행 → GHCR 로그인 → 이미지 pull → Compose 실행
+- SSH: `scripts/deploy.sh` 실행 → sudo로 GHCR 로그인 → 이미지 pull → Compose 실행
 
 ```bash
 compose pull dc-exhibition-api
