@@ -20,6 +20,6 @@ class Hashtag(
     var name: String,
 
     @Column(name = "usage_count", nullable = false)
-    var usageCount: Int = 0,
+    var usageCount: Long = 0L,
 ) : BaseEntity() {
 }

@@ -8,7 +8,7 @@ CREATE TABLE designers
     name        varchar(255) NOT NULL,
     description text         NOT NULL,
     major_type  varchar(255) NOT NULL,
-    views       int          NOT NULL DEFAULT 0,
+    views       bigint          NOT NULL DEFAULT 0,
     created_at  timestamptz  NOT NULL DEFAULT now(),
     updated_at  timestamptz  NOT NULL DEFAULT now(),
     deleted_at  timestamptz,
@@ -22,7 +22,7 @@ CREATE TABLE hashtags
 (
     id          uuid PRIMARY KEY,
     name        varchar(255) NOT NULL,
-    usage_count int          NOT NULL DEFAULT 0,
+    usage_count bigint          NOT NULL DEFAULT 0,
     created_at  timestamptz  NOT NULL DEFAULT now(),
     updated_at  timestamptz  NOT NULL DEFAULT now(),
     deleted_at  timestamptz,
