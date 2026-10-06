@@ -1,0 +1,55 @@
+# 배포 설정
+
+## 로컬 실행
+
+- 준비: `.env.example`을 `.env`로 복사하고 DB·JWT 값 입력
+- 실행: `./scripts/run-local.sh`
+- API: `http://localhost:8080`, PostgreSQL: `localhost:5432`
+- DB·JWT 값은 `.env`에서 읽음. 빈 필수값이 있으면 실행 중단
+- 이미지 빌드는 스크립트에서 처리, 로컬 네트워크는 Compose 기본 네트워크 사용
+- 중지: `docker compose -f compose.local.yml down`
+
+## 워크플로우
+
+- 테스트: main 대상 PR → PostgreSQL Testcontainers 테스트
+- 배포: main push 또는 main 수동 실행 → 이미지 빌드·GHCR push → 파일 업로드 → Compose 실행
+- 이미지: `<REGISTRY>/<REPOSITORY>/<IMAGE_NAME>:latest`
+- REGISTRY: 워크플로우 변수 `ghcr.io`, REPOSITORY: GitHub가 제공하는 `소유자/저장소` 값
+- 빌드 대상: `linux/amd64`
+
+## GitHub Actions Secrets
+
+| 이름 | 값 |
+|---|---|
+| WORK_DIRECTORY | 서버의 절대 배포 경로 |
+| IMAGE_NAME | 이미지 이름만 입력. 예: `dc-exhibition-api` |
+| ENV_FILE | `.env.example`에 실제 값을 채운 파일 전체 내용 |
+| GHCR_USERNAME | GHCR PAT을 발급한 GitHub 사용자 이름 |
+| GHCR_PAT | 이미지 읽기 권한이 있는 PAT classic (`read:packages`) |
+| SSH_HOST | 서버 주소 |
+| SSH_PORT | SSH 포트. 기본 22 |
+| SSH_USER | 배포 사용자 |
+| SSH_PRIVATE_KEY | 배포용 개인키 |
+
+## 서버 준비
+
+- Docker·Compose(`up --wait` 지원), bash, tar 설치
+- 배포 사용자: Docker 실행·배포 경로 쓰기 권한, 로그인 shell은 bash
+- 외부 네트워크: `dc-exhibition-net` 생성
+- Nginx: 같은 네트워크 연결, upstream `dc-exhibition-api:8080`
+- 서버 GHCR 로그인: 배포 스크립트에서 자동 실행
+- main 브랜치 보호: `Test` 필수 검사 등록
+
+## 배포 실행
+
+- SCP: `compose.prod.yml`, `.env` 업로드. `.env`는 매 배포마다 갱신
+- SSH: `scripts/deploy.sh` 실행 → GHCR 로그인 → 이미지 pull → Compose 실행
+
+```bash
+compose pull dc-exhibition-api
+compose up -d --wait --wait-timeout 300
+```
+
+- API·DB: `dc-exhibition-net`만 사용, 호스트 포트 미공개
+- DB: named volume 사용, `pg_isready` 확인
+- API: 실행 상태만 확인, healthcheck·자동 롤백 없음

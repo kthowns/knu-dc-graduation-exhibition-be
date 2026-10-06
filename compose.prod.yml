@@ -1,0 +1,49 @@
+name: dc-exhibition
+
+services:
+  dc-exhibition-db:
+    image: postgres:17
+    container_name: dc-exhibition-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\"" ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    networks:
+      - dc-exhibition-net
+
+  dc-exhibition-api:
+    image: "${REGISTRY}/${REPOSITORY}/${IMAGE_NAME}:latest"
+    container_name: dc-exhibition-api
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_HOST: dc-exhibition-db
+      DB_PORT: '5432'
+      DB_NAME: ${POSTGRES_DB:?POSTGRES_DB is required}
+      DB_USERNAME: ${POSTGRES_USER:?POSTGRES_USER is required}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      JWT_ACCESS_EXP: ${JWT_ACCESS_EXP:?JWT_ACCESS_EXP is required}
+    depends_on:
+      dc-exhibition-db:
+        condition: service_healthy
+    stop_grace_period: 30s
+    networks:
+      - dc-exhibition-net
+
+volumes:
+  postgres-data:
+
+networks:
+  dc-exhibition-net:
+    external: true
+    name: dc-exhibition-net
