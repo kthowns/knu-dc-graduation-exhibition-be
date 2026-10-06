@@ -9,48 +9,48 @@ import java.time.Instant
 import java.util.UUID
 
 data class CreateDesignerRequest(
-    @NotBlank(message = "이름을 입력해주세요.")
+    @field:NotBlank(message = "이름을 입력해주세요.")
     val name: String,
-    @NotBlank(message = "설명을 입력해주세요.")
+    @field:NotBlank(message = "설명을 입력해주세요.")
     val description: String,
-    @NotNull(message = "세부 전공을 입력해주세요.")
+    @field:NotNull(message = "세부 전공을 입력해주세요.")
     val majorType: DesignerMajorType
 )
 
 data class UpdateDesignerRequest(
-    @NotBlank(message = "이름을 입력해주세요.")
+    @field:NotBlank(message = "이름을 입력해주세요.")
     val name: String,
-    @NotBlank(message = "설명을 입력해주세요.")
+    @field:NotBlank(message = "설명을 입력해주세요.")
     val description: String,
-    @NotNull(message = "세부 전공을 입력해주세요.")
+    @field:NotNull(message = "세부 전공을 입력해주세요.")
     val majorType: DesignerMajorType
 )
 
 data class CreateDesignerContactRequest(
-    @NotNull(message = "연락처 타입을 입력해주세요. (EMAIL, PHONE, INSTAGRAM)")
+    @field:NotNull(message = "연락처 타입을 입력해주세요. (EMAIL, PHONE, INSTAGRAM)")
     val type: DesignerContactType,
-    @NotBlank(message = "내용을 입력해주세요.")
+    @field:NotBlank(message = "내용을 입력해주세요.")
     val content: String
 )
 
 data class UpdateDesignerContactRequest(
-    @NotNull(message = "연락처 타입을 입력해주세요. (EMAIL, PHONE, INSTAGRAM)")
+    @field:NotNull(message = "연락처 타입을 입력해주세요. (EMAIL, PHONE, INSTAGRAM)")
     val type: DesignerContactType,
-    @NotBlank(message = "내용을 입력해주세요.")
+    @field:NotBlank(message = "내용을 입력해주세요.")
     val content: String
 )
 
 data class CreateDesignerIconRequest(
-    @NotBlank(message = "url을 입력해주세요.")
+    @field:NotBlank(message = "url을 입력해주세요.")
     val url: String,
-    @NotNull(message = "아이콘 타입을 입력해주세요. BLACK, HOVERED")
+    @field:NotNull(message = "아이콘 타입을 입력해주세요. BLACK, HOVERED")
     val type: DesignerIconType
 )
 
 data class UpdateDesignerIconRequest(
-    @NotBlank(message = "url을 입력해주세요.")
+    @field:NotBlank(message = "url을 입력해주세요.")
     val url: String,
-    @NotNull(message = "아이콘 타입을 입력해주세요.")
+    @field:NotNull(message = "아이콘 타입을 입력해주세요.")
     val type: DesignerIconType
 )
 
