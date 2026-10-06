@@ -2,6 +2,7 @@ package com.dc2026.exhibition.designer.presentation.controller
 
 import com.dc2026.exhibition.common.dto.ApiResponse
 import com.dc2026.exhibition.common.dto.PageResponse
+import com.dc2026.exhibition.designer.application.service.DesignerService
 import com.dc2026.exhibition.designer.domain.model.DesignerMajorType
 import com.dc2026.exhibition.designer.presentation.dto.CreateDesignerContactRequest
 import com.dc2026.exhibition.designer.presentation.dto.CreateDesignerIconRequest
@@ -17,7 +18,6 @@ import org.springframework.http.ResponseEntity
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
-import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
@@ -30,7 +30,9 @@ import java.util.UUID
 @RestController
 @RequestMapping("/api/v1/admin/designers")
 @PreAuthorize("hasRole('ADMIN')")
-class AdminDesignerController {
+class AdminDesignerController(
+    private val designerService: DesignerService
+) {
 
     @GetMapping
     fun getDesigners(
@@ -61,13 +63,6 @@ class AdminDesignerController {
         @PathVariable designerId: UUID
     ): ResponseEntity<Void> {
         return ResponseEntity.noContent().build()
-    }
-
-    @PatchMapping("/{designerId}/restore")
-    fun restoreDesigner(
-        @PathVariable designerId: UUID
-    ): ResponseEntity<ApiResponse<DesignerResponse>> {
-        return ApiResponse.ok()
     }
 
     @GetMapping("/{designerId}/contacts")
