@@ -23,7 +23,8 @@ abstract class BaseEntity {
 
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
-    val createdAt: Instant? = null
+    var createdAt: Instant? = null
+        protected set
 
     @LastModifiedDate
     @Column(name = "updated_at")
@@ -36,7 +37,8 @@ abstract class BaseEntity {
 
     @CreatedBy
     @Column(name = "created_by", nullable = false, updatable = false)
-    val createdBy: UUID? = null
+    var createdBy: UUID? = null
+        protected set
 
     @LastModifiedBy
     @Column(name = "updated_by")
