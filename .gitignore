@@ -231,6 +231,7 @@ sketch
 
 ### Gradle ###
 .gradle
+.kotlin/
 **/build/
 !src/**/build/
 

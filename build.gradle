@@ -58,6 +58,8 @@ dependencies {
     // JUnit
     testImplementation 'org.jetbrains.kotlin:kotlin-test-junit5'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+    testImplementation 'org.testcontainers:testcontainers-postgresql'
 
     // Flyway: 앱 기동 시 스키마 마이그레이션 (spring.flyway.enabled=true)
     implementation 'org.springframework.boot:spring-boot-starter-flyway'

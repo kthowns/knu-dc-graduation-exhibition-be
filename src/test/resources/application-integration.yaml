@@ -1,0 +1,11 @@
+spring:
+  flyway:
+    enabled: true
+    locations: classpath:db/migration/core
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+jwt:
+  secret: integration-tests-only-secret-key-at-least-32-bytes-long
+  access-token-expiration: 3600000

@@ -40,5 +40,5 @@ class Project(
     ) : BaseEntity() {
 
     @Column(name = "views", nullable = false)
-    var views: Int = 0
+    var views: Long = 0
 }
