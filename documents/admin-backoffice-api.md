@@ -6,13 +6,13 @@
 
 ## 1. 구현 상태와 공통 규격
 
-로그인은 계정 조회, BCrypt 비밀번호 확인, JWT 발급을 수행한다. 나머지 관리 Controller는 요청·응답 계약만 정의한 골격이며 DB 조회·저장·삭제를 수행하지 않는다. `DesignerService`도 비어 있다. 아래 응답 타입은 선언된 계약이고, 현재 관리 API는 조회·수정 시 200, 생성 시 201과 함께 다음 본문을 반환한다.
+로그인은 계정 조회, BCrypt 비밀번호 확인, JWT 발급을 수행한다. Designer API는 Service·Repository에 연결되어 실제 조회·생성·수정·soft delete를 수행하고 선언된 DTO 데이터를 반환한다. 그 외 관리 Controller는 요청·응답 계약만 정의한 골격이며 조회·수정 시 200, 생성 시 201과 함께 다음 본문을 반환한다.
 
 ```json
 { "message": "요청 성공", "data": null }
 ```
 
-삭제는 204 No Content이며 본문이 없다. 현재 데이터를 삭제했다는 의미는 아니다. 성공 응답에 `success` 필드는 없고 `message`는 non-null 문자열이다.
+삭제는 204 No Content이며 본문이 없다. Designer 삭제는 실제 soft delete를 수행한다. 그 외 관리 API의 삭제는 아직 영속성 처리에 연결되지 않았다. 성공 응답에 `success` 필드는 없고 `message`는 non-null 문자열이다.
 
 ### 인증과 요청
 
@@ -26,9 +26,9 @@ JWT가 없거나 유효하지 않으면 인증 객체를 설정하지 않고 Sec
 
 ### 페이지 응답
 
-디자이너·프로젝트·교수·방명록 목록의 기본값은 `page=0`, `size=20`이다. 페이지 크기 상한과 음수 방지 검증은 Controller에 없다. `includeDeleted`, `includeMembers`는 요청 파라미터에 없다. 해시태그 목록은 페이지 응답 타입이지만 `page`, `size` 파라미터가 없다.
+디자이너·프로젝트·교수·방명록 목록의 기본값은 `page=0`, `size=20`이다. Designer는 Service에서 page >= 0, size 1~100을 검증하며 잘못된 값은 400이다. 다른 목록에는 범위 검증이 없다. Designer 목록은 createdAt, id 오름차순으로 정렬한다. `includeDeleted`, `includeMembers`는 요청 파라미터에 없다. 해시태그 목록은 페이지 응답 타입이지만 `page`, `size` 파라미터가 없다.
 
-`PageResponse<T>` 계약 예시(현재 관리 Controller가 반환하는 실제 데이터는 아님):
+`PageResponse<T>` 구조 예시(Designer 목록은 실제 페이지 데이터를 반환하며 다른 목록은 아직 data가 null이다):
 
 ```json
 {
@@ -61,7 +61,7 @@ JWT가 없거나 유효하지 않으면 인증 객체를 설정하지 않고 Sec
 | `BusinessException` | 해당 ErrorCode의 상태 | 해당 ErrorCode | errors 기본값은 빈 객체다. |
 | 그 외 Exception | 500 | `COMMON_0001` | 서버 내부 오류가 발생했습니다. |
 
-`COMMON_0003`은 정의되어 있지만 검증 핸들러는 `COMMON_0002`를 사용한다. JSON·Enum·UUID 바인딩 오류를 개별 400으로 매핑하는 핸들러는 없다. 관리 API의 리소스 없음·중복 충돌 처리는 아직 연결되지 않았다.
+`COMMON_0003`은 정의되어 있지만 검증 핸들러는 `COMMON_0002`를 사용한다. Designer 요청의 잘못된 JSON·Enum·UUID·누락 파라미터는 전용 핸들러에서 400 COMMON_0002로 처리한다. Designer에서 없거나 삭제된 데이터, 다른 디자이너 소유의 하위 데이터는 404 COMMON_0004다. 같은 이름·전공 조합은 409 DESIGNER_0001이며 기존 DB 고유 제약에 따라 삭제된 행도 중복 검사에 포함한다. 다른 관리 API의 리소스 없음·중복 충돌 처리는 아직 연결되지 않았다.
 
 ## 2. 로그인
 
@@ -88,7 +88,7 @@ JWT가 없거나 유효하지 않으면 인증 객체를 설정하지 않고 Sec
 
 ## 3. 관리 API 경로
 
-아래 경로는 `/api/v1/admin` 뒤에 붙인다. 응답 열은 `ApiResponse.data`의 선언된 타입이며 현재 값은 null이다. POST는 201, DELETE는 204(본문 없음), 나머지는 200이다. 물음표 타입의 Query는 선택 항목이다.
+아래 경로는 `/api/v1/admin` 뒤에 붙인다. 응답 열은 `ApiResponse.data` 타입이다. Designer는 실제 데이터를 반환하고 다른 관리 API는 현재 값이 null이다. POST는 201, DELETE는 204(본문 없음), 나머지는 200이다. 물음표 타입의 Query는 선택 항목이다.
 
 ### 디자이너
 
@@ -97,6 +97,7 @@ JWT가 없거나 유효하지 않으면 인증 객체를 설정하지 않고 Sec
 | Method | 경로 | 요청 DTO / Query | 응답 data 타입 |
 |---|---|---|---|
 | GET | `/designers` | `page=0`, `size=20`, `majorType: DesignerMajorType?` | `PageResponse<DesignerResponse>` |
+| GET | `/designers/{designerId}` | 없음 | `DesignerResponse` |
 | POST | `/designers` | `CreateDesignerRequest` | `DesignerResponse` |
 | PUT | `/designers/{designerId}` | `UpdateDesignerRequest` | `DesignerResponse` |
 | DELETE | `/designers/{designerId}` | 없음 | 본문 없음 |
@@ -190,7 +191,7 @@ JWT가 없거나 유효하지 않으면 인증 객체를 설정하지 않고 Sec
 
 소스: [DesignerDto.kt](../src/main/kotlin/com/dc2026/exhibition/designer/presentation/dto/DesignerDto.kt), [ProjectDto.kt](../src/main/kotlin/com/dc2026/exhibition/project/presentation/dto/ProjectDto.kt), [ProfessorDto.kt](../src/main/kotlin/com/dc2026/exhibition/professor/presentation/dto/ProfessorDto.kt), [GuestbookDto.kt](../src/main/kotlin/com/dc2026/exhibition/guestbook/presentation/dto/GuestbookDto.kt), [CommitteeDto.kt](../src/main/kotlin/com/dc2026/exhibition/committee/presentation/dto/CommitteeDto.kt)
 
-Create/Update 쌍의 필드는 동일하며 프로젝트만 생성 시 designerId가 추가된다. 기본값이 명시된 필드 외에는 기본값 없는 non-null 필드다. 문자열 필드는 `@NotBlank`, Enum·UUID 필드는 `@NotNull`이 선언되어 있다. 실제 검증 적용은 어노테이션 대상 및 중첩 검증 설정에 의존한다.
+Create/Update 쌍의 필드는 동일하며 프로젝트만 생성 시 designerId가 추가된다. 기본값이 명시된 필드 외에는 기본값 없는 non-null 필드다. 문자열 필드는 `@NotBlank`, Enum·UUID 필드는 `@NotNull`이 선언되어 있다. Designer DTO는 @field:NotBlank 및 @field:NotNull로 필드 검증을 적용한다. 다른 DTO의 검증 적용은 어노테이션 대상 및 중첩 검증 설정에 의존한다.
 
 | DTO | 필드 |
 |---|---|
@@ -226,7 +227,7 @@ hashtags는 UUID가 아닌 문자열 목록이며 생략 시 빈 목록이다. �
 
 ## 6. 응답 DTO 필드
 
-소스는 5절의 DTO 파일과 같다. 모든 필드는 non-null이며 `CommitteeTeamResponse.members`만 nullable이다. 아래는 선언된 계약이며 현재 관리 API가 반환하는 실제 데이터 예시는 아니다.
+소스는 5절의 DTO 파일과 같다. 모든 필드는 non-null이며 `CommitteeTeamResponse.members`만 nullable이다. Designer 응답은 아래 계약에 따라 실제 값을 반환한다. 다른 관리 응답은 아직 선언된 계약이다.
 
 | DTO | 필드 |
 |---|---|
@@ -248,13 +249,13 @@ hashtags는 UUID가 아닌 문자열 목록이며 생략 시 빈 목록이다. �
 
 ## 7. 현재 정의되지 않은 API
 
-디자이너·해시태그·교수·방명록·위원회 팀 단건 조회, 교수 연락처 목록 조회, 조회수 초기화는 현재 Controller에 없다.
+해시태그·교수·방명록·위원회 팀 단건 조회, 교수 연락처 목록 조회, 조회수 초기화는 현재 Controller에 없다.
 
 프로젝트 파일 개별 생성·수정·삭제 및 우선순위 일괄 변경, 프로젝트 해시태그 연결의 별도 조회·추가·삭제 API도 없다. 프로젝트 생성·수정 DTO에 파일과 해시태그 목록이 포함된다.
 
 
 ## 8. 삭제 정책
 
-삭제는 soft delete로 처리한다. 삭제된 데이터는 DB에만 보존하고 백오피스 목록·조회·수정 대상에서 제외한다. 복구 API와 삭제 데이터 관리 기능은 제공하지 않는다. 상위 데이터 삭제 시 하위 데이터도 함께 soft delete한다. 프로젝트 삭제 시 파일·해시태그 연결을, 팀 삭제 시 팀원을 삭제하는 방향이다. 공유 해시태그 원본은 프로젝트의 하위 소유 데이터가 아니므로 프로젝트 삭제 대상으로 포함하지 않는다. Designer–Project 간 소유 관계는 별도 설계 논의가 필요하다.
+삭제는 soft delete로 처리한다. 삭제된 데이터는 DB에만 보존하고 백오피스 목록·조회·수정 대상에서 제외한다. 복구 API와 삭제 데이터 관리 기능은 제공하지 않는다. 상위 데이터 삭제 시 하위 데이터도 함께 soft delete한다. 프로젝트 삭제 시 파일·해시태그 연결을, 팀 삭제 시 팀원을 삭제하는 방향이다. 공유 해시태그 원본은 프로젝트의 하위 소유 데이터가 아니므로 프로젝트 삭제 대상으로 포함하지 않는다. 현재 Designer–Project 외래키와 JPA 관계를 유지한다. 디자이너 삭제 시 소속 프로젝트·파일·해시태그 연결도 함께 soft delete한다.
 
-현재 관리 Controller의 삭제는 204만 반환하므로 위 정책에 따른 영속성 처리는 서비스 구현 시 적용해야 한다.
+Designer는 한 트랜잭션에서 연락처·아이콘·프로젝트·프로젝트 파일·해시태그 연결을 soft delete한다. 기존 삭제 행의 삭제 시각·삭제자를 덮어쓰지 않으며 공유 해시태그 원본은 유지한다. 삭제자의 UUID는 인증 principal에서 가져온다. 다른 관리 Controller의 삭제는 아직 204만 반환하므로 서비스 구현 시 동일 정책을 적용해야 한다.

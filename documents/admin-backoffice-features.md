@@ -9,7 +9,7 @@
 
 백오피스는 디자이너, 프로젝트, 해시태그, 교수, 방명록, 운영위원회 팀·팀원을 관리하기 위한 API를 정의한다. 기술 기반은 Kotlin, Spring Boot, Spring Security, JPA, PostgreSQL, Flyway다.
 
-현재 로그인은 실제 계정 조회와 JWT 발급을 수행한다. 관리 Controller들은 경로·요청·응답 타입이 정의된 상태이며, 비즈니스 로직이나 영속성 처리는 연결되지 않았다. DesignerService도 비어 있다. 관리 조회·생성·수정는 data가 null인 성공 응답, 삭제는 본문 없는 204를 반환한다. 아래 기능은 Controller에 정의된 범위이며 데이터 관리가 실제로 완료되는 상태를 뜻하지 않는다.
+현재 로그인과 Designer 패키지는 구현되어 있다. Designer는 목록·단건 조회·생성·수정·soft delete, 연락처·아이콘 관리 및 디자이너 삭제에 따른 프로젝트 하위 데이터 연쇄 soft delete를 수행한다. 나머지 관리 Controller는 경로·요청·응답 계약만 정의되어 있으며 data가 null인 성공 응답 또는 본문 없는 204를 반환한다.
 
 세부 경로와 DTO는 [API 명세서](admin-backoffice-api.md)를 참고한다.
 
@@ -26,7 +26,7 @@
 
 | 영역 | Controller에 정의된 기능 | 요청 및 응답의 주요 내용 |
 |---|---|---|
-| 디자이너 | 목록, 생성, 수정, 삭제 | 이름, 소개, 전공. 목록은 page·size 및 선택 majorType을 받는다. 응답 DTO는 연락처·아이콘 목록을 포함한다. |
+| 디자이너 | 목록, 단건, 생성, 수정, 삭제 | 이름, 소개, 전공. 목록은 page·size 및 선택 majorType을 받는다. 단건은 활성 연락처·아이콘을 포함하고 없거나 삭제된 디자이너는 404다. |
 | 디자이너 연락처 | 목록, 추가, 수정, 삭제 | type: EMAIL / PHONE / INSTAGRAM, content |
 | 디자이너 아이콘 | 목록, 추가, 수정, 삭제 | url, type: BLACK / HOVERED |
 | 프로젝트 | 목록, 단건, 생성, 수정, 삭제 | 생성은 designerId, type, files, content, hashtags. 수정은 designerId 제외. 목록은 page·size, 선택 designerId·type을 받는다. |
@@ -41,7 +41,7 @@
 
 디자이너 전공은 VISUAL / INDUSTRIAL, 프로젝트 유형은 VISUAL / INDUSTRIAL / DS다. 요청에 files가 필요하지만 빈 배열 금지 선언은 없으며 hashtags는 생략 시 빈 목록이다. 파일 교체·순서 재계산·해시태그 신규 생성 및 연결 정책은 아직 구현되어 있지 않다.
 
-현재 디자이너·해시태그·교수·방명록·팀 단건 조회, 교수 연락처 목록, 조회수 초기화, 파일 개별 변경·우선순위 일괄 변경 API는 없다. includeDeleted와 includeMembers도 정의되어 있지 않다.
+현재 해시태그·교수·방명록·팀 단건 조회, 교수 연락처 목록, 조회수 초기화, 파일 개별 변경·우선순위 일괄 변경 API는 없다. includeDeleted와 includeMembers도 정의되어 있지 않다.
 
 ## 4. 데이터 모델
 
@@ -70,12 +70,12 @@
 ### 현재 계층 간 차이
 
 - Project 엔티티와 DB는 title을 요구하지만 프로젝트 요청·응답 DTO에는 title이 없다.
-- 프로젝트 views는 엔티티에서 Int, DB에서 bigint, 응답 DTO에서 Long이다.
+- 프로젝트 views는 엔티티·응답 DTO에서 Long, DB에서 bigint로 일치한다.
 - Committee 요청·응답 DTO와 DB에는 type이 있지만 Committee 엔티티에는 type 속성이 없다.
 - 교수 연락처 API는 contactType·contactValue, 엔티티·DB는 type·value를 사용한다.
 - Hashtag 엔티티의 name은 updatable=false지만 수정 Controller 및 DTO는 정의되어 있다.
 - 디자이너 views와 해시태그 usage_count는 DB·엔티티에 있지만 응답 DTO에는 없다.
-- API 응답에는 deletedAt이 없으며, 위 DB 제약과 API 계약을 연결하는 변환·서비스 로직은 아직 없다.
+- API 응답에는 deletedAt이 없으며, Designer는 DTO 변환과 Service·Repository가 연결되어 있다. 나머지 관리 API의 변환·서비스 로직은 아직 없다.
 
 ## 5. 공통 정책과 적용 범위
 
@@ -85,14 +85,25 @@ BaseEntity는 UUID v7 생성을 선언한다. createdAt·updatedAt과 createdBy�
 
 ### Soft Delete
 
-BaseEntity.delete(userId)는 deletedAt과 deletedBy를 설정한다. 복구 메서드와 복구 API는 제공하지 않는다. 삭제된 데이터는 DB에만 보존하고 백오피스 목록·조회·수정 대상에서 제외한다. includeDeleted 같은 삭제 데이터 관리 기능도 제공하지 않는다.
+BaseEntity.delete(userId)는 deletedAt과 deletedBy를 설정한다. BaseEntity.restore()는 향후 사용을 위해 유지하며 두 삭제 필드를 null로 초기화한다. 현재 백오피스에서는 복구 API를 제공하거나 이 메서드를 호출하지 않는다. 삭제된 데이터는 DB에만 보존하고 백오피스 목록·조회·수정 대상에서 제외한다. includeDeleted 같은 삭제 데이터 관리 기능도 제공하지 않는다.
 
-상위 데이터 soft delete 시 하위 소유 데이터도 함께 soft delete한다. 디자이너의 연락처·아이콘, 프로젝트의 파일·해시태그 연결, 위원회 팀의 팀원, 교수의 연락처가 해당한다. 공유 해시태그 원본은 프로젝트 삭제 시 삭제하지 않는다. Designer–Project 소유 관계와 디자이너 삭제 시 프로젝트 처리는 관계 설계 논의 후 확정한다.
+상위 데이터 soft delete 시 하위 소유 데이터도 함께 soft delete한다. 디자이너의 연락처·아이콘, 프로젝트의 파일·해시태그 연결, 위원회 팀의 팀원, 교수의 연락처가 해당한다. 공유 해시태그 원본은 프로젝트 삭제 시 삭제하지 않는다. 현재 Designer–Project의 외래키와 JPA 관계를 유지하고 디자이너 삭제 시 소속 프로젝트도 함께 soft delete한다. 프로젝트 삭제 처리는 Project 측 인터페이스로 분리하여 Designer가 Project 엔티티를 직접 변경하지 않는다.
 
-현재 관리 Controller는 delete 메서드를 호출하지 않으며 삭제 제외·연쇄 soft delete 로직도 아직 연결되어 있지 않다. 위 정책은 서비스 구현 시 적용한다. 로그인 계정 조회는 deleted_at IS NULL을 적용한다.
+Designer는 활성 데이터만 조회·수정하며 하위 데이터 조회에서도 활성 부모를 검증한다. 상위 삭제는 연락처·아이콘·프로젝트·파일·해시태그 연결을 같은 트랜잭션에서 삭제하고 실패 시 롤백한다. 기존 삭제 데이터의 삭제 시각·삭제자는 유지한다. 다른 관리 Controller에는 이 정책이 아직 연결되지 않았다. 로그인 계정 조회는 deleted_at IS NULL을 적용한다.
 
 ### 응답과 검증
 
 성공 응답은 message와 data, 오류 응답은 errorCode·message·errors 구조다. success 필드는 없다. page·size 목록 계약에는 content·totalPages·totalElements·page·size·hasNext가 포함된다.
 
-DTO에는 NotBlank·NotNull 등의 검증 선언이 있고 Controller는 요청 본문에 Valid를 선언한다. 프로젝트 파일 목록의 중첩 Valid, URL 형식 검증, priority 범위 검증은 없다. 검증 예외는 COMMON_0002로 처리한다. 현재 리소스 없음·중복 충돌 및 Security 단계 오류의 공통 본문은 관리 API에서 보장되지 않는다.
+DTO에는 NotBlank·NotNull 등의 검증 선언이 있고 Controller는 요청 본문에 Valid를 선언한다. 프로젝트 파일 목록의 중첩 Valid, URL 형식 검증, priority 범위 검증은 없다. 검증 예외는 COMMON_0002로 처리한다. Designer는 리소스 없음·삭제 데이터·다른 디자이너 소유 하위 ID를 404로, 같은 이름·전공 조합을 409로 처리한다. 고유 제약이 삭제된 행에도 적용되므로 동일 조합 재등록은 허용하지 않는다. Designer의 잘못된 JSON·Enum·UUID는 400이다. Security 단계 오류의 공통 본문은 보장되지 않는다.
+
+
+### Designer 조회와 동시 변경
+
+Designer 목록은 page >= 0, size 1~100을 검증하고 createdAt·id 오름차순으로 정렬한다. 페이지의 연락처·아이콘은 각 한 번의 일괄 조회로 조합한다. 하위 데이터 쓰기와 상위 삭제는 같은 디자이너 행에 쓰기 잠금을 사용하여 직렬화한다. 향후 Project 생성·변경도 디자이너 잠금을 먼저 얻은 뒤 활성 상태를 확인해야 삭제와 동시에 새 프로젝트가 연결되는 일을 방지할 수 있다.
+
+## 6. 테스트 실행
+
+Docker를 실행한 상태에서 `./gradlew test`로 전체 테스트를 실행한다. 통합 테스트는 Testcontainers의 PostgreSQL 17을 사용하며 로컬 개발 DB나 환경변수의 DB 계정에 연결하지 않는다. Spring Boot의 ServiceConnection이 컨테이너의 연결 정보를 제공한다.
+
+integration 프로필은 실제 core Flyway 마이그레이션을 적용하고 Hibernate ddl-auto=validate로 엔티티 매핑을 검증한다. H2 및 Hibernate 자동 스키마 생성은 사용하지 않는다. Designer 통합 테스트는 CRUD·감사 필드·삭제 데이터 제외·하위 소유 관계·연쇄 soft delete·트랜잭션 롤백과 DB 외래키·고유 제약을 확인한다. Controller 테스트는 별도로 HTTP 응답과 요청 검증을 확인한다.
