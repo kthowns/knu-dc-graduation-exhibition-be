@@ -9,7 +9,8 @@
 - Designer: 조회·생성·수정·삭제 및 하위 데이터 관리 Service 구현
 - 전시 데이터의 생성·수정·삭제 REST 엔드포인트 없음
 - 백오피스: Thymeleaf 로그인·대시보드·관리 영역 화면, ADMIN 세션 인증
-- 관리 영역의 데이터 목록·등록·수정·삭제 화면 기능: 미구현
+- Designer 백오피스: 목록·등록·수정·삭제, 연락처 관리, 기본·호버 이미지 업로드·미리보기·저장
+- Designer 외 관리 영역: 화면 뼈대 제공, 데이터 관리 기능 미구현
 
 명세: [조회 REST API](admin-backoffice-api.md)
 
@@ -31,6 +32,7 @@
 - 기본 저장 위치: `./uploads`. `storage.local.directory`로 변경 가능
 - 기본 URL 접두사: `/images`. `storage.local.public-base-url`에 공개 도메인을 설정하면 절대 URL 반환
 - 저장소 계약: `ImageStorage.store(ImageFile): StoredImage`. 로컬 경로·MultipartFile을 계약에 노출하지 않으며 저장소 구현이 공개 URL 반환
+- 저장소 패키지: `backoffice/application/storage`, `backoffice/infrastructure/storage`
 - S3·R2 저장소 구현 및 브라우저 직접 업로드는 미구현
 - 업로드는 이미지 저장만 수행하며 DesignerIcon을 생성하지 않음. 파일의 자동 삭제·정리 기능 없음
 
@@ -41,7 +43,9 @@
 | GET /admin/login | 로그인 | 계정·비밀번호 입력, 실패·로그아웃 안내 |
 | POST /admin/login | 로그인 처리 | ADMIN 계정 인증, 세션 생성 |
 | GET /admin | 대시보드 | 관리 메뉴 및 영역별 바로가기 |
-| GET /admin/designers | 디자이너 | 디자이너·연락처·아이콘 관리 화면 뼈대 |
+| GET /admin/designers | 디자이너 | 전공 필터·20건 단위 페이지 목록 |
+| GET /admin/designers/new | 디자이너 등록 | 이름·소개·전공 입력 |
+| GET /admin/designers/{id} | 디자이너 수정 | 기본 정보·연락처·이미지 관리 |
 | GET /admin/projects | 작품 | 작품·파일·해시태그 연결 관리 화면 뼈대 |
 | GET /admin/hashtags | 해시태그 | 해시태그 관리 화면 뼈대 |
 | GET /admin/professors | 교수 | 교수·연락처 관리 화면 뼈대 |
@@ -50,11 +54,28 @@
 | GET /admin/users | 관리자 계정 | 계정 관리 화면 뼈대 |
 | POST /admin/logout | 로그아웃 | 세션 종료, 로그인 화면 이동 |
 
-- 각 관리 화면은 공통 사이드바·헤더·테이블을 제공한다. 등록·수정·삭제 버튼은 비활성 상태다.
+- Designer 외 관리 화면의 등록·수정·삭제 버튼은 비활성 상태다.
 - 로그인 계정은 users에 등록된 ADMIN을 사용한다. 기본 계정을 자동 생성하지 않는다.
 - 세션은 서버 메모리에 저장되며 비활성 30분 후 만료된다. 서버 재기동 후에는 다시 로그인한다.
 - 세션 쿠키는 HttpOnly·SameSite=Lax를 사용한다.
 - `/admin/**`는 세션 인증 체인, REST는 JWT 체인을 사용하며 인증을 공유하지 않는다.
+
+### Designer 관리
+
+- `POST /admin/designers`: 등록. 성공 후 수정 화면으로 이동
+- `POST /admin/designers/{id}`: 기본 정보 수정
+- `POST /admin/designers/{id}/delete`: Designer 및 연락처·아이콘·연결 작품·작품 하위 데이터 soft delete
+- `POST /admin/designers/{id}/contacts`: 연락처 추가
+- `POST /admin/designers/{id}/contacts/{contactId}`: 연락처 수정
+- `POST /admin/designers/{id}/contacts/{contactId}/delete`: 연락처 soft delete
+- `POST /admin/designers/{id}/icons`: 이미지 정보 추가
+- `POST /admin/designers/{id}/icons/{iconId}`: 이미지 정보 수정
+- `POST /admin/designers/{id}/icons/{iconId}/delete`: 이미지 정보 soft delete
+- BLACK: 기본 프로필 이미지. HOVERED: 호버 프로필 이미지
+- 이미지 선택 시 업로드 API 호출 → 반환 URL로 미리보기 → 저장 버튼으로 DesignerIcon 반영
+- 기본 정보 입력 오류·중복 등록은 입력값을 유지하고 오류 표시. 연락처·이미지 오류는 수정 화면에 안내
+- 파일 교체·아이콘 삭제·Designer 삭제 시 실제 이미지 파일은 보관. 업로드 후 저장하지 않은 파일도 자동 정리하지 않음
+- 비즈니스 로직과 삭제 감사 정보는 기존 DesignerService 및 세션의 AuthUser 사용
 
 ## 3. 현재 조회 기능
 
@@ -122,3 +143,5 @@ Designer는 삭제 데이터를 제외하고 연락처·아이콘을 응답에 �
 - Designer Service 통합 테스트: CRUD·soft delete·DB 제약 검증
 - 통합 테스트 환경: PostgreSQL 17 Testcontainers·실제 Flyway·Hibernate validate
 - 백오피스 통합 테스트: 로그인·로그아웃·CSRF·ADMIN 권한·화면 렌더링·JWT/세션 분리 검증
+- Designer 백오피스 통합 테스트: 기본 정보·연락처·이미지 CRUD, 전공 필터, 입력 검증·중복 오류·삭제 후 조회·권한 검증
+- 이미지 저장 테스트: 파일 형식·크기 검증, UUID 파일명·공개 URL·업로드 접근 제어·공개 이미지 조회 검증
