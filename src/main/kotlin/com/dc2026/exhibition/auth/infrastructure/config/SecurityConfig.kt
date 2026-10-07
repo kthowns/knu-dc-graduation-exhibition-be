@@ -4,6 +4,7 @@ import com.dc2026.exhibition.auth.infrastructure.jwt.JwtAuthenticationFilter
 import com.dc2026.exhibition.auth.infrastructure.jwt.JwtProperties
 import com.dc2026.exhibition.auth.infrastructure.jwt.JwtProvider
 import org.springframework.boot.context.properties.EnableConfigurationProperties
+import org.springframework.boot.web.servlet.FilterRegistrationBean
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.security.authentication.AuthenticationManager
@@ -37,8 +38,6 @@ class SecurityConfig(
             cors { }
             sessionManagement { sessionCreationPolicy = SessionCreationPolicy.STATELESS }
             authorizeHttpRequests {
-                authorize("/api/v1/admin", hasRole("ADMIN"))
-                authorize("/api/v1/admin/**", hasRole("ADMIN"))
                 authorize("/api/v1/**", permitAll)
                 authorize(anyRequest, authenticated)
             }
@@ -83,5 +82,11 @@ class SecurityConfig(
     @Bean
     fun jwtAuthenticationFilter(): JwtAuthenticationFilter {
         return JwtAuthenticationFilter(jwtProvider)
+    }
+
+    @Bean
+    fun jwtFilterRegistration(filter: JwtAuthenticationFilter): FilterRegistrationBean<JwtAuthenticationFilter> {
+        // Register JWT only in the API security chain, not as a global servlet filter.
+        return FilterRegistrationBean(filter).apply { isEnabled = false }
     }
 }

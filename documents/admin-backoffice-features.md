@@ -8,7 +8,8 @@
 - REST API: `/api/v1`의 공개 조회 GET 엔드포인트와 JWT 로그인
 - Designer: 조회·생성·수정·삭제 및 하위 데이터 관리 Service 구현
 - 전시 데이터의 생성·수정·삭제 REST 엔드포인트 없음
-- 백오피스 화면·세션 인증: 미구현
+- 백오피스: Thymeleaf 로그인·대시보드·관리 영역 화면, ADMIN 세션 인증
+- 관리 영역의 데이터 목록·등록·수정·삭제 화면 기능: 미구현
 
 명세: [조회 REST API](admin-backoffice-api.md)
 
@@ -16,7 +17,32 @@
 
 - 조회 GET 엔드포인트: JWT 불필요, `/api/v1/**` permitAll 적용
 - 로그인: `POST /api/v1/auth/login`, users 조회·BCrypt 검증·JWT 발급
-- 인증 방식: JWT 필터와 stateless 보안 설정
+- REST 인증: JWT 필터와 stateless 보안 설정
+- 백오피스 인증: users 계정·BCrypt 비밀번호·ADMIN 역할 확인 후 세션 생성
+- `/admin/**`: ADMIN 전용. 로그인 화면과 정적 CSS는 인증 없이 제공
+- 백오피스 POST 폼: CSRF 보호, 로그아웃 시 세션 종료
+
+### 백오피스 화면
+
+| 경로 | 화면 | 제공 기능 |
+|---|---|---|
+| GET /admin/login | 로그인 | 계정·비밀번호 입력, 실패·로그아웃 안내 |
+| POST /admin/login | 로그인 처리 | ADMIN 계정 인증, 세션 생성 |
+| GET /admin | 대시보드 | 관리 메뉴 및 영역별 바로가기 |
+| GET /admin/designers | 디자이너 | 디자이너·연락처·아이콘 관리 화면 뼈대 |
+| GET /admin/projects | 작품 | 작품·파일·해시태그 연결 관리 화면 뼈대 |
+| GET /admin/hashtags | 해시태그 | 해시태그 관리 화면 뼈대 |
+| GET /admin/professors | 교수 | 교수·연락처 관리 화면 뼈대 |
+| GET /admin/guestbooks | 방명록 | 방명록 관리 화면 뼈대 |
+| GET /admin/committee-teams | 운영위원회 | 팀·팀원 관리 화면 뼈대 |
+| GET /admin/users | 관리자 계정 | 계정 관리 화면 뼈대 |
+| POST /admin/logout | 로그아웃 | 세션 종료, 로그인 화면 이동 |
+
+- 각 관리 화면은 공통 사이드바·헤더·테이블을 제공한다. 등록·수정·삭제 버튼은 비활성 상태다.
+- 로그인 계정은 users에 등록된 ADMIN을 사용한다. 기본 계정을 자동 생성하지 않는다.
+- 세션은 서버 메모리에 저장되며 비활성 30분 후 만료된다. 서버 재기동 후에는 다시 로그인한다.
+- 세션 쿠키는 HttpOnly·SameSite=Lax를 사용한다.
+- `/admin/**`는 세션 인증 체인, REST는 JWT 체인을 사용하며 인증을 공유하지 않는다.
 
 ## 3. 현재 조회 기능
 
@@ -83,3 +109,4 @@ Designer는 삭제 데이터를 제외하고 연락처·아이콘을 응답에 �
 - Designer Controller 테스트: 조회 경로·조회 파라미터·응답·오류 처리 검증
 - Designer Service 통합 테스트: CRUD·soft delete·DB 제약 검증
 - 통합 테스트 환경: PostgreSQL 17 Testcontainers·실제 Flyway·Hibernate validate
+- 백오피스 통합 테스트: 로그인·로그아웃·CSRF·ADMIN 권한·화면 렌더링·JWT/세션 분리 검증

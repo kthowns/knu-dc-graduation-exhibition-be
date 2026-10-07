@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:fragment="layout(pageTitle, activeSection, content)">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${pageTitle + ' · DC 2026'}">DC 2026</title>
+  <link rel="stylesheet" th:href="@{/admin/assets/admin.css}">
+</head>
+<body>
+<div class="admin-shell">
+  <aside class="sidebar">
+    <a class="brand brand-light" th:href="@{/admin}"><span class="brand-mark">DC</span><span>2026<br><small>BACKOFFICE</small></span></a>
+    <p class="nav-label">OVERVIEW</p>
+    <nav aria-label="관리 메뉴">
+      <a th:href="@{/admin}" th:classappend="${activeSection == 'dashboard'} ? 'active'" th:attr="aria-current=${activeSection == 'dashboard' ? 'page' : null}">운영 대시보드</a>
+      <p class="nav-label">MANAGEMENT</p>
+      <a th:each="entry : ${sections}" th:href="@{/admin/{path}(path=${entry.path})}"
+         th:text="${entry.title}" th:classappend="${entry.path == activeSection} ? 'active'"
+         th:attr="aria-current=${entry.path == activeSection ? 'page' : null}">관리 메뉴</a>
+    </nav>
+    <div class="sidebar-footer"><span class="status-dot"></span> KNU DC 졸업전시</div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <div><span class="muted">관리자</span><span class="breadcrumb-separator">/</span><span th:text="${pageTitle}">대시보드</span></div>
+      <div class="topbar-actions">
+        <span class="badge">ADMIN</span>
+        <form th:action="@{/admin/logout}" method="post"><button class="button button-small" type="submit">로그아웃</button></form>
+      </div>
+    </header>
+    <main class="page-content" th:replace="${content}"></main>
+    <footer class="workspace-footer">DC 2026 · 전시 운영 관리</footer>
+  </div>
+</div>
+</body>
+</html>

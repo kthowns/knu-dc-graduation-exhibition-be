@@ -5,6 +5,7 @@
 - 준비: `.env.example`을 `.env`로 복사하고 DB·JWT 값 입력
 - 실행: `./scripts/run-local.sh`
 - API: `http://localhost:8080`, PostgreSQL: `localhost:5432`
+- 백오피스: `http://localhost:8080/admin/login`, users의 ADMIN 계정으로 로그인
 - DB·JWT 값은 `.env`에서 읽음. 빈 필수값이 있으면 실행 중단
 - 이미지 빌드는 스크립트에서 처리, 로컬 네트워크는 Compose 기본 네트워크 사용
 - 중지: `docker compose -f compose.local.yml down`

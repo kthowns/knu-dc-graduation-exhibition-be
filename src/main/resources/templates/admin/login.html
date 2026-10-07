@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>관리자 로그인 · DC 2026</title>
+  <link rel="stylesheet" th:href="@{/admin/assets/admin.css}">
+</head>
+<body class="login-body">
+<main class="login-shell">
+  <section class="login-intro">
+    <a class="brand brand-light" th:href="@{/admin/login}"><span class="brand-mark">DC</span><span>2026 EXHIBITION</span></a>
+    <div>
+      <p class="eyebrow">KNU DESIGN CONVERGENCE</p>
+      <h1>전시를 만드는<br>사람들을 위한 공간.</h1>
+      <p>디자이너와 작품, 전시의 모든 이야기를<br>한 곳에서 관리하세요.</p>
+    </div>
+    <span class="intro-footer">GRADUATION EXHIBITION · BACKOFFICE</span>
+  </section>
+  <section class="login-panel" aria-labelledby="login-title">
+    <span class="badge">ADMIN ONLY</span>
+    <h2 id="login-title">관리자 로그인</h2>
+    <p class="muted">등록된 관리자 계정으로 로그인하세요.</p>
+    <p class="notice notice-error" role="alert" th:if="${param.error != null}">계정 또는 비밀번호를 확인해주세요.</p>
+    <p class="notice" role="status" th:if="${param.logout != null}">로그아웃되었습니다.</p>
+    <form th:action="@{/admin/login}" method="post" class="login-form">
+      <label for="username">계정</label>
+      <input id="username" name="username" autocomplete="username" maxlength="255" required autofocus placeholder="관리자 계정">
+      <label for="password">비밀번호</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="비밀번호">
+      <button class="button button-primary" type="submit">로그인</button>
+    </form>
+    <p class="login-help">계정 문의는 전시 운영 담당자에게 연락해주세요.</p>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,183 @@
+package com.dc2026.exhibition.backoffice
+
+import com.dc2026.exhibition.auth.domain.entity.User
+import com.dc2026.exhibition.auth.domain.model.UserRole
+import com.dc2026.exhibition.auth.infrastructure.jwt.JwtProvider
+import com.dc2026.exhibition.auth.infrastructure.persistence.repository.UserJpaRepository
+import com.dc2026.exhibition.common.model.AuthUser
+import com.dc2026.exhibition.support.PostgreSqlTestConfiguration
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.beans.factory.annotation.Value
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.context.annotation.Import
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
+import org.springframework.security.core.authority.SimpleGrantedAuthority
+import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.security.crypto.password.PasswordEncoder
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user
+import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
+import org.springframework.test.context.ActiveProfiles
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get as mockGet
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
+import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.support.TransactionTemplate
+import org.springframework.web.context.WebApplicationContext
+import tools.jackson.databind.json.JsonMapper
+import java.net.CookieManager
+import java.net.CookiePolicy
+import java.net.URI
+import java.net.URLEncoder
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.nio.charset.StandardCharsets
+import java.time.Instant
+import java.util.UUID
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@ActiveProfiles("integration")
+@Import(PostgreSqlTestConfiguration::class)
+class BackofficeIntegrationTests {
+    @Autowired private lateinit var users: UserJpaRepository
+    @Autowired private lateinit var encoder: PasswordEncoder
+    @Autowired private lateinit var jwt: JwtProvider
+    @Autowired private lateinit var transactions: PlatformTransactionManager
+    @Autowired private lateinit var context: WebApplicationContext
+    @Value("\${local.server.port}") private var port: Int = 0
+    private lateinit var admin: User
+    private val password = "backoffice-test-password"
+
+    @BeforeEach
+    fun createAdmin() {
+        SecurityContextHolder.getContext().authentication = UsernamePasswordAuthenticationToken.authenticated(
+            AuthUser(UUID.randomUUID(), UserRole.ADMIN), null, listOf(SimpleGrantedAuthority("ROLE_ADMIN"))
+        )
+        try {
+            admin = TransactionTemplate(transactions).execute {
+                users.saveAndFlush(User("admin-${UUID.randomUUID()}", requireNotNull(encoder.encode(password)),
+                    UserRole.ADMIN, Instant.now().plusSeconds(86400)))
+            }
+        } finally {
+            SecurityContextHolder.clearContext()
+        }
+    }
+
+    @Test
+    fun `login page renders CSRF token and anonymous management access redirects`() {
+        val client = client()
+        val loginPage = get(client, "/admin/login")
+        assertEquals(200, loginPage.statusCode())
+        assertTrue(loginPage.body().contains("관리자 로그인"))
+        csrf(loginPage)
+        for (path in listOf("/admin", "/admin/designers", "/admin/projects", "/admin/hashtags",
+            "/admin/professors", "/admin/guestbooks", "/admin/committee-teams", "/admin/users")) {
+            val response = get(client, path)
+            assertEquals(302, response.statusCode(), path)
+            assertTrue(response.headers().firstValue("Location").orElse("").endsWith("/admin/login"))
+        }
+        assertEquals(200, get(client, "/admin/assets/admin.css").statusCode())
+    }
+
+    @Test
+    fun `admin session can render every management page and logout`() {
+        val client = client()
+        login(client)
+        val dashboard = get(client, "/admin")
+        assertEquals(200, dashboard.statusCode())
+        assertTrue(dashboard.body().contains("운영 대시보드"))
+        for (path in listOf("designers", "projects", "hashtags", "professors", "guestbooks", "committee-teams", "users")) {
+            val response = get(client, "/admin/$path")
+            assertEquals(200, response.statusCode(), path)
+            assertTrue(response.body().contains("관리 기능 준비 중"), path)
+        }
+        val logout = post(client, "/admin/logout", mapOf("_csrf" to csrf(dashboard)))
+        assertEquals(302, logout.statusCode())
+        assertEquals(302, get(client, "/admin").statusCode())
+    }
+
+    @Test
+    fun `wrong password and deleted account cannot authenticate`() {
+        val client = client()
+        val wrongPassword = post(client, "/admin/login", mapOf(
+            "username" to admin.username, "password" to "wrong", "_csrf" to csrf(get(client, "/admin/login"))
+        ))
+        assertEquals(302, wrongPassword.statusCode())
+        assertTrue(wrongPassword.headers().firstValue("Location").orElse("").endsWith("/admin/login?error"))
+        assertEquals(302, get(client, "/admin").statusCode())
+        TransactionTemplate(transactions).execute {
+            users.findById(admin.id!!).orElseThrow().delete(UUID.randomUUID())
+        }
+        val deleted = post(client, "/admin/login", mapOf(
+            "username" to admin.username, "password" to password, "_csrf" to csrf(get(client, "/admin/login"))
+        ))
+        assertTrue(deleted.headers().firstValue("Location").orElse("").endsWith("/admin/login?error"))
+    }
+
+    @Test
+    fun `login and logout require CSRF tokens`() {
+        val client = client()
+        assertEquals(403, post(client, "/admin/login", mapOf("username" to admin.username, "password" to password)).statusCode())
+        login(client)
+        assertEquals(403, post(client, "/admin/logout", emptyMap()).statusCode())
+        assertEquals(200, get(client, "/admin").statusCode())
+    }
+
+    @Test
+    fun `JWT and admin session authentication are isolated`() {
+        val client = client()
+        val token = jwt.generateAccessToken(admin.id!!, UserRole.ADMIN)
+        val request = HttpRequest.newBuilder(uri("/admin")).header("Authorization", "Bearer $token").GET().build()
+        assertEquals(302, client.send(request, HttpResponse.BodyHandlers.ofString()).statusCode())
+        assertEquals(200, get(client, "/api/v1/designers").statusCode())
+        login(client)
+        // The fallback JWT chain requires authentication outside public API paths.
+        assertTrue(get(client, "/session-check").statusCode() in listOf(401, 403))
+        val jwtLogin = client.send(HttpRequest.newBuilder(uri("/api/v1/auth/login"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString("""{"username":"${admin.username}","password":"$password"}"""))
+            .build(), HttpResponse.BodyHandlers.ofString())
+        assertEquals(200, jwtLogin.statusCode())
+        val issued = JsonMapper.builder().build().readTree(jwtLogin.body()).get("data").get("accessToken").stringValue()
+        assertTrue(jwt.validateToken(issued))
+    }
+
+    @Test
+    fun `authenticated non admin cannot access management pages`() {
+        val mvc = MockMvcBuilders.webAppContextSetup(context)
+            .apply<DefaultMockMvcBuilder>(springSecurity()).build()
+        mvc.perform(mockGet("/admin/designers").with(user("viewer").roles("USER")))
+            .andExpect(status().isForbidden)
+    }
+
+    private fun client() = HttpClient.newBuilder().cookieHandler(CookieManager(null, CookiePolicy.ACCEPT_ALL)).build()
+    private fun uri(path: String) = URI("http://localhost:$port$path")
+    private fun get(client: HttpClient, path: String) = client.send(
+        HttpRequest.newBuilder(uri(path)).GET().build(), HttpResponse.BodyHandlers.ofString()
+    )
+    private fun post(client: HttpClient, path: String, fields: Map<String, String>): HttpResponse<String> {
+        val encoded = fields.entries.joinToString("&") {
+            URLEncoder.encode(it.key, StandardCharsets.UTF_8) + "=" + URLEncoder.encode(it.value, StandardCharsets.UTF_8)
+        }
+        return client.send(HttpRequest.newBuilder(uri(path)).header("Content-Type", "application/x-www-form-urlencoded")
+            .POST(HttpRequest.BodyPublishers.ofString(encoded)).build(), HttpResponse.BodyHandlers.ofString())
+    }
+    private fun csrf(response: HttpResponse<String>): String {
+        val field = Regex("<input[^>]*name=\"_csrf\"[^>]*>").find(response.body())
+        assertNotNull(field, "Rendered form must contain a CSRF input")
+        return Regex("value=\"([^\"]+)\"").find(field.value)!!.groupValues[1]
+    }
+    private fun login(client: HttpClient) {
+        val response = post(client, "/admin/login", mapOf(
+            "username" to admin.username, "password" to password, "_csrf" to csrf(get(client, "/admin/login"))
+        ))
+        assertEquals(302, response.statusCode())
+        assertTrue(response.headers().firstValue("Location").orElse("").endsWith("/admin"))
+    }
+}
