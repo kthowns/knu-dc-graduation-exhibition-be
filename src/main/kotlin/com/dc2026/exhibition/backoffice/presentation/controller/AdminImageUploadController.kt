@@ -1,7 +1,7 @@
 package com.dc2026.exhibition.backoffice.presentation.controller
 
-import com.dc2026.exhibition.storage.application.ImageUploadService
-import com.dc2026.exhibition.storage.application.StoredImage
+import com.dc2026.exhibition.backoffice.application.storage.ImageUploadService
+import com.dc2026.exhibition.backoffice.application.storage.StoredImage
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.web.bind.annotation.ExceptionHandler

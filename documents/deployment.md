@@ -6,7 +6,7 @@
 - 실행: `./scripts/run-local.sh`
 - API: `http://localhost:8080`, PostgreSQL: `localhost:5432`
 - 백오피스: `http://localhost:8080/admin/login`, users의 ADMIN 계정으로 로그인
-- 업로드 이미지는 API의 `/app/uploads`에 저장, Compose의 `uploads` 볼륨으로 유지
+- 이미지: 프로젝트의 `uploads/`를 API의 `/app/uploads`에 연결
 - DB·JWT 값은 `.env`에서 읽음. 빈 필수값이 있으면 실행 중단
 - 이미지 빌드는 스크립트에서 처리, 로컬 네트워크는 Compose 기본 네트워크 사용
 - 중지: `docker compose -f compose.local.yml down`

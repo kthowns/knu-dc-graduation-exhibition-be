@@ -103,7 +103,7 @@ class BackofficeIntegrationTests {
         for (path in listOf("designers", "projects", "hashtags", "professors", "guestbooks", "committee-teams", "users")) {
             val response = get(client, "/admin/$path")
             assertEquals(200, response.statusCode(), path)
-            assertTrue(response.body().contains("관리 기능 준비 중"), path)
+            assertTrue(response.body().contains(if (path == "designers") "디자이너 등록" else "관리 기능 준비 중"), path)
         }
         val logout = post(client, "/admin/logout", mapOf("_csrf" to csrf(dashboard)))
         assertEquals(302, logout.statusCode())

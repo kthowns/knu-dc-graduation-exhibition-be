@@ -1,4 +1,4 @@
-package com.dc2026.exhibition.storage.application
+package com.dc2026.exhibition.backoffice.application.storage
 
 import org.springframework.stereotype.Service
 import java.io.ByteArrayInputStream

@@ -1,8 +1,8 @@
-package com.dc2026.exhibition.storage.infrastructure
+package com.dc2026.exhibition.backoffice.infrastructure.storage
 
-import com.dc2026.exhibition.storage.application.ImageFile
-import com.dc2026.exhibition.storage.application.ImageStorage
-import com.dc2026.exhibition.storage.application.StoredImage
+import com.dc2026.exhibition.backoffice.application.storage.ImageFile
+import com.dc2026.exhibition.backoffice.application.storage.ImageStorage
+import com.dc2026.exhibition.backoffice.application.storage.StoredImage
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Configuration
