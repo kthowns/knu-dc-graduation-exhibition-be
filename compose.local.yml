@@ -25,6 +25,8 @@ services:
       context: .
       dockerfile: Dockerfile
     image: dc-exhibition-api:local
+    volumes:
+      - uploads:/app/uploads
     container_name: dc-exhibition-api-local
     restart: unless-stopped
     ports:
@@ -42,3 +44,4 @@ services:
 
 volumes:
   postgres-data:
+  uploads:

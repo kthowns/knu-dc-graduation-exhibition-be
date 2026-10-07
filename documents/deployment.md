@@ -6,6 +6,7 @@
 - 실행: `./scripts/run-local.sh`
 - API: `http://localhost:8080`, PostgreSQL: `localhost:5432`
 - 백오피스: `http://localhost:8080/admin/login`, users의 ADMIN 계정으로 로그인
+- 업로드 이미지는 API의 `/app/uploads`에 저장, Compose의 `uploads` 볼륨으로 유지
 - DB·JWT 값은 `.env`에서 읽음. 빈 필수값이 있으면 실행 중단
 - 이미지 빌드는 스크립트에서 처리, 로컬 네트워크는 Compose 기본 네트워크 사용
 - 중지: `docker compose -f compose.local.yml down`
@@ -38,6 +39,7 @@
 - 배포 사용자: 비밀번호 없는 sudo·배포 경로 쓰기 권한, 로그인 shell은 bash
 - 외부 네트워크: `dc-exhibition-net` 생성
 - Nginx: 같은 네트워크 연결, upstream `dc-exhibition-api:8080`
+- Nginx: `/images/` 요청도 API로 전달
 - 서버 GHCR 로그인: 배포 스크립트에서 자동 실행
 - main 브랜치 보호: `Test` 필수 검사 등록
 
@@ -52,5 +54,7 @@ compose up -d --wait --wait-timeout 300
 ```
 
 - API·DB: `dc-exhibition-net`만 사용, 호스트 포트 미공개
+- 이미지: `WORK_DIRECTORY/uploads/`를 API의 `/app/uploads`에 연결
+- 업로드 디렉토리: 배포 스크립트에서 생성, 앱 UID·GID `10001`에 쓰기 권한 부여
 - DB: named volume 사용, `pg_isready` 확인
 - API: 실행 상태만 확인, healthcheck·자동 롤백 없음

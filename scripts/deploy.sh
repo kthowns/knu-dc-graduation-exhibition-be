@@ -5,6 +5,7 @@ set -euo pipefail
 cd -- "${WORK_DIRECTORY:?Deployment directory is required}"
 [[ -f .env ]] || { echo 'Server .env is missing.' >&2; exit 1; }
 chmod 600 .env
+sudo -n install -d -m 0755 -o 10001 -g 10001 ./uploads
 
 compose() {
   sudo -n --preserve-env=REGISTRY,REPOSITORY,IMAGE_NAME \

@@ -23,6 +23,8 @@ services:
   dc-exhibition-api:
     image: "${REGISTRY}/${REPOSITORY}/${IMAGE_NAME}:latest"
     container_name: dc-exhibition-api
+    volumes:
+      - ./uploads:/app/uploads
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: prod

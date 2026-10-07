@@ -21,3 +21,4 @@ src/test
 *.log
 compose.local.yml
 compose.prod.yml
+uploads

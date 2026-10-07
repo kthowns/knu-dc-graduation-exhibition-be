@@ -20,6 +20,10 @@ spring:
     locations:
       - classpath:db/migration/core
       - classpath:db/migration/${spring.profiles.active}
+storage:
+  local:
+    directory: ./uploads
+    public-base-url: /images
 server:
   servlet:
     session:

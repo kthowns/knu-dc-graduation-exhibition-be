@@ -22,7 +22,19 @@
 - `/admin/**`: ADMIN 전용. 로그인 화면과 정적 CSS는 인증 없이 제공
 - 백오피스 POST 폼: CSRF 보호, 로그아웃 시 세션 종료
 
-### 백오피스 화면
+### 이미지 저장
+
+- `POST /admin/uploads/images`: ADMIN 세션과 CSRF 토큰이 필요한 multipart 업로드. 파일 필드는 `file`
+- 성공: HTTP 201, `{"url":"/images/<UUID>.png"}`. 반환 URL을 DesignerIcon의 url에 저장하는 방식
+- JPEG·PNG·GIF 지원, 파일당 최대 5MB·2,500만 픽셀. 파일명·요청 Content-Type 대신 실제 이미지 형식 검증
+- `GET /images/**`, `HEAD /images/**`: 인증 없이 이미지 제공. Spring ResourceHandler 사용
+- 기본 저장 위치: `./uploads`. `storage.local.directory`로 변경 가능
+- 기본 URL 접두사: `/images`. `storage.local.public-base-url`에 공개 도메인을 설정하면 절대 URL 반환
+- 저장소 계약: `ImageStorage.store(ImageFile): StoredImage`. 로컬 경로·MultipartFile을 계약에 노출하지 않으며 저장소 구현이 공개 URL 반환
+- S3·R2 저장소 구현 및 브라우저 직접 업로드는 미구현
+- 업로드는 이미지 저장만 수행하며 DesignerIcon을 생성하지 않음. 파일의 자동 삭제·정리 기능 없음
+
+### 관리 화면
 
 | 경로 | 화면 | 제공 기능 |
 |---|---|---|

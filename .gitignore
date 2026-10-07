@@ -263,3 +263,4 @@ gradle-app.setting
 local/**
 application-local.yaml
 .junie
+/uploads/

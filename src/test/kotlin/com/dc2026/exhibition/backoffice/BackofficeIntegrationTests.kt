@@ -17,6 +17,14 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
+import org.springframework.mock.web.MockMultipartFile
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart
+import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
+import javax.imageio.ImageIO
+import java.nio.file.Files
+import java.nio.file.Path
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get as mockGet
@@ -154,6 +162,35 @@ class BackofficeIntegrationTests {
             .apply<DefaultMockMvcBuilder>(springSecurity()).build()
         mvc.perform(mockGet("/admin/designers").with(user("viewer").roles("USER")))
             .andExpect(status().isForbidden)
+    }
+
+    @Test
+    fun `image upload requires admin and CSRF and serves stored image publicly`() {
+        val mvc = MockMvcBuilders.webAppContextSetup(context)
+            .apply<DefaultMockMvcBuilder>(springSecurity()).build()
+        val output = ByteArrayOutputStream()
+        ImageIO.write(BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB), "png", output)
+        val file = MockMultipartFile("file", "../../profile.png", "image/png", output.toByteArray())
+        mvc.perform(multipart("/admin/uploads/images").file(file).with(csrf()))
+            .andExpect(status().is3xxRedirection)
+        mvc.perform(multipart("/admin/uploads/images").file(file).with(user("viewer").roles("USER")).with(csrf()))
+            .andExpect(status().isForbidden)
+        mvc.perform(multipart("/admin/uploads/images").file(file).with(user("admin").roles("ADMIN")))
+            .andExpect(status().isForbidden)
+        val response = mvc.perform(multipart("/admin/uploads/images").file(file)
+            .with(user("admin").roles("ADMIN")).with(csrf()))
+            .andExpect(status().isCreated).andReturn().response
+        val url = JsonMapper.builder().build().readTree(response.contentAsString).get("url").stringValue()
+        try {
+            val image = mvc.perform(mockGet(url)).andExpect(status().isOk).andReturn().response
+            kotlin.test.assertContentEquals(output.toByteArray(), image.contentAsByteArray)
+        } finally {
+            Files.deleteIfExists(Path.of("uploads", url.substringAfterLast('/')))
+        }
+        mvc.perform(multipart("/admin/uploads/images")
+            .file(MockMultipartFile("file", "fake.png", "image/png", "not an image".toByteArray()))
+            .with(user("admin").roles("ADMIN")).with(csrf()))
+            .andExpect(status().isBadRequest)
     }
 
     private fun client() = HttpClient.newBuilder().cookieHandler(CookieManager(null, CookiePolicy.ACCEPT_ALL)).build()
