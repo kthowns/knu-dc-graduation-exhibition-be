@@ -2,7 +2,7 @@ package com.dc2026.exhibition.designer.presentation.exception
 
 import com.dc2026.exhibition.common.dto.ErrorResponse
 import com.dc2026.exhibition.common.exception.CommonErrorCode
-import com.dc2026.exhibition.designer.presentation.controller.AdminDesignerController
+import com.dc2026.exhibition.designer.presentation.controller.DesignerController
 import org.springframework.core.Ordered
 import org.springframework.core.annotation.Order
 import org.springframework.http.ResponseEntity
@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
 
-@RestControllerAdvice(assignableTypes = [AdminDesignerController::class])
+@RestControllerAdvice(assignableTypes = [DesignerController::class])
 @Order(Ordered.HIGHEST_PRECEDENCE)
 class DesignerRequestExceptionHandler {
     @ExceptionHandler(
