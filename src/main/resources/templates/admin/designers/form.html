@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/layout :: layout(${pageTitle}, ${activeSection}, ~{::content})}">
+<body><main class="page-content" th:fragment="content">
+  <div class="page-heading"><div><p class="eyebrow">DESIGNERS</p><h1 th:text="${pageTitle}"></h1><p class="muted">기본 정보를 저장한 뒤 연락처와 이미지를 관리하세요.</p></div><a class="button" th:href="@{/admin/designers}">목록</a></div>
+  <p class="notice" role="status" th:if="${message}" th:text="${message}"></p><p class="notice notice-error" role="alert" th:if="${error}" th:text="${error}"></p>
+  <section class="data-panel editor-panel"><h2>기본 정보</h2>
+    <form class="editor-form" th:object="${form}" th:action="${designer == null} ? @{/admin/designers} : @{/admin/designers/{id}(id=${designer.id})}" method="post">
+      <div class="notice notice-error" role="alert" th:if="${#fields.hasAnyErrors()}"><p th:each="err : ${#fields.allErrors()}" th:text="${err}"></p></div>
+      <label for="name">이름</label><input id="name" th:field="*{name}" required>
+      <label for="major">전공</label><select id="major" th:field="*{majorType}" required><option value="">전공 선택</option><option th:each="major : ${majorTypes}" th:value="${major}" th:text="${major.name() == 'VISUAL' ? '시각디자인' : '산업디자인'}"></option></select>
+      <label for="description">소개</label><textarea id="description" th:field="*{description}" rows="6" required></textarea>
+      <div><button class="button button-primary" type="submit" th:text="${designer == null ? '등록' : '기본 정보 저장'}"></button></div>
+    </form>
+  </section>
+  <th:block th:if="${designer != null}">
+    <section class="data-panel editor-panel"><h2>연락처</h2><p class="muted">이메일, 전화번호와 인스타그램 정보를 관리합니다.</p>
+      <div class="child-row" th:each="contact : ${designer.contacts}">
+        <form class="contact-form" method="post" th:action="@{/admin/designers/{id}/contacts/{contactId}(id=${designer.id},contactId=${contact.id})}">
+          <label class="sr-only" th:for="'contact-type-' + ${contact.id}">연락처 종류</label><select name="type" th:id="'contact-type-' + ${contact.id}"><option th:each="type : ${contactTypes}" th:value="${type}" th:text="${type}" th:selected="${type == contact.type}"></option></select>
+          <label class="sr-only" th:for="'contact-content-' + ${contact.id}">연락처 내용</label><input name="content" th:id="'contact-content-' + ${contact.id}" th:value="${contact.content}" required><button class="button button-small">저장</button>
+        </form>
+        <form method="post" data-confirm="이 연락처를 삭제할까요?" th:action="@{/admin/designers/{id}/contacts/{contactId}/delete(id=${designer.id},contactId=${contact.id})}"><button class="button button-small button-danger">삭제</button></form>
+      </div>
+      <p th:if="${designer.contacts.isEmpty()}" class="muted">등록된 연락처가 없습니다.</p>
+      <form class="contact-form" method="post" th:action="@{/admin/designers/{id}/contacts(id=${designer.id})}"><label class="sr-only" for="new-contact-type">연락처 종류</label><select id="new-contact-type" name="type"><option th:each="type : ${contactTypes}" th:value="${type}" th:text="${type}"></option></select><label class="sr-only" for="new-contact-content">새 연락처</label><input id="new-contact-content" name="content" placeholder="새 연락처 입력" required><button class="button">추가</button></form>
+    </section>
+    <section class="data-panel editor-panel"><h2>프로필 이미지</h2><p class="muted">BLACK은 기본 이미지, HOVERED는 마우스를 올렸을 때 표시할 이미지입니다. JPEG·PNG·GIF, 최대 5MB.</p>
+      <div class="image-grid">
+        <article class="image-card" th:each="icon : ${designer.icons}">
+          <h3 th:text="${icon.type.name() == 'BLACK' ? '기본 이미지 (BLACK)' : '호버 이미지 (HOVERED)'}"></h3>
+          <form method="post" class="image-form" th:action="@{/admin/designers/{id}/icons/{iconId}(id=${designer.id},iconId=${icon.id})}" th:attr="data-upload-url=@{/admin/uploads/images}">
+            <input type="hidden" name="type" th:value="${icon.type}"><input type="hidden" name="url" th:value="${icon.url}">
+            <img class="image-preview" th:src="${icon.url}" th:alt="${icon.type.name() == 'BLACK' ? '기본 프로필 이미지' : '호버 프로필 이미지'}">
+            <label>교체할 이미지<input type="file" accept="image/jpeg,image/png,image/gif" class="image-file"></label><p class="upload-status muted" role="status" aria-live="polite"></p><button class="button button-small">이미지 저장</button>
+          </form>
+          <form method="post" data-confirm="이 이미지를 디자이너에서 삭제할까요?" th:action="@{/admin/designers/{id}/icons/{iconId}/delete(id=${designer.id},iconId=${icon.id})}"><button class="button button-small button-danger">이미지 삭제</button></form>
+        </article>
+        <article class="image-card" th:each="type : ${iconTypes}" th:if="${!#lists.contains(designer.icons.![type], type)}">
+          <h3 th:text="${type.name() == 'BLACK' ? '기본 이미지 (BLACK)' : '호버 이미지 (HOVERED)'}"></h3>
+          <form method="post" class="image-form" th:action="@{/admin/designers/{id}/icons(id=${designer.id})}" th:attr="data-upload-url=@{/admin/uploads/images}">
+            <input type="hidden" name="type" th:value="${type}"><input type="hidden" name="url" value=""><img class="image-preview" alt="업로드 이미지 미리보기" hidden>
+            <label>등록할 이미지<input type="file" accept="image/jpeg,image/png,image/gif" class="image-file" required></label><p class="upload-status muted" role="status" aria-live="polite">이미지를 선택해주세요.</p><button class="button button-small" disabled>이미지 등록</button>
+          </form>
+        </article>
+      </div>
+    </section>
+    <section class="data-panel editor-panel danger-panel"><h2>디자이너 삭제</h2><p>디자이너와 연락처·이미지 정보, 연결된 작품 및 하위 데이터가 함께 삭제됩니다.</p><form method="post" data-confirm="디자이너와 연결된 작품·하위 데이터를 모두 삭제할까요?" th:action="@{/admin/designers/{id}/delete(id=${designer.id})}"><button class="button button-danger">디자이너 삭제</button></form></section>
+  </th:block>
+  <script th:src="@{/admin/assets/designer.js}" defer></script>
+</main></body></html>

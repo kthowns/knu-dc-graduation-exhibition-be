@@ -1,8 +1,8 @@
-package com.dc2026.exhibition.storage
+package com.dc2026.exhibition.backoffice.storage
 
-import com.dc2026.exhibition.storage.application.ImageUploadService
-import com.dc2026.exhibition.storage.infrastructure.LocalImageStorage
-import com.dc2026.exhibition.storage.infrastructure.LocalStorageProperties
+import com.dc2026.exhibition.backoffice.application.storage.ImageUploadService
+import com.dc2026.exhibition.backoffice.infrastructure.storage.LocalImageStorage
+import com.dc2026.exhibition.backoffice.infrastructure.storage.LocalStorageProperties
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.awt.image.BufferedImage
