@@ -12,7 +12,7 @@
 - Designer 백오피스: 목록·등록·수정·삭제, 연락처 관리, 기본·호버 이미지 업로드·미리보기·저장
 - Designer 외 관리 영역: 화면 뼈대 제공, 데이터 관리 기능 미구현
 
-명세: [조회 REST API](admin-backoffice-api.md)
+명세: [조회 REST API](api.md)
 
 ## 2. 인증
 
