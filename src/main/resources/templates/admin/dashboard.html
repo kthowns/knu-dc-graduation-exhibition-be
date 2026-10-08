@@ -14,7 +14,7 @@
     <div class="section-heading"><h2 id="management-title">관리 영역</h2><span class="muted">콘텐츠 · 운영 · 계정</span></div>
     <div class="module-grid">
       <a class="module-card" th:each="entry : ${sections}" th:href="@{/admin/{path}(path=${entry.path})}">
-        <div class="module-card-top"><span class="module-symbol" aria-hidden="true">↗</span><span class="badge badge-neutral">준비 중</span></div>
+        <div class="module-card-top"><span class="module-symbol" aria-hidden="true">↗</span></div>
         <h3 th:text="${entry.title}">디자이너</h3><p th:text="${entry.description}">관리 설명</p>
         <span class="module-link">관리 화면 보기 <span aria-hidden="true">→</span></span>
       </a>
