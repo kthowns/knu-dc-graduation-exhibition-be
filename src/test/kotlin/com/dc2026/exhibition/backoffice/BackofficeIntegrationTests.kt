@@ -111,6 +111,7 @@ class BackofficeIntegrationTests {
                 "designers" -> "디자이너 등록"
                 "guestbooks" -> "삭제된 글을 포함"
                 "committee-teams" -> "팀 등록"
+                "professors" -> "교수 등록"
                 else -> "관리 기능 준비 중"
             }
             assertTrue(response.body().contains(expected), path)

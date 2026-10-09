@@ -13,7 +13,7 @@
 
 ### 응답
 
-성공 응답은 message와 data이며 success 필드는 없다. Designer·방명록·운영위원회는 실제 데이터를 반환한다. 나머지 조회 Controller는 아래 본문을 반환하는 스텁이다.
+성공 응답은 message와 data이며 success 필드는 없다. Designer·교수·방명록·운영위원회는 실제 데이터를 반환한다. 프로젝트·해시태그 조회 Controller는 아래 본문을 반환하는 스텁이다.
 
 ```json
 { "message": "요청 성공", "data": null }
@@ -49,7 +49,7 @@
 { "errorCode": "COMMON_0004", "message": "요청한 리소스를 찾을 수 없습니다.", "errors": {} }
 ```
 
-Designer 조회는 soft delete된 디자이너·연락처·아이콘을 제외하고, 방명록·운영위원회 공개 조회도 삭제된 데이터를 제외한다. 그 외 조회 API의 실제 데이터 처리·오류 처리는 미구현이다.
+Designer 조회는 soft delete된 디자이너·연락처·아이콘을 제외하고, 교수·방명록·운영위원회 공개 조회도 삭제된 데이터를 제외한다. 프로젝트·해시태그 조회 API의 실제 데이터 처리·오류 처리는 미구현이다.
 
 ## 2. 로그인
 
@@ -114,6 +114,17 @@ Designer 조회는 soft delete된 디자이너·연락처·아이콘을 제외�
 | Method | 경로 | Query | 응답 data 타입 |
 |---|---|---|---|
 | GET | `/professors` | `page=0`, `size=20`, `campus: String?` | `PageResponse<ProfessorResponse>` |
+| GET | `/professors/{professorId}` | 없음 | `ProfessorResponse` |
+| GET | `/professors/{professorId}/contacts` | 없음 | `List<ProfessorContactResponse>` |
+
+- 로그인 불필요, 삭제된 교수·연락처 제외
+- page >= 0, size 1~100. campus는 정확한 문자열 일치 필터, 공백이면 전체 조회
+- 교수·연락처 정렬: createdAt DESC → id DESC
+- 목록·단건에 활성 연락처 포함. 연락처 없는 교수는 빈 배열 반환
+- 잘못된 UUID·페이지·캠퍼스 길이: 400 COMMON_0002. 없는 교수·삭제된 교수: 404 COMMON_0004
+- 공개 CRUD REST API 없음. ADMIN Thymeleaf에서 기본 정보와 연락처 관리
+- 이름·캠퍼스·연구실 주소·연락처 값은 필수·최대 255자
+- 연락처 필드명은 contactType·contactValue, 유형은 PHONE·EMAIL·INSTAGRAM
 
 ### 방명록
 
@@ -176,7 +187,7 @@ Designer 조회는 soft delete된 디자이너·연락처·아이콘을 제외�
 
 ## 5. 응답 DTO 필드
 
-소스는 각 도메인의 presentation/dto 파일이다. 공개 응답 DTO 필드는 non-null이다. Designer·방명록·운영위원회 응답은 실제 값을 반환한다. 그 외 조회 응답은 선언된 타입이며 실제 data는 null이다.
+소스는 각 도메인의 presentation/dto 파일이다. 공개 응답 DTO 필드는 non-null이다. Designer·교수·방명록·운영위원회 응답은 실제 값을 반환한다. 프로젝트·해시태그 조회 응답은 선언된 타입이며 실제 data는 null이다.
 
 | DTO | 필드 |
 |---|---|

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/layout :: layout(${pageTitle}, ${activeSection}, ~{::content})}">
+<body><main class="page-content" th:fragment="content">
+  <div class="page-heading"><div><p class="eyebrow">PROFESSORS</p><h1 th:text="${pageTitle}"></h1><p class="muted">기본 정보를 저장한 뒤 연락처를 관리하세요.</p></div><a class="button" th:href="@{/admin/professors}">목록</a></div>
+  <p class="notice" role="status" th:if="${message}" th:text="${message}"></p><p class="notice notice-error" role="alert" th:if="${error}" th:text="${error}"></p>
+  <section class="data-panel editor-panel"><h2>기본 정보</h2><form class="editor-form" th:object="${form}" method="post" th:action="${professor == null} ? @{/admin/professors} : @{/admin/professors/{id}(id=${professor.id})}">
+    <div class="notice notice-error" role="alert" th:if="${#fields.hasAnyErrors()}"><p th:each="err : ${#fields.allErrors()}" th:text="${err}"></p></div>
+    <label for="name">이름</label><input id="name" th:field="*{name}" required maxlength="255"><label for="campus">캠퍼스</label><input id="campus" th:field="*{campus}" required maxlength="255"><label for="lab-address">연구실 주소</label><input id="lab-address" th:field="*{labAddress}" required maxlength="255"><div><button class="button button-primary" th:text="${professor == null ? '등록' : '기본 정보 저장'}"></button></div>
+  </form></section>
+  <th:block th:if="${professor != null}">
+    <section class="data-panel editor-panel"><h2>연락처</h2><div class="child-row" th:each="contact : ${professor.contacts}">
+      <form class="contact-form" method="post" th:action="@{/admin/professors/{id}/contacts/{contactId}(id=${professor.id},contactId=${contact.id})}"><label class="sr-only" th:for="'type-' + ${contact.id}">연락처 종류</label><select name="contactType" th:id="'type-' + ${contact.id}"><option th:each="type : ${contactTypes}" th:value="${type}" th:selected="${type == contact.contactType}" th:text="${type}"></option></select><label class="sr-only" th:for="'value-' + ${contact.id}">연락처 내용</label><input name="contactValue" th:id="'value-' + ${contact.id}" th:value="${contact.contactValue}" required maxlength="255"><button class="button button-small">저장</button></form>
+      <form method="post" data-confirm="이 연락처를 삭제할까요?" th:action="@{/admin/professors/{id}/contacts/{contactId}/delete(id=${professor.id},contactId=${contact.id})}"><button class="button button-small button-danger">삭제</button></form>
+    </div><p class="muted" th:if="${professor.contacts.isEmpty()}">등록된 연락처가 없습니다.</p>
+      <form class="contact-form" method="post" th:action="@{/admin/professors/{id}/contacts(id=${professor.id})}"><label class="sr-only" for="new-contact-type">연락처 종류</label><select id="new-contact-type" name="contactType"><option th:each="type : ${contactTypes}" th:value="${type}" th:text="${type}"></option></select><label class="sr-only" for="new-contact-value">새 연락처</label><input id="new-contact-value" name="contactValue" required maxlength="255" placeholder="새 연락처 입력"><button class="button">추가</button></form>
+    </section>
+    <section class="data-panel editor-panel danger-panel"><h2>교수 삭제</h2><p>교수와 모든 연락처가 함께 삭제됩니다.</p><form method="post" data-confirm="교수와 모든 연락처를 삭제할까요?" th:action="@{/admin/professors/{id}/delete(id=${professor.id})}"><button class="button button-danger">교수 삭제</button></form></section>
+  </th:block>
+  <script th:src="@{/admin/assets/professor.js}" defer></script>
+</main></body></html>

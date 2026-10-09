@@ -12,7 +12,8 @@
 - Designer 백오피스: 목록·등록·수정·삭제, 연락처 관리, 기본·호버 이미지 업로드·미리보기·저장
 - 방명록 백오피스: 삭제된 글을 포함한 목록 조회와 soft delete
 - 운영위원회 백오피스: 활성 팀·팀원 조회 및 ADMIN CRUD
-- Designer·방명록·운영위원회 외 관리 영역: 화면 뼈대 제공, 데이터 관리 기능 미구현
+- 교수 백오피스: 목록·등록·수정·삭제, 캠퍼스 필터 및 연락처 CRUD
+- 프로젝트·해시태그 관리 영역: 화면 뼈대 제공, 데이터 관리 기능 미구현
 
 명세: [REST API](api.md)
 
@@ -50,14 +51,16 @@
 | GET /admin/designers/{id} | 디자이너 수정 | 기본 정보·연락처·이미지 관리 |
 | GET /admin/projects | 작품 | 작품·파일·해시태그 연결 관리 화면 뼈대 |
 | GET /admin/hashtags | 해시태그 | 해시태그 관리 화면 뼈대 |
-| GET /admin/professors | 교수 | 교수·연락처 관리 화면 뼈대 |
+| GET /admin/professors | 교수 | 캠퍼스 필터·20건 단위 목록 |
+| GET /admin/professors/new | 교수 등록 | 이름·캠퍼스·연구실 주소 입력 |
+| GET /admin/professors/{id} | 교수 수정 | 기본 정보·연락처 CRUD·교수 삭제 |
 | GET /admin/guestbooks | 방명록 | 삭제 포함 목록·20건 페이지·KST 작성일·삭제 상태 |
 | POST /admin/guestbooks/{id}/delete | 방명록 삭제 | ADMIN 세션·CSRF 검증 후 soft delete |
 | GET /admin/committee-teams | 운영위원회 | 팀 목록·팀 등록 |
 | GET /admin/committee-teams/{id} | 운영위원회 팀 | 팀 이름 수정·팀원 CRUD·팀 삭제 |
 | POST /admin/logout | 로그아웃 | 세션 종료, 로그인 화면 이동 |
 
-- Designer·방명록·운영위원회 외 관리 화면의 등록·수정·삭제 버튼은 비활성 상태다.
+- 프로젝트·해시태그 관리 화면의 등록·수정·삭제 버튼은 비활성 상태다.
 - 로그인 계정은 users에 등록된 ADMIN을 사용한다. 기본 계정을 자동 생성하지 않는다.
 - 관리자 계정은 DB에서 직접 관리하며 백오피스 메뉴·관리 페이지를 제공하지 않는다.
 - 세션은 서버 메모리에 저장되며 비활성 30분 후 만료된다. 서버 재기동 후에는 다시 로그인한다.
@@ -90,11 +93,26 @@
 | 아이콘 | /designers/{designerId}/icons | 실제 조회 구현 |
 | 프로젝트 | /projects, /projects/{projectId}, /projects/{projectId}/files | Controller 스텁 |
 | 해시태그 | /hashtags | Controller 스텁 |
-| 교수 | /professors | Controller 스텁 |
+| 교수 | /professors, /professors/{professorId}, /professors/{professorId}/contacts | 활성 교수·연락처 공개 조회 |
 | 방명록 | /guestbooks | 삭제 제외 공개 조회·기간 제한 익명 작성 |
 | 운영위원회 | /committee-teams, /committee-teams/{teamId}/members | 활성 팀·팀원 공개 조회 |
 
-Designer는 삭제 데이터를 제외하고 연락처·아이콘을 응답에 포함한다. 목록은 page·size·majorType을 받고 createdAt·id 오름차순으로 정렬한다. 방명록은 삭제 제외 조회와 익명 작성, 운영위원회는 활성 팀·팀원 공개 조회가 구현되어 있다. 그 외 조회는 응답 타입이 정의된 스텁이며 data=null을 반환한다.
+Designer는 삭제 데이터를 제외하고 연락처·아이콘을 응답에 포함한다. 목록은 page·size·majorType을 받고 createdAt·id 오름차순으로 정렬한다. 교수는 활성 교수·연락처 공개 조회, 방명록은 삭제 제외 조회와 익명 작성, 운영위원회는 활성 팀·팀원 공개 조회가 구현되어 있다. 프로젝트·해시태그 조회는 응답 타입이 정의된 스텁이며 data=null을 반환한다.
+
+### 교수 관리
+
+- POST `/admin/professors`: 교수 등록
+- POST `/admin/professors/{id}`: 기본 정보 수정
+- POST `/admin/professors/{id}/delete`: 교수와 활성 연락처 soft delete
+- POST `/admin/professors/{id}/contacts`: 연락처 추가
+- POST `/admin/professors/{id}/contacts/{contactId}`: 연락처 종류·값 수정
+- POST `/admin/professors/{id}/contacts/{contactId}/delete`: 연락처 soft delete
+- ADMIN 세션·CSRF 및 Service ADMIN 권한 검사 적용
+- 필수 문자열 최대 255자. 연락처 유형은 PHONE·EMAIL·INSTAGRAM
+- 캠퍼스는 자유 문자열, 조회 필터는 정확한 일치. 기본 정보 입력 오류 시 입력값 유지
+- 교수·연락처는 생성일 최신순, 동일 시각은 id 내림차순
+- 교수 삭제 시 기존 삭제 연락처의 감사 정보는 유지. 관리자 조회도 삭제 데이터 제외
+- unique 제약·중복 제한 없음. DB 마이그레이션·복구·hard delete 추가 없음
 
 ### 운영위원회 관리
 
@@ -141,13 +159,13 @@ Designer는 삭제 데이터를 제외하고 연락처·아이콘을 응답에 �
 - 교수 연락처 API는 contactType·contactValue, 엔티티·DB는 type·value를 사용한다.
 - Hashtag 엔티티의 name은 updatable=false다.
 - 디자이너 views와 해시태그 usage_count는 DB·엔티티에 있지만 응답 DTO에는 없다.
-- 공개 API 응답에는 deletedAt이 없으며, Designer·방명록·운영위원회는 DTO 변환과 Service·Repository가 연결되어 있다. 그 외 조회 API의 데이터 처리 로직은 미구현이다.
+- 공개 API 응답에는 deletedAt이 없으며, Designer·교수·방명록·운영위원회는 DTO 변환과 Service·Repository가 연결되어 있다. 프로젝트·해시태그 조회 API의 데이터 처리 로직은 미구현이다.
 
 ## 5. Service 기능과 데이터 정책
 
 - Repository 조회: QueryDSL JPAQueryFactory·생성된 Q 타입 사용. JPQL 문자열·메서드 이름 기반 조회 없음
-- 읽기 전용 조회: Designer·연락처·아이콘·Committee·Guestbook·인증 정보는 DTO constructor projection으로 필요한 컬럼 선택
-- Designer·Committee의 하위 목록은 부모 ID별 일괄 projection 조회 후 DTO에 조합
+- 읽기 전용 조회: Designer·Professor·연락처·아이콘·Committee·Guestbook·인증 정보는 DTO constructor projection으로 필요한 컬럼 선택
+- Designer·Professor·Committee의 하위 목록은 부모 ID별 일괄 projection 조회 후 DTO에 조합
 - 존재·중복 검사는 selectOne, 페이지 조회는 content와 count 쿼리 분리
 - 변경에 필요한 Entity 조회·비관락은 유지. 잠금 조회는 QueryDSL setLockMode(PESSIMISTIC_WRITE) 적용
 - Project cascade의 잠금 조회는 QueryDSL로 수행하고 기존 bulk UPDATE SQL 유지
@@ -155,6 +173,7 @@ Designer는 삭제 데이터를 제외하고 연락처·아이콘을 응답에 �
 - QueryDSL OpenFeign 7.7, Kotlin kapt로 Q 클래스 생성. 생성 결과는 build/ 내부에서 관리
 
 - DesignerService: 디자이너 생성·수정·삭제, 연락처·아이콘 추가·수정·삭제
+- ProfessorService: 교수·연락처 CRUD. 변경 시 부모 교수 findActiveForUpdate 잠금, 삭제는 같은 트랜잭션에서 연락처까지 soft delete
 - Designer 이름·전공 중복 검사는 활성 행에만 적용. 삭제 후 동일 이름·전공으로 재생성 가능하며 삭제 행은 보관
 - Designer unique 정책은 초기 스키마 이후 `V20261009_01__DESIGNER_ACTIVE_UNIQUE_INDEX.sql`에서 적용
 - CommitteeService: 팀·팀원 CRUD. 팀원 변경은 부모 팀을 findActiveForUpdate로 잠근 뒤 처리
@@ -184,3 +203,4 @@ Designer는 삭제 데이터를 제외하고 연락처·아이콘을 응답에 �
 - 방명록 통합 테스트: 익명 작성·null 작성자 감사 정보·기간 경계·입력 제한·공개 목록·삭제 포함 관리자 화면·HTML 이스케이프·ADMIN/CSRF·soft delete 행 보존 검증
 - 운영위원회 통합 테스트: 팀·팀원 CRUD·cascade soft delete·삭제 후 재생성·DB unique·팀장 교체·정렬·이름 제한·교차 팀 접근·ADMIN/CSRF·동시 팀장 생성 검증
 - QueryDSL projection 통합 테스트: 읽기 응답·자식 조합·삭제 필터·페이지 count·인증 정보 검증 및 Entity 비로딩 확인
+- 교수 통합 테스트: CRUD·campus 필터·페이지·정렬·DTO 비로딩·입력 검증·ADMIN/CSRF·교차 교수 연락처 접근·cascade 삭제·삭제/연락처 생성 동시성 검증
