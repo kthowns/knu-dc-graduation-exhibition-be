@@ -9,20 +9,21 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
+import com.dc2026.exhibition.committee.application.service.CommitteeService
 
 @RestController
 @RequestMapping("/api/v1/committee-teams")
-class CommitteeController {
+class CommitteeController(private val service: CommitteeService) {
 
     @GetMapping
     fun getCommitteeTeams(): ResponseEntity<ApiResponse<List<CommitteeTeamResponse>>> {
-        return ApiResponse.ok()
+        return ApiResponse.ok(data = service.getTeams())
     }
 
     @GetMapping("/{teamId}/members")
     fun getCommitteeMembers(
         @PathVariable teamId: UUID
     ): ResponseEntity<ApiResponse<List<CommitteeMemberResponse>>> {
-        return ApiResponse.ok()
+        return ApiResponse.ok(data = service.getMembers(teamId))
     }
 }

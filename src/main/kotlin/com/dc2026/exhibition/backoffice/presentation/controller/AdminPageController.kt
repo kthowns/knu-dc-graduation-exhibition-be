@@ -28,7 +28,7 @@ class AdminPageController {
         return "admin/dashboard"
     }
 
-    @GetMapping("/{section:projects|hashtags|professors|committee-teams|users}")
+    @GetMapping("/{section:projects|hashtags|professors}")
     fun section(@PathVariable section: String, model: Model): String {
         val current = AdminSection.entries.first { it.path == section }
         model.addAttribute("pageTitle", current.title)
@@ -46,6 +46,5 @@ enum class AdminSection(
     HASHTAGS("hashtags", "해시태그", "작품을 분류하는 해시태그를 관리합니다.", listOf("이름", "사용 횟수", "관리")),
     PROFESSORS("professors", "교수", "교수 정보, 연구실과 연락처를 관리합니다.", listOf("이름", "캠퍼스", "연구실", "연락처", "관리")),
     GUESTBOOKS("guestbooks", "방명록", "방문자가 남긴 메시지를 관리합니다.", listOf("작성자", "내용", "작성일", "관리")),
-    COMMITTEE("committee-teams", "운영위원회", "위원회 팀과 팀원을 관리합니다.", listOf("팀 이름", "팀원", "관리")),
-    USERS("users", "관리자 계정", "관리자 계정과 접근 권한을 관리합니다.", listOf("계정", "권한", "상태", "관리"))
+    COMMITTEE("committee-teams", "운영위원회", "위원회 팀과 팀원을 관리합니다.", listOf("팀 이름", "팀원", "관리"))
 }

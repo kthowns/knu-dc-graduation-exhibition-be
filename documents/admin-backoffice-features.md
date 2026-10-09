@@ -11,7 +11,8 @@
 - 백오피스: Thymeleaf 로그인·대시보드·관리 영역 화면, ADMIN 세션 인증
 - Designer 백오피스: 목록·등록·수정·삭제, 연락처 관리, 기본·호버 이미지 업로드·미리보기·저장
 - 방명록 백오피스: 삭제된 글을 포함한 목록 조회와 soft delete
-- Designer·방명록 외 관리 영역: 화면 뼈대 제공, 데이터 관리 기능 미구현
+- 운영위원회 백오피스: 활성 팀·팀원 조회 및 ADMIN CRUD
+- Designer·방명록·운영위원회 외 관리 영역: 화면 뼈대 제공, 데이터 관리 기능 미구현
 
 명세: [REST API](api.md)
 
@@ -52,12 +53,13 @@
 | GET /admin/professors | 교수 | 교수·연락처 관리 화면 뼈대 |
 | GET /admin/guestbooks | 방명록 | 삭제 포함 목록·20건 페이지·KST 작성일·삭제 상태 |
 | POST /admin/guestbooks/{id}/delete | 방명록 삭제 | ADMIN 세션·CSRF 검증 후 soft delete |
-| GET /admin/committee-teams | 운영위원회 | 팀·팀원 관리 화면 뼈대 |
-| GET /admin/users | 관리자 계정 | 계정 관리 화면 뼈대 |
+| GET /admin/committee-teams | 운영위원회 | 팀 목록·팀 등록 |
+| GET /admin/committee-teams/{id} | 운영위원회 팀 | 팀 이름 수정·팀원 CRUD·팀 삭제 |
 | POST /admin/logout | 로그아웃 | 세션 종료, 로그인 화면 이동 |
 
-- Designer·방명록 외 관리 화면의 등록·수정·삭제 버튼은 비활성 상태다.
+- Designer·방명록·운영위원회 외 관리 화면의 등록·수정·삭제 버튼은 비활성 상태다.
 - 로그인 계정은 users에 등록된 ADMIN을 사용한다. 기본 계정을 자동 생성하지 않는다.
+- 관리자 계정은 DB에서 직접 관리하며 백오피스 메뉴·관리 페이지를 제공하지 않는다.
 - 세션은 서버 메모리에 저장되며 비활성 30분 후 만료된다. 서버 재기동 후에는 다시 로그인한다.
 - 세션 쿠키는 HttpOnly·SameSite=Lax를 사용한다.
 - `/admin/**`는 세션 인증 체인, REST는 JWT 체인을 사용하며 인증을 공유하지 않는다.
@@ -90,9 +92,23 @@
 | 해시태그 | /hashtags | Controller 스텁 |
 | 교수 | /professors | Controller 스텁 |
 | 방명록 | /guestbooks | 삭제 제외 공개 조회·기간 제한 익명 작성 |
-| 운영위원회 | /committee-teams, /committee-teams/{teamId}/members | Controller 스텁 |
+| 운영위원회 | /committee-teams, /committee-teams/{teamId}/members | 활성 팀·팀원 공개 조회 |
 
-Designer는 삭제 데이터를 제외하고 연락처·아이콘을 응답에 포함한다. 목록은 page·size·majorType을 받고 createdAt·id 오름차순으로 정렬한다. 방명록은 삭제 제외 조회와 익명 작성이 구현되어 있다. 그 외 조회는 응답 타입이 정의된 스텁이며 data=null을 반환한다.
+Designer는 삭제 데이터를 제외하고 연락처·아이콘을 응답에 포함한다. 목록은 page·size·majorType을 받고 createdAt·id 오름차순으로 정렬한다. 방명록은 삭제 제외 조회와 익명 작성, 운영위원회는 활성 팀·팀원 공개 조회가 구현되어 있다. 그 외 조회는 응답 타입이 정의된 스텁이며 data=null을 반환한다.
+
+### 운영위원회 관리
+
+- POST `/admin/committee-teams`: 팀 등록
+- POST `/admin/committee-teams/{id}`: 팀 이름 수정
+- POST `/admin/committee-teams/{id}/delete`: 팀과 활성 팀원 soft delete
+- POST `/admin/committee-teams/{id}/members`: 팀원 추가
+- POST `/admin/committee-teams/{id}/members/{memberId}`: 팀원 이름·역할 수정
+- POST `/admin/committee-teams/{id}/members/{memberId}/delete`: 팀원 soft delete
+- 모든 쓰기는 ADMIN 세션·CSRF 및 Service ADMIN 권한 검사 적용
+- 팀·팀원 이름은 필수·최대 32자. LEADER·MEMBER만 지원
+- 팀장은 최대 한 명이며 팀장 없는 팀도 허용. 팀장 교체는 기존 팀장 MEMBER 변경 후 다른 팀원 LEADER 지정
+- 팀은 생성일 최신순, 팀원은 LEADER 우선·생성일 최신순. 동일 시각은 id 내림차순
+- 공개·관리자 조회 모두 삭제된 팀·팀원 제외. 복구·hard delete 기능 없음
 
 ## 4. 데이터 모델
 
@@ -113,8 +129,8 @@ Designer는 삭제 데이터를 제외하고 연락처·아이콘을 응답에 �
 | professors | name varchar(255), campus varchar(255), lab_address varchar(255) | 교수 기본 정보 |
 | professor_contacts | professor_id uuid, type varchar(255), value varchar(255) | professor_id → professors |
 | guestbooks | author_name varchar(255), content text | 방명록 |
-| committee_teams | name varchar(255) | name 고유 |
-| committees | committee_team_id uuid, name varchar(255), type varchar(255) | committee_team_id → committee_teams, 팀 + name 고유 |
+| committee_teams | name varchar(255) | 활성 행만 name 고유 |
+| committees | committee_team_id uuid, name varchar(255), type varchar(255) | committee_team_id → committee_teams, 활성 팀 내 name 고유·활성 LEADER 최대 한 명 |
 
 모든 테이블은 id UUID PK 및 created_at·updated_at·deleted_at, created_by·updated_by·deleted_by를 가진다. SQL created_at·updated_at은 NOT NULL DEFAULT now()이고 삭제 시각과 감사 사용자 UUID는 nullable이다.
 
@@ -122,17 +138,19 @@ Designer는 삭제 데이터를 제외하고 연락처·아이콘을 응답에 �
 
 - Project 엔티티와 DB는 title을 요구하지만 프로젝트 요청·응답 DTO에는 title이 없다.
 - 프로젝트 views는 엔티티·응답 DTO에서 Long, DB에서 bigint로 일치한다.
-- Committee 요청·응답 DTO와 DB에는 type이 있지만 Committee 엔티티에는 type 속성이 없다.
 - 교수 연락처 API는 contactType·contactValue, 엔티티·DB는 type·value를 사용한다.
 - Hashtag 엔티티의 name은 updatable=false다.
 - 디자이너 views와 해시태그 usage_count는 DB·엔티티에 있지만 응답 DTO에는 없다.
-- 공개 API 응답에는 deletedAt이 없으며, Designer·방명록은 DTO 변환과 Service·Repository가 연결되어 있다. 그 외 조회 API의 데이터 처리 로직은 미구현이다.
+- 공개 API 응답에는 deletedAt이 없으며, Designer·방명록·운영위원회는 DTO 변환과 Service·Repository가 연결되어 있다. 그 외 조회 API의 데이터 처리 로직은 미구현이다.
 
 ## 5. Service 기능과 데이터 정책
 
 - DesignerService: 디자이너 생성·수정·삭제, 연락처·아이콘 추가·수정·삭제
 - Designer 이름·전공 중복 검사는 활성 행에만 적용. 삭제 후 동일 이름·전공으로 재생성 가능하며 삭제 행은 보관
 - Designer unique 정책은 초기 스키마 이후 `V20261009_01__DESIGNER_ACTIVE_UNIQUE_INDEX.sql`에서 적용
+- CommitteeService: 팀·팀원 CRUD. 팀원 변경은 부모 팀을 findActiveForUpdate로 잠근 뒤 처리
+- 운영위원회 unique 정책: `V20261009_02__COMMITTEE_ACTIVE_UNIQUE_INDEXES.sql`의 partial unique index 3개 적용
+- 삭제 후 동일 팀 이름·팀원 이름으로 재생성 가능. 기존 활성 팀장이 중복된 DB는 마이그레이션 적용 전 데이터 정리 필요
 - 디자이너 삭제: 연락처·아이콘·프로젝트·파일·해시태그 연결을 같은 트랜잭션에서 soft delete
 - 공유 해시태그 원본은 삭제하지 않으며, 이미 삭제된 행의 삭제 정보는 덮어쓰지 않음
 - Designer 생성·수정·삭제 Service 메서드는 REST API로 노출하지 않음
@@ -155,3 +173,4 @@ Designer는 삭제 데이터를 제외하고 연락처·아이콘을 응답에 �
 - Designer 백오피스 통합 테스트: 기본 정보·연락처·이미지 CRUD, 전공 필터, 입력 검증·중복 오류·삭제 후 조회·권한 검증
 - 이미지 저장 테스트: 파일 형식·크기 검증, UUID 파일명·공개 URL·업로드 접근 제어·공개 이미지 조회 검증
 - 방명록 통합 테스트: 익명 작성·null 작성자 감사 정보·기간 경계·입력 제한·공개 목록·삭제 포함 관리자 화면·HTML 이스케이프·ADMIN/CSRF·soft delete 행 보존 검증
+- 운영위원회 통합 테스트: 팀·팀원 CRUD·cascade soft delete·삭제 후 재생성·DB unique·팀장 교체·정렬·이름 제한·교차 팀 접근·ADMIN/CSRF·동시 팀장 생성 검증

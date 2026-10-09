@@ -7,23 +7,22 @@ import jakarta.persistence.FetchType
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
-import jakarta.persistence.UniqueConstraint
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
+import com.dc2026.exhibition.committee.domain.model.CommitteeMemberType
 
 @Entity
-@Table(
-    name = "committees",
-    uniqueConstraints = [
-        UniqueConstraint(
-            name = "uk_committees_committee_team_id_name",
-            columnNames = ["committee_team_id", "name"]
-        )]
-)
+@Table(name = "committees")
 class Committee(
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "committee_team_id", nullable = false)
     var committeeTeam: CommitteeTeam,
 
     @Column(name = "name", nullable = false)
-    var name: String
+    var name: String,
+
+    @Column(name = "type", nullable = false)
+    @Enumerated(EnumType.STRING)
+    var type: CommitteeMemberType
 ) : BaseEntity() {
 }
