@@ -129,7 +129,7 @@ class DesignerService(
     }
 
     private fun activeDesigner(id: UUID, lock: Boolean = false): Designer =
-        (if (lock) repository.lockActive(id) else repository.findActive(id)) ?: notFound()
+        (if (lock) repository.findActiveForUpdate(id) else repository.findActive(id)) ?: notFound()
 
     private fun checkDuplicate(name: String, majorType: DesignerMajorType, excludingId: UUID? = null) {
         // The existing unique constraint includes deleted rows as well.

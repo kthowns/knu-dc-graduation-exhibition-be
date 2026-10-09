@@ -1,18 +1,19 @@
-# 전시 조회 API·백오피스 기능 현황
+# 전시 API·백오피스 기능 현황
 
-> **최신화일**: 2026-10-07
+> **최신화일**: 2026-10-08
 > **기준**: 현재 Controller, Service, DTO 및 DB 스키마
 
 ## 1. 구성
 
-- REST API: `/api/v1`의 공개 조회 GET 엔드포인트와 JWT 로그인
+- REST API: `/api/v1`의 공개 조회·방명록 익명 작성·JWT 로그인
 - Designer: 조회·생성·수정·삭제 및 하위 데이터 관리 Service 구현
-- 전시 데이터의 생성·수정·삭제 REST 엔드포인트 없음
+- 방명록은 익명 작성 REST API 제공. 그 외 전시 데이터 생성·수정·삭제 REST 엔드포인트 없음
 - 백오피스: Thymeleaf 로그인·대시보드·관리 영역 화면, ADMIN 세션 인증
 - Designer 백오피스: 목록·등록·수정·삭제, 연락처 관리, 기본·호버 이미지 업로드·미리보기·저장
-- Designer 외 관리 영역: 화면 뼈대 제공, 데이터 관리 기능 미구현
+- 방명록 백오피스: 삭제된 글을 포함한 목록 조회와 soft delete
+- Designer·방명록 외 관리 영역: 화면 뼈대 제공, 데이터 관리 기능 미구현
 
-명세: [조회 REST API](api.md)
+명세: [REST API](api.md)
 
 ## 2. 인증
 
@@ -49,12 +50,13 @@
 | GET /admin/projects | 작품 | 작품·파일·해시태그 연결 관리 화면 뼈대 |
 | GET /admin/hashtags | 해시태그 | 해시태그 관리 화면 뼈대 |
 | GET /admin/professors | 교수 | 교수·연락처 관리 화면 뼈대 |
-| GET /admin/guestbooks | 방명록 | 방명록 관리 화면 뼈대 |
+| GET /admin/guestbooks | 방명록 | 삭제 포함 목록·20건 페이지·KST 작성일·삭제 상태 |
+| POST /admin/guestbooks/{id}/delete | 방명록 삭제 | ADMIN 세션·CSRF 검증 후 soft delete |
 | GET /admin/committee-teams | 운영위원회 | 팀·팀원 관리 화면 뼈대 |
 | GET /admin/users | 관리자 계정 | 계정 관리 화면 뼈대 |
 | POST /admin/logout | 로그아웃 | 세션 종료, 로그인 화면 이동 |
 
-- Designer 외 관리 화면의 등록·수정·삭제 버튼은 비활성 상태다.
+- Designer·방명록 외 관리 화면의 등록·수정·삭제 버튼은 비활성 상태다.
 - 로그인 계정은 users에 등록된 ADMIN을 사용한다. 기본 계정을 자동 생성하지 않는다.
 - 세션은 서버 메모리에 저장되며 비활성 30분 후 만료된다. 서버 재기동 후에는 다시 로그인한다.
 - 세션 쿠키는 HttpOnly·SameSite=Lax를 사용한다.
@@ -87,10 +89,10 @@
 | 프로젝트 | /projects, /projects/{projectId}, /projects/{projectId}/files | Controller 스텁 |
 | 해시태그 | /hashtags | Controller 스텁 |
 | 교수 | /professors | Controller 스텁 |
-| 방명록 | /guestbooks | Controller 스텁 |
+| 방명록 | /guestbooks | 삭제 제외 공개 조회·기간 제한 익명 작성 |
 | 운영위원회 | /committee-teams, /committee-teams/{teamId}/members | Controller 스텁 |
 
-Designer는 삭제 데이터를 제외하고 연락처·아이콘을 응답에 포함한다. 목록은 page·size·majorType을 받고 createdAt·id 오름차순으로 정렬한다. 나머지 조회는 응답 타입이 정의된 스텁이며 data=null을 반환한다.
+Designer는 삭제 데이터를 제외하고 연락처·아이콘을 응답에 포함한다. 목록은 page·size·majorType을 받고 createdAt·id 오름차순으로 정렬한다. 방명록은 삭제 제외 조회와 익명 작성이 구현되어 있다. 그 외 조회는 응답 타입이 정의된 스텁이며 data=null을 반환한다.
 
 ## 4. 데이터 모델
 
@@ -124,14 +126,19 @@ Designer는 삭제 데이터를 제외하고 연락처·아이콘을 응답에 �
 - 교수 연락처 API는 contactType·contactValue, 엔티티·DB는 type·value를 사용한다.
 - Hashtag 엔티티의 name은 updatable=false다.
 - 디자이너 views와 해시태그 usage_count는 DB·엔티티에 있지만 응답 DTO에는 없다.
-- API 응답에는 deletedAt이 없으며, Designer는 DTO 변환과 Service·Repository가 연결되어 있다. 나머지 조회 API의 데이터 처리 로직은 미구현이다.
+- 공개 API 응답에는 deletedAt이 없으며, Designer·방명록은 DTO 변환과 Service·Repository가 연결되어 있다. 그 외 조회 API의 데이터 처리 로직은 미구현이다.
 
 ## 5. Service 기능과 데이터 정책
 
 - DesignerService: 디자이너 생성·수정·삭제, 연락처·아이콘 추가·수정·삭제
 - 디자이너 삭제: 연락처·아이콘·프로젝트·파일·해시태그 연결을 같은 트랜잭션에서 soft delete
 - 공유 해시태그 원본은 삭제하지 않으며, 이미 삭제된 행의 삭제 정보는 덮어쓰지 않음
-- 생성·수정·삭제 Service 메서드는 REST API로 노출하지 않음
+- Designer 생성·수정·삭제 Service 메서드는 REST API로 노출하지 않음
+- 방명록 작성: 필수 이름 최대 10자·필수 본문 최대 100자, IP 기록 없음
+- 방명록 작성 기간: 도메인의 GuestbookWritingPeriod에서 2026-11-12 00:00 이상~2026-11-25 00:00 미만(Asia/Seoul) 관리
+- 방명록 관리자 조회·삭제: Service의 ADMIN 권한 검사 적용. 삭제된 글도 관리자 목록에 표시
+- 방명록 삭제: 부모·하위 데이터 없음, 행을 남기는 soft delete만 수행. 재삭제 시 최초 삭제 시각·사용자 유지
+- 방명록 수정·복구·hard delete·삭제 REST API 없음. 실제 삭제 처리는 관리자 페이지 POST 폼만 제공
 - BaseEntity.restore(): 삭제 필드 초기화. 복구 REST 엔드포인트 없음
 - 디자이너 수정·삭제 및 하위 데이터 쓰기: 부모 행 잠금과 트랜잭션 적용
 - 식별자·감사 정보: UUID v7, JPA 감사 필드, UTC 날짜 사용
@@ -145,3 +152,4 @@ Designer는 삭제 데이터를 제외하고 연락처·아이콘을 응답에 �
 - 백오피스 통합 테스트: 로그인·로그아웃·CSRF·ADMIN 권한·화면 렌더링·JWT/세션 분리 검증
 - Designer 백오피스 통합 테스트: 기본 정보·연락처·이미지 CRUD, 전공 필터, 입력 검증·중복 오류·삭제 후 조회·권한 검증
 - 이미지 저장 테스트: 파일 형식·크기 검증, UUID 파일명·공개 URL·업로드 접근 제어·공개 이미지 조회 검증
+- 방명록 통합 테스트: 익명 작성·null 작성자 감사 정보·기간 경계·입력 제한·공개 목록·삭제 포함 관리자 화면·HTML 이스케이프·ADMIN/CSRF·soft delete 행 보존 검증

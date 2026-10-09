@@ -19,7 +19,7 @@ class DesignerRepositoryImpl(
         if (majorType == null) designers.findAllByDeletedAtIsNull(pageable)
         else designers.findAllByMajorTypeAndDeletedAtIsNull(majorType, pageable)
     override fun findActive(id: UUID) = designers.findByIdAndDeletedAtIsNull(id)
-    override fun lockActive(id: UUID) = designers.findActiveForUpdate(id)
+    override fun findActiveForUpdate(id: UUID) = designers.findActiveForUpdate(id)
     override fun exists(name: String, majorType: DesignerMajorType, excludingId: UUID?) =
         if (excludingId == null) designers.existsByNameAndMajorType(name, majorType)
         else designers.existsByNameAndMajorTypeAndIdNot(name, majorType, excludingId)

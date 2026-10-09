@@ -8,10 +8,14 @@ import org.springframework.validation.FieldError
 import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.springframework.web.HttpRequestMethodNotSupportedException
 
 
 @RestControllerAdvice
 class GlobalExceptionHandler {
+    @ExceptionHandler(HttpRequestMethodNotSupportedException::class)
+    fun methodNotAllowed(): ResponseEntity<ErrorResponse> =
+        ResponseEntity.status(405).body(ErrorResponse.from(CommonErrorCode.METHOD_NOT_ALLOWED))
     private val log: Logger = LoggerFactory.getLogger(this::class.java)
 
     @ExceptionHandler(BusinessException::class)
