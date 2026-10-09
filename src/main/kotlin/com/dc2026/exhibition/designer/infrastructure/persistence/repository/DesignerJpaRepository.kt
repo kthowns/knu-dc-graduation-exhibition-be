@@ -15,8 +15,8 @@ interface DesignerJpaRepository : JpaRepository<Designer, UUID> {
     fun findAllByDeletedAtIsNull(pageable: Pageable): Page<Designer>
     fun findAllByMajorTypeAndDeletedAtIsNull(majorType: DesignerMajorType, pageable: Pageable): Page<Designer>
     fun findByIdAndDeletedAtIsNull(id: UUID): Designer?
-    fun existsByNameAndMajorTypeAndIdNot(name: String, majorType: DesignerMajorType, id: UUID): Boolean
-    fun existsByNameAndMajorType(name: String, majorType: DesignerMajorType): Boolean
+    fun existsByNameAndMajorTypeAndDeletedAtIsNullAndIdNot(name: String, majorType: DesignerMajorType, id: UUID): Boolean
+    fun existsByNameAndMajorTypeAndDeletedAtIsNull(name: String, majorType: DesignerMajorType): Boolean
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select d from Designer d where d.id = :id and d.deletedAt is null")

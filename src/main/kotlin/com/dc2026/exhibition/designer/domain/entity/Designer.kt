@@ -7,17 +7,9 @@ import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import jakarta.persistence.Table
-import jakarta.persistence.UniqueConstraint
 
 @Entity
-@Table(
-    name = "designers",
-    uniqueConstraints = [
-        UniqueConstraint(
-            name = "uk_designers_name_major_type",
-            columnNames = ["name", "major_type"]
-        )]
-)
+@Table(name = "designers")
 class Designer(
     @Column(name = "name", nullable = false)
     var name: String,

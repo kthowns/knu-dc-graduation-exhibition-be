@@ -204,13 +204,36 @@ class DesignerServiceIntegrationTests {
     }
 
     @Test
-    fun `duplicate name and major is rejected including deleted rows`() {
-        val designer = designer("duplicate")
-        designer.delete(actor)
-        em.flush()
+    fun `duplicate active name and major is rejected`() {
+        designer("duplicate")
         assertEquals(DesignerErrorCode.DUPLICATE_DESIGNER, assertFailsWith<BusinessException> {
             service.createDesigner(CreateDesignerRequest("duplicate", "intro", DesignerMajorType.VISUAL))
         }.errorCode)
+    }
+
+    @Test
+    fun `soft deleted designer name and major can be recreated while retaining deleted rows`() {
+        val original = designer("recreated")
+        service.deleteDesigner(original.id!!, actor)
+        val replacement = service.createDesigner(CreateDesignerRequest("recreated", "intro", DesignerMajorType.VISUAL))
+        assertNotEquals(original.id, replacement.id)
+        service.deleteDesigner(replacement.id, actor)
+        val latest = service.createDesigner(CreateDesignerRequest("recreated", "latest", DesignerMajorType.VISUAL))
+        em.clear()
+        assertNotNull(em.find(Designer::class.java, original.id).deletedAt)
+        assertNotNull(em.find(Designer::class.java, replacement.id).deletedAt)
+        assertNull(em.find(Designer::class.java, latest.id).deletedAt)
+        assertEquals(latest.id, service.getDesigners(0, 100, null).content.single { it.name == "recreated" }.id)
+    }
+
+    @Test
+    fun `designer update can reuse deleted name and keep its own active name`() {
+        val deleted = designer("renamed")
+        service.deleteDesigner(deleted.id!!, actor)
+        val active = designer("other name")
+        val request = UpdateDesignerRequest("renamed", "updated", DesignerMajorType.VISUAL)
+        assertEquals("renamed", service.updateDesigner(active.id!!, request).name)
+        assertEquals("renamed", service.updateDesigner(active.id!!, request).name)
     }
 
     @Test
