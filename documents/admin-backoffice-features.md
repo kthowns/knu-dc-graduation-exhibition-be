@@ -1,6 +1,6 @@
 # 전시 API·백오피스 기능 현황
 
-> **최신화일**: 2026-10-08
+> **최신화일**: 2026-10-09
 > **기준**: 현재 Controller, Service, DTO 및 DB 스키마
 
 ## 1. 구성
@@ -103,7 +103,7 @@ Designer는 삭제 데이터를 제외하고 연락처·아이콘을 응답에 �
 | 테이블 | 주요 컬럼 및 SQL 타입 | 관계·제약 |
 |---|---|---|
 | users | username varchar(255), password varchar(255), role varchar(32), expired_at timestamptz | username 고유 |
-| designers | name varchar(255), description text, major_type varchar(255), views bigint DEFAULT 0 | name + major_type 고유 |
+| designers | name varchar(255), description text, major_type varchar(255), views bigint DEFAULT 0 | 활성 행만 name + major_type 고유(partial unique index) |
 | designer_contacts | designer_id uuid, type varchar(255), content varchar(255) | designer_id → designers |
 | designer_icons | designer_id uuid, url varchar(255), type varchar(255) | designer_id → designers |
 | projects | designer_id uuid, title varchar(255), type varchar(255), content text, views bigint | designer_id → designers, title 고유, DB views 기본값 없음 |
@@ -131,6 +131,8 @@ Designer는 삭제 데이터를 제외하고 연락처·아이콘을 응답에 �
 ## 5. Service 기능과 데이터 정책
 
 - DesignerService: 디자이너 생성·수정·삭제, 연락처·아이콘 추가·수정·삭제
+- Designer 이름·전공 중복 검사는 활성 행에만 적용. 삭제 후 동일 이름·전공으로 재생성 가능하며 삭제 행은 보관
+- Designer unique 정책은 초기 스키마 이후 `V20261009_01__DESIGNER_ACTIVE_UNIQUE_INDEX.sql`에서 적용
 - 디자이너 삭제: 연락처·아이콘·프로젝트·파일·해시태그 연결을 같은 트랜잭션에서 soft delete
 - 공유 해시태그 원본은 삭제하지 않으며, 이미 삭제된 행의 삭제 정보는 덮어쓰지 않음
 - Designer 생성·수정·삭제 Service 메서드는 REST API로 노출하지 않음

@@ -21,8 +21,8 @@ class DesignerRepositoryImpl(
     override fun findActive(id: UUID) = designers.findByIdAndDeletedAtIsNull(id)
     override fun findActiveForUpdate(id: UUID) = designers.findActiveForUpdate(id)
     override fun exists(name: String, majorType: DesignerMajorType, excludingId: UUID?) =
-        if (excludingId == null) designers.existsByNameAndMajorType(name, majorType)
-        else designers.existsByNameAndMajorTypeAndIdNot(name, majorType, excludingId)
+        if (excludingId == null) designers.existsByNameAndMajorTypeAndDeletedAtIsNull(name, majorType)
+        else designers.existsByNameAndMajorTypeAndDeletedAtIsNullAndIdNot(name, majorType, excludingId)
     override fun saveAndFlush(designer: Designer) = designers.saveAndFlush(designer)
     override fun flush() = designers.flush()
     override fun findContacts(designerIds: Collection<UUID>) =
