@@ -17,16 +17,12 @@ import java.util.UUID
 @Service
 @Transactional(readOnly = true)
 class CommitteeService(private val repository: CommitteeRepository) {
-    fun getTeams(): List<CommitteeTeamResponse> {
-        val teams = repository.findActiveTeams()
-        val members = repository.findActiveMembers(teams.map { requireNotNull(it.id) }).groupBy { it.committeeTeam.id }
-        return teams.map { it.response(members[it.id].orEmpty()) }
-    }
+    fun getTeams(): List<CommitteeTeamResponse> = repository.findTeamResponses()
 
-    fun getTeam(id: UUID): CommitteeTeamResponse = activeTeam(id).response(repository.findActiveMembers(listOf(id)))
+    fun getTeam(id: UUID): CommitteeTeamResponse = repository.findTeamResponse(id) ?: notFound()
     fun getMembers(teamId: UUID): List<CommitteeMemberResponse> {
-        activeTeam(teamId)
-        return repository.findActiveMembers(listOf(teamId)).map { it.response() }
+        if (!repository.existsActiveTeam(teamId)) notFound()
+        return repository.findMemberResponses(listOf(teamId))
     }
 
     @Transactional @PreAuthorize("hasRole('ADMIN')")
@@ -43,7 +39,7 @@ class CommitteeService(private val repository: CommitteeRepository) {
         checkTeamName(request.name, id)
         team.name = request.name
         persist { repository.flush() }
-        return team.response(repository.findActiveMembers(listOf(id)))
+        return repository.findTeamResponse(id) ?: notFound()
     }
 
     @Transactional @PreAuthorize("hasRole('ADMIN')")
@@ -92,7 +88,7 @@ class CommitteeService(private val repository: CommitteeRepository) {
     }
 
     private fun checkMember(teamId: UUID, name: String, type: CommitteeMemberType, excludingId: UUID? = null) {
-        val others = repository.findActiveMembers(listOf(teamId)).filter { it.id != excludingId }
+        val others = repository.findMemberResponses(listOf(teamId)).filter { it.id != excludingId }
         if (others.any { it.name == name }) throw BusinessException(CommitteeErrorCode.DUPLICATE_MEMBER)
         if (type == CommitteeMemberType.LEADER && others.any { it.type == CommitteeMemberType.LEADER })
             throw BusinessException(CommitteeErrorCode.LEADER_EXISTS)

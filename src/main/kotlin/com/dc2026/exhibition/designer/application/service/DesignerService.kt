@@ -26,23 +26,13 @@ class DesignerService(
 ) {
     fun getDesigners(page: Int, size: Int, majorType: DesignerMajorType?): PageResponse<DesignerResponse> {
         if (page < 0 || size !in 1..100) throw BusinessException(CommonErrorCode.BAD_REQUEST)
-        val designers = repository.findActive(
+        return PageResponse.of(repository.findResponses(
             PageRequest.of(page, size, Sort.by("createdAt", "id")), majorType
-        )
-        val ids = designers.content.map { requireNotNull(it.id) }
-        // Batch the children for the page instead of querying per designer.
-        val contacts = repository.findContacts(ids).groupBy { it.designer.id }
-        val icons = repository.findIcons(ids).groupBy { it.designer.id }
-        return PageResponse.of(designers.map { designer ->
-            designer.toResponse(contacts[designer.id].orEmpty(), icons[designer.id].orEmpty())
-        })
+        ))
     }
 
     fun getDesigner(designerId: UUID): DesignerResponse {
-        val designer = activeDesigner(designerId)
-        return designer.toResponse(
-            repository.findContacts(listOf(designerId)), repository.findIcons(listOf(designerId))
-        )
+        return repository.findResponse(designerId) ?: notFound()
     }
 
     @Transactional
@@ -60,7 +50,7 @@ class DesignerService(
         designer.description = request.description
         designer.majorType = request.majorType
         persistDesigner { repository.flush() }
-        return designer.toResponse(repository.findContacts(listOf(designerId)), repository.findIcons(listOf(designerId)))
+        return repository.findResponse(designerId) ?: notFound()
     }
 
     @Transactional
@@ -73,8 +63,8 @@ class DesignerService(
     }
 
     fun getDesignerContacts(designerId: UUID): List<DesignerContactResponse> {
-        activeDesigner(designerId)
-        return repository.findContacts(listOf(designerId)).map { it.toResponse() }
+        if (!repository.existsActive(designerId)) notFound()
+        return repository.findContactResponses(listOf(designerId))
     }
 
     @Transactional
@@ -101,8 +91,8 @@ class DesignerService(
     }
 
     fun getDesignerIcons(designerId: UUID): List<DesignerIconResponse> {
-        activeDesigner(designerId)
-        return repository.findIcons(listOf(designerId)).map { it.toResponse() }
+        if (!repository.existsActive(designerId)) notFound()
+        return repository.findIconResponses(listOf(designerId))
     }
 
     @Transactional

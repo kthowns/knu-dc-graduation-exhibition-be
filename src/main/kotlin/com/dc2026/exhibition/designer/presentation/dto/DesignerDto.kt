@@ -63,7 +63,11 @@ data class DesignerResponse(
     val icons: List<DesignerIconResponse> = emptyList(),
     val createdAt: Instant,
     val updatedAt: Instant
-)
+) {
+    constructor(id: UUID, name: String, description: String, majorType: DesignerMajorType,
+                createdAt: Instant, updatedAt: Instant) :
+        this(id, name, description, majorType, emptyList(), emptyList(), createdAt, updatedAt)
+}
 
 data class DesignerContactResponse(
     val id: UUID,

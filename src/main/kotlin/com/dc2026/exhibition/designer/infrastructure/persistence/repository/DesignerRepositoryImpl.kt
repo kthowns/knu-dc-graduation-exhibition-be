@@ -1,40 +1,90 @@
 package com.dc2026.exhibition.designer.infrastructure.persistence.repository
 
 import com.dc2026.exhibition.designer.application.repository.DesignerRepository
-import com.dc2026.exhibition.designer.domain.entity.Designer
-import com.dc2026.exhibition.designer.domain.entity.DesignerContact
-import com.dc2026.exhibition.designer.domain.entity.DesignerIcon
+import com.dc2026.exhibition.designer.domain.entity.*
+import com.dc2026.exhibition.designer.domain.entity.QDesigner.designer
+import com.dc2026.exhibition.designer.domain.entity.QDesignerContact.designerContact
+import com.dc2026.exhibition.designer.domain.entity.QDesignerIcon.designerIcon
 import com.dc2026.exhibition.designer.domain.model.DesignerMajorType
+import com.dc2026.exhibition.designer.presentation.dto.*
+import com.querydsl.core.types.Projections
+import com.querydsl.jpa.impl.JPAQueryFactory
+import jakarta.persistence.LockModeType
+import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Repository
 import java.util.UUID
 
 @Repository
 class DesignerRepositoryImpl(
+    private val query: JPAQueryFactory,
     private val designers: DesignerJpaRepository,
     private val contacts: DesignerContactJpaRepository,
     private val icons: DesignerIconJpaRepository
 ) : DesignerRepository {
-    override fun findActive(pageable: Pageable, majorType: DesignerMajorType?) =
-        if (majorType == null) designers.findAllByDeletedAtIsNull(pageable)
-        else designers.findAllByMajorTypeAndDeletedAtIsNull(majorType, pageable)
-    override fun findActive(id: UUID) = designers.findByIdAndDeletedAtIsNull(id)
-    override fun findActiveForUpdate(id: UUID) = designers.findActiveForUpdate(id)
-    override fun exists(name: String, majorType: DesignerMajorType, excludingId: UUID?) =
-        if (excludingId == null) designers.existsByNameAndMajorTypeAndDeletedAtIsNull(name, majorType)
-        else designers.existsByNameAndMajorTypeAndDeletedAtIsNullAndIdNot(name, majorType, excludingId)
+    private val designerProjection = Projections.constructor(DesignerResponse::class.java,
+        designer.id, designer.name, designer.description, designer.majorType, designer.createdAt, designer.updatedAt)
+    private val contactProjection = Projections.constructor(DesignerContactResponse::class.java,
+        designerContact.id, designerContact.designer.id, designerContact.type, designerContact.content, designerContact.createdAt)
+    private val iconProjection = Projections.constructor(DesignerIconResponse::class.java,
+        designerIcon.id, designerIcon.designer.id, designerIcon.url, designerIcon.type, designerIcon.createdAt)
+
+    override fun findResponses(pageable: Pageable, majorType: DesignerMajorType?): PageImpl<DesignerResponse> {
+        val predicate = designer.deletedAt.isNull.and(majorType?.let(designer.majorType::eq))
+        val rows = query.select(designerProjection).from(designer).where(predicate)
+            .orderBy(designer.createdAt.asc(), designer.id.asc()).offset(pageable.offset).limit(pageable.pageSize.toLong()).fetch()
+        val total = query.select(designer.count()).from(designer).where(predicate).fetchOne() ?: 0L
+        return PageImpl(withChildren(rows), pageable, total)
+    }
+
+    override fun findResponse(id: UUID): DesignerResponse? {
+        val row = query.select(designerProjection).from(designer)
+            .where(designer.id.eq(id), designer.deletedAt.isNull).fetchOne() ?: return null
+        return withChildren(listOf(row)).single()
+    }
+
+    private fun withChildren(rows: List<DesignerResponse>): List<DesignerResponse> {
+        val ids = rows.map { it.id }
+        val contacts = findContactResponses(ids).groupBy { it.designerId }
+        val icons = findIconResponses(ids).groupBy { it.designerId }
+        return rows.map { it.copy(contacts = contacts[it.id].orEmpty(), icons = icons[it.id].orEmpty()) }
+    }
+
+    override fun findContactResponses(designerIds: Collection<UUID>): List<DesignerContactResponse> =
+        if (designerIds.isEmpty()) emptyList() else query.select(contactProjection).from(designerContact)
+            .where(designerContact.designer.id.`in`(designerIds), designerContact.deletedAt.isNull)
+            .orderBy(designerContact.createdAt.asc(), designerContact.id.asc()).fetch()
+
+    override fun findIconResponses(designerIds: Collection<UUID>): List<DesignerIconResponse> =
+        if (designerIds.isEmpty()) emptyList() else query.select(iconProjection).from(designerIcon)
+            .where(designerIcon.designer.id.`in`(designerIds), designerIcon.deletedAt.isNull)
+            .orderBy(designerIcon.createdAt.asc(), designerIcon.id.asc()).fetch()
+
+    override fun findActive(id: UUID): Designer? = query.selectFrom(designer)
+        .where(designer.id.eq(id), designer.deletedAt.isNull).fetchOne()
+    override fun existsActive(id: UUID): Boolean = query.selectOne().from(designer)
+        .where(designer.id.eq(id), designer.deletedAt.isNull).fetchFirst() != null
+    override fun findActiveForUpdate(id: UUID): Designer? = query.selectFrom(designer)
+        .where(designer.id.eq(id), designer.deletedAt.isNull).setLockMode(LockModeType.PESSIMISTIC_WRITE).fetchOne()
+    override fun exists(name: String, majorType: DesignerMajorType, excludingId: UUID?): Boolean = query.selectOne().from(designer)
+        .where(designer.name.eq(name), designer.majorType.eq(majorType), designer.deletedAt.isNull,
+            excludingId?.let(designer.id::ne)).fetchFirst() != null
+
+    override fun findContacts(designerIds: Collection<UUID>): List<DesignerContact> =
+        if (designerIds.isEmpty()) emptyList() else query.selectFrom(designerContact)
+            .where(designerContact.designer.id.`in`(designerIds), designerContact.deletedAt.isNull)
+            .orderBy(designerContact.createdAt.asc(), designerContact.id.asc()).fetch()
+    override fun findContact(designerId: UUID, contactId: UUID): DesignerContact? = query.selectFrom(designerContact)
+        .where(designerContact.id.eq(contactId), designerContact.designer.id.eq(designerId), designerContact.deletedAt.isNull).fetchOne()
+    override fun findIcons(designerIds: Collection<UUID>): List<DesignerIcon> =
+        if (designerIds.isEmpty()) emptyList() else query.selectFrom(designerIcon)
+            .where(designerIcon.designer.id.`in`(designerIds), designerIcon.deletedAt.isNull)
+            .orderBy(designerIcon.createdAt.asc(), designerIcon.id.asc()).fetch()
+    override fun findIcon(designerId: UUID, iconId: UUID): DesignerIcon? = query.selectFrom(designerIcon)
+        .where(designerIcon.id.eq(iconId), designerIcon.designer.id.eq(designerId), designerIcon.deletedAt.isNull).fetchOne()
+
     override fun saveAndFlush(designer: Designer) = designers.saveAndFlush(designer)
-    override fun flush() = designers.flush()
-    override fun findContacts(designerIds: Collection<UUID>) =
-        if (designerIds.isEmpty()) emptyList()
-        else contacts.findAllByDesignerIdInAndDeletedAtIsNullOrderByCreatedAtAscIdAsc(designerIds)
-    override fun findContact(designerId: UUID, contactId: UUID) =
-        contacts.findByIdAndDesignerIdAndDeletedAtIsNull(contactId, designerId)
     override fun saveAndFlush(contact: DesignerContact) = contacts.saveAndFlush(contact)
-    override fun findIcons(designerIds: Collection<UUID>) =
-        if (designerIds.isEmpty()) emptyList()
-        else icons.findAllByDesignerIdInAndDeletedAtIsNullOrderByCreatedAtAscIdAsc(designerIds)
-    override fun findIcon(designerId: UUID, iconId: UUID) =
-        icons.findByIdAndDesignerIdAndDeletedAtIsNull(iconId, designerId)
     override fun saveAndFlush(icon: DesignerIcon) = icons.saveAndFlush(icon)
+    override fun flush() = designers.flush()
 }

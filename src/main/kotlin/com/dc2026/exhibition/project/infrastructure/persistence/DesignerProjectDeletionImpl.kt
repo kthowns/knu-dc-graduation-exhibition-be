@@ -7,15 +7,18 @@ import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 import java.util.UUID
+import com.dc2026.exhibition.project.domain.entity.QProject.project
+import com.querydsl.jpa.impl.JPAQueryFactory
+import jakarta.persistence.LockModeType
 
 @Repository
-class DesignerProjectDeletionImpl(private val entityManager: EntityManager) : DesignerProjectDeletion {
+class DesignerProjectDeletionImpl(private val entityManager: EntityManager, private val query: JPAQueryFactory) : DesignerProjectDeletion {
     @Transactional(propagation = Propagation.MANDATORY)
     override fun deleteByDesigner(designerId: UUID, deletedBy: UUID) {
         val now = Instant.now()
         // Future project writes must acquire the designer lock before the project lock.
-        entityManager.createNativeQuery("select id from projects where designer_id = :designerId order by id for update")
-            .setParameter("designerId", designerId).resultList
+        query.select(project.id).from(project).where(project.designer.id.eq(designerId))
+            .orderBy(project.id.asc()).setLockMode(LockModeType.PESSIMISTIC_WRITE).fetch()
         for (table in listOf("project_files", "project_hashtags")) {
             entityManager.createNativeQuery(
                 """

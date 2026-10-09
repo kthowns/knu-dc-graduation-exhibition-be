@@ -19,7 +19,7 @@ import java.util.UUID
 @Transactional(readOnly = true)
 class GuestbookService(private val repository: GuestbookRepository, private val clock: Clock) {
     fun getGuestbooks(page: Int, size: Int, sort: String): PageResponse<GuestbookResponse> =
-        PageResponse.of(repository.findActive(pageable(page, size, sort)).map { it.response() })
+        PageResponse.of(repository.findActive(pageable(page, size, sort)))
 
     @Transactional
     fun create(request: CreateGuestbookRequest): GuestbookResponse {
@@ -29,9 +29,7 @@ class GuestbookService(private val repository: GuestbookRepository, private val 
 
     @PreAuthorize("hasRole('ADMIN')")
     fun getAdminGuestbooks(page: Int): PageResponse<AdminGuestbookResponse> =
-        PageResponse.of(repository.findAll(pageable(page, 20, "createdAt,desc")).map {
-            AdminGuestbookResponse(requireNotNull(it.id), it.authorName, it.content, requireNotNull(it.createdAt), it.deletedAt)
-        })
+        PageResponse.of(repository.findAll(pageable(page, 20, "createdAt,desc")))
 
     @Transactional
     @PreAuthorize("hasRole('ADMIN')")
