@@ -145,6 +145,15 @@ Designer는 삭제 데이터를 제외하고 연락처·아이콘을 응답에 �
 
 ## 5. Service 기능과 데이터 정책
 
+- Repository 조회: QueryDSL JPAQueryFactory·생성된 Q 타입 사용. JPQL 문자열·메서드 이름 기반 조회 없음
+- 읽기 전용 조회: Designer·연락처·아이콘·Committee·Guestbook·인증 정보는 DTO constructor projection으로 필요한 컬럼 선택
+- Designer·Committee의 하위 목록은 부모 ID별 일괄 projection 조회 후 DTO에 조합
+- 존재·중복 검사는 selectOne, 페이지 조회는 content와 count 쿼리 분리
+- 변경에 필요한 Entity 조회·비관락은 유지. 잠금 조회는 QueryDSL setLockMode(PESSIMISTIC_WRITE) 적용
+- Project cascade의 잠금 조회는 QueryDSL로 수행하고 기존 bulk UPDATE SQL 유지
+- Spring Data Repository는 저장·flush 메서드만 제공
+- QueryDSL OpenFeign 7.7, Kotlin kapt로 Q 클래스 생성. 생성 결과는 build/ 내부에서 관리
+
 - DesignerService: 디자이너 생성·수정·삭제, 연락처·아이콘 추가·수정·삭제
 - Designer 이름·전공 중복 검사는 활성 행에만 적용. 삭제 후 동일 이름·전공으로 재생성 가능하며 삭제 행은 보관
 - Designer unique 정책은 초기 스키마 이후 `V20261009_01__DESIGNER_ACTIVE_UNIQUE_INDEX.sql`에서 적용
@@ -174,3 +183,4 @@ Designer는 삭제 데이터를 제외하고 연락처·아이콘을 응답에 �
 - 이미지 저장 테스트: 파일 형식·크기 검증, UUID 파일명·공개 URL·업로드 접근 제어·공개 이미지 조회 검증
 - 방명록 통합 테스트: 익명 작성·null 작성자 감사 정보·기간 경계·입력 제한·공개 목록·삭제 포함 관리자 화면·HTML 이스케이프·ADMIN/CSRF·soft delete 행 보존 검증
 - 운영위원회 통합 테스트: 팀·팀원 CRUD·cascade soft delete·삭제 후 재생성·DB unique·팀장 교체·정렬·이름 제한·교차 팀 접근·ADMIN/CSRF·동시 팀장 생성 검증
+- QueryDSL projection 통합 테스트: 읽기 응답·자식 조합·삭제 필터·페이지 count·인증 정보 검증 및 Entity 비로딩 확인

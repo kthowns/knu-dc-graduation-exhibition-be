@@ -1,6 +1,7 @@
 package com.dc2026.exhibition.backoffice
 
 import com.dc2026.exhibition.auth.domain.entity.User
+import jakarta.persistence.EntityManager
 import com.dc2026.exhibition.auth.domain.model.UserRole
 import com.dc2026.exhibition.auth.infrastructure.jwt.JwtProvider
 import com.dc2026.exhibition.auth.infrastructure.persistence.repository.UserJpaRepository
@@ -17,6 +18,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
 import org.springframework.mock.web.MockMultipartFile
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart
@@ -54,6 +56,7 @@ import kotlin.test.assertTrue
 @Import(PostgreSqlTestConfiguration::class)
 class BackofficeIntegrationTests {
     @Autowired private lateinit var users: UserJpaRepository
+    @Autowired private lateinit var em: EntityManager
     @Autowired private lateinit var encoder: PasswordEncoder
     @Autowired private lateinit var jwt: JwtProvider
     @Autowired private lateinit var transactions: PlatformTransactionManager
@@ -127,7 +130,7 @@ class BackofficeIntegrationTests {
         assertTrue(wrongPassword.headers().firstValue("Location").orElse("").endsWith("/admin/login?error"))
         assertEquals(302, get(client, "/admin").statusCode())
         TransactionTemplate(transactions).execute {
-            users.findById(admin.id!!).orElseThrow().delete(UUID.randomUUID())
+            em.find(User::class.java, admin.id!!).delete(UUID.randomUUID())
         }
         val deleted = post(client, "/admin/login", mapOf(
             "username" to admin.username, "password" to password, "_csrf" to csrf(get(client, "/admin/login"))
@@ -178,7 +181,7 @@ class BackofficeIntegrationTests {
         val output = ByteArrayOutputStream()
         ImageIO.write(BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB), "png", output)
         val file = MockMultipartFile("file", "../../profile.png", "image/png", output.toByteArray())
-        mvc.perform(multipart("/admin/uploads/images").file(file).with(csrf()))
+        mvc.perform(multipart("/admin/uploads/images").file(file).with(anonymous()).with(csrf()))
             .andExpect(status().is3xxRedirection)
         mvc.perform(multipart("/admin/uploads/images").file(file).with(user("viewer").roles("USER")).with(csrf()))
             .andExpect(status().isForbidden)
