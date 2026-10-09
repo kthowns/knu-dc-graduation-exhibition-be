@@ -1,6 +1,6 @@
 # 전시 REST API 명세서
 
-> **최신화일**: 2026-10-08
+> **최신화일**: 2026-10-09
 > **Base URL**: `/api/v1`
 > **기준**: 현재 Controller, DTO 및 Service 구현
 
@@ -13,7 +13,7 @@
 
 ### 응답
 
-성공 응답은 message와 data이며 success 필드는 없다. Designer·방명록은 실제 데이터를 반환한다. 나머지 조회 Controller는 아래 본문을 반환하는 스텁이다.
+성공 응답은 message와 data이며 success 필드는 없다. Designer·방명록·운영위원회는 실제 데이터를 반환한다. 나머지 조회 Controller는 아래 본문을 반환하는 스텁이다.
 
 ```json
 { "message": "요청 성공", "data": null }
@@ -49,7 +49,7 @@
 { "errorCode": "COMMON_0004", "message": "요청한 리소스를 찾을 수 없습니다.", "errors": {} }
 ```
 
-Designer 조회는 soft delete된 디자이너·연락처·아이콘을 제외하고, 방명록 공개 조회도 삭제된 글을 제외한다. 그 외 조회 API의 실제 데이터 처리·오류 처리는 미구현이다.
+Designer 조회는 soft delete된 디자이너·연락처·아이콘을 제외하고, 방명록·운영위원회 공개 조회도 삭제된 데이터를 제외한다. 그 외 조회 API의 실제 데이터 처리·오류 처리는 미구현이다.
 
 ## 2. 로그인
 
@@ -151,6 +151,16 @@ Designer 조회는 soft delete된 디자이너·연락처·아이콘을 제외�
 | GET | `/committee-teams` | 없음 | `List<CommitteeTeamResponse>` |
 | GET | `/committee-teams/{teamId}/members` | 없음 | `List<CommitteeMemberResponse>` |
 
+- 인증 없이 조회 가능. 활성 팀·활성 팀원만 응답
+- 팀 목록: createdAt DESC, 같은 시각은 id DESC
+- 팀 목록의 members는 활성 팀원을 포함하며, 팀원이 없으면 빈 배열
+- 팀원 순서: LEADER 우선 → createdAt DESC → id DESC
+- 없는 팀·삭제된 팀의 팀원 조회: 404 COMMON_0004. 잘못된 UUID: 400 COMMON_0002
+- 공개 생성·수정·삭제 REST API 없음. ADMIN 세션의 Thymeleaf 페이지에서 관리
+- 팀·팀원 이름은 필수 최대 32자, 역할은 LEADER·MEMBER만 허용
+- 활성 팀장 최대 한 명, 팀장 없는 팀 허용
+- 이름 중복·팀장 중복은 활성 행에만 적용. 삭제 후 같은 이름으로 재생성 가능
+
 ## 4. Enum 값
 
 | 타입 | 허용 값 |
@@ -166,7 +176,7 @@ Designer 조회는 soft delete된 디자이너·연락처·아이콘을 제외�
 
 ## 5. 응답 DTO 필드
 
-소스는 각 도메인의 presentation/dto 파일이다. 공개 응답의 모든 필드는 non-null이며 `CommitteeTeamResponse.members`만 nullable이다. Designer·방명록 응답은 실제 값을 반환한다. 그 외 조회 응답은 선언된 타입이며 실제 data는 null이다.
+소스는 각 도메인의 presentation/dto 파일이다. 공개 응답 DTO 필드는 non-null이다. Designer·방명록·운영위원회 응답은 실제 값을 반환한다. 그 외 조회 응답은 선언된 타입이며 실제 data는 null이다.
 
 | DTO | 필드 |
 |---|---|
@@ -181,7 +191,7 @@ Designer 조회는 soft delete된 디자이너·연락처·아이콘을 제외�
 | `ProfessorResponse` | `id: UUID`, `name: String`, `campus: String`, `labAddress: String`, `contacts: List<ProfessorContactResponse> = emptyList()`, `createdAt: Instant` |
 | `ProfessorContactResponse` | `id: UUID`, `professorId: UUID`, `contactType: ProfessorContactType`, `contactValue: String`, `createdAt: Instant` |
 | `GuestbookResponse` | `id: UUID`, `authorName: String`, `content: String`, `createdAt: Instant` |
-| `CommitteeTeamResponse` | `id: UUID`, `name: String`, `members: List<CommitteeMemberResponse>? = null`, `createdAt: Instant` |
+| `CommitteeTeamResponse` | `id: UUID`, `name: String`, `members: List<CommitteeMemberResponse> = emptyList()`, `createdAt: Instant` |
 | `CommitteeMemberResponse` | `id: UUID`, `committeeTeamId: UUID`, `name: String`, `type: CommitteeMemberType`, `createdAt: Instant` |
 
 프로젝트 목록의 디자이너 ID 필드명은 designerId가 아닌 designer다. 상세에서는 같은 필드가 디자이너 객체다. 위 응답 DTO에 deletedAt은 없으며 파일 응답에 projectId는 없다.

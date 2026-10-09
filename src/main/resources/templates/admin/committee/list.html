@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/layout :: layout(${pageTitle}, ${activeSection}, ~{::content})}">
+<body><main class="page-content" th:fragment="content">
+  <div class="page-heading"><div><p class="eyebrow">COMMITTEE</p><h1>운영위원회</h1><p class="muted">팀과 팀원을 관리합니다. 삭제된 데이터는 목록에서 제외됩니다.</p></div></div>
+  <p class="notice" th:if="${message}" th:text="${message}" role="status"></p><p class="notice notice-error" th:if="${error}" th:text="${error}" role="alert"></p>
+  <section class="data-panel editor-panel"><h2>팀 등록</h2><form class="contact-form" method="post" th:action="@{/admin/committee-teams}"><label for="new-team">팀 이름</label><input id="new-team" name="name" required maxlength="32" placeholder="최대 32자"><button class="button button-primary">등록</button></form></section>
+  <section class="data-panel"><div class="panel-toolbar"><h2 th:text="'전체 ' + ${teams.size()} + '개 팀'"></h2><span class="muted">생성일 최신순</span></div><div class="table-scroll"><table><thead><tr><th>팀 이름</th><th>팀원</th><th>관리</th></tr></thead><tbody>
+    <tr th:each="team : ${teams}"><td><a class="text-link" th:href="@{/admin/committee-teams/{id}(id=${team.id})}" th:text="${team.name}"></a></td><td><span th:each="member, state : ${team.members}"><span th:text="${member.name}"></span><span class="badge" th:if="${member.type.name() == 'LEADER'}">팀장</span><span th:if="${!state.last}"> · </span></span><span class="muted" th:if="${team.members.isEmpty()}">팀원 없음</span></td><td><a class="button button-small" th:href="@{/admin/committee-teams/{id}(id=${team.id})}">관리</a></td></tr>
+    <tr th:if="${teams.isEmpty()}"><td colspan="3"><div class="empty-state"><h3>등록된 팀이 없습니다.</h3></div></td></tr>
+  </tbody></table></div></section>
+</main></body></html>

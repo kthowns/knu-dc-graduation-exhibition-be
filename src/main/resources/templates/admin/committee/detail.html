@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/layout :: layout(${pageTitle}, ${activeSection}, ~{::content})}">
+<body><main class="page-content" th:fragment="content">
+  <div class="page-heading"><div><p class="eyebrow">COMMITTEE</p><h1 th:text="${team.name}"></h1><p class="muted">팀장은 최대 한 명이며, 팀장 없이 운영할 수도 있습니다.</p></div><a class="button" th:href="@{/admin/committee-teams}">목록</a></div>
+  <p class="notice" th:if="${message}" th:text="${message}" role="status"></p><p class="notice notice-error" th:if="${error}" th:text="${error}" role="alert"></p>
+  <section class="data-panel editor-panel"><h2>팀 정보</h2><form class="contact-form" method="post" th:action="@{/admin/committee-teams/{id}(id=${team.id})}"><label for="team-name">팀 이름</label><input id="team-name" name="name" th:value="${team.name}" required maxlength="32"><button class="button">저장</button></form></section>
+  <section class="data-panel editor-panel"><h2>팀원</h2><p class="muted">팀장 우선, 생성일 최신순으로 표시됩니다. 팀장을 교체하려면 기존 팀장을 먼저 팀원으로 변경하세요.</p>
+    <div class="child-row" th:each="member : ${team.members}"><form class="contact-form" method="post" th:action="@{/admin/committee-teams/{id}/members/{memberId}(id=${team.id},memberId=${member.id})}"><label class="sr-only" th:for="'name-' + ${member.id}">팀원 이름</label><input name="name" th:id="'name-' + ${member.id}" th:value="${member.name}" required maxlength="32"><label class="sr-only" th:for="'type-' + ${member.id}">역할</label><select name="type" th:id="'type-' + ${member.id}"><option th:each="type : ${memberTypes}" th:value="${type}" th:selected="${type == member.type}" th:text="${type.name() == 'LEADER' ? '팀장' : '팀원'}"></option></select><button class="button button-small">저장</button></form><form method="post" data-confirm="이 팀원을 삭제할까요?" th:action="@{/admin/committee-teams/{id}/members/{memberId}/delete(id=${team.id},memberId=${member.id})}"><button class="button button-small button-danger">삭제</button></form></div>
+    <p class="muted" th:if="${team.members.isEmpty()}">등록된 팀원이 없습니다.</p>
+    <h3>팀원 추가</h3><form class="contact-form" method="post" th:action="@{/admin/committee-teams/{id}/members(id=${team.id})}"><label class="sr-only" for="new-member">팀원 이름</label><input id="new-member" name="name" required maxlength="32" placeholder="이름 · 최대 32자"><label class="sr-only" for="new-role">역할</label><select id="new-role" name="type"><option value="MEMBER">팀원</option><option value="LEADER">팀장</option></select><button class="button">추가</button></form>
+  </section>
+  <section class="data-panel editor-panel danger-panel"><h2>팀 삭제</h2><p>팀과 소속 팀원 모두 삭제되며 복구 기능은 제공하지 않습니다.</p><form method="post" data-confirm="팀과 모든 팀원을 삭제할까요?" th:action="@{/admin/committee-teams/{id}/delete(id=${team.id})}"><button class="button button-danger">팀 삭제</button></form></section>
+  <script th:src="@{/admin/assets/committee.js}" defer></script>
+</main></body></html>
