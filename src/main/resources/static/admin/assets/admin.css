@@ -1,5 +1,6 @@
 :root { color-scheme: light; --ink: #17212f; --muted: #667587; --line: #e3e8ed; --accent: #147d6f; --sidebar: #17242b; }
 .editor-panel { padding: 24px; margin-bottom: 24px; }
+.guestbook-content { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 420px; }
 .editor-form { display: grid; gap: 12px; max-width: 760px; }
 .editor-form label { font-weight: 600; }
 select, textarea, .editor-form input, .contact-form input { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 7px; background: white; color: var(--ink); max-width: 100%; }

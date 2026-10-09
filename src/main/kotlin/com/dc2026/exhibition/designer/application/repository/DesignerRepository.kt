@@ -11,7 +11,7 @@ import java.util.UUID
 interface DesignerRepository {
     fun findActive(pageable: Pageable, majorType: DesignerMajorType?): Page<Designer>
     fun findActive(id: UUID): Designer?
-    fun lockActive(id: UUID): Designer?
+    fun findActiveForUpdate(id: UUID): Designer?
     fun exists(name: String, majorType: DesignerMajorType, excludingId: UUID? = null): Boolean
     fun saveAndFlush(designer: Designer): Designer
     fun flush()

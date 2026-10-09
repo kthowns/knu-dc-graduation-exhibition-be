@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/layout :: layout(${pageTitle}, ${activeSection}, ~{::content})}">
+<body><main class="page-content" th:fragment="content">
+  <div class="page-heading"><div><p class="eyebrow">GUESTBOOK</p><h1>방명록</h1><p class="muted">삭제된 글을 포함한 모든 방명록을 조회합니다. 삭제한 글은 공개 목록에서 제외됩니다.</p></div></div>
+  <p class="notice" th:if="${message}" th:text="${message}" role="status"></p><p class="notice notice-error" th:if="${error}" th:text="${error}" role="alert"></p>
+  <section class="data-panel">
+    <div class="panel-toolbar"><h2 th:text="'전체 ' + ${guestbooks.totalElements} + '개'">방명록 목록</h2><span class="muted">작성일 최신순 · 삭제 포함</span></div>
+    <div class="table-scroll"><table><thead><tr><th>이름</th><th>본문</th><th>작성일 (KST)</th><th>상태</th><th>관리</th></tr></thead><tbody>
+      <tr th:each="entry : ${guestbooks.content}"><td th:text="${entry.authorName}"></td><td class="guestbook-content" th:text="${entry.content}"></td><td th:text="${#temporals.format(entry.createdAt.atZone(T(java.time.ZoneId).of('Asia/Seoul')), 'yyyy-MM-dd HH:mm')}"></td><td><span class="badge" th:classappend="${entry.deletedAt != null} ? 'badge-neutral'" th:text="${entry.deletedAt == null ? '게시 중' : '삭제됨'}"></span><small class="muted" th:if="${entry.deletedAt != null}" th:text="${#temporals.format(entry.deletedAt.atZone(T(java.time.ZoneId).of('Asia/Seoul')), 'yyyy-MM-dd HH:mm')}"></small></td><td><form th:if="${entry.deletedAt == null}" method="post" data-confirm="이 방명록을 삭제할까요? 복구할 수 없습니다." th:action="@{/admin/guestbooks/{id}/delete(id=${entry.id})}"><button class="button button-small button-danger">삭제</button></form></td></tr>
+      <tr th:if="${guestbooks.content.isEmpty()}"><td colspan="5"><div class="empty-state"><h3>작성된 방명록이 없습니다.</h3></div></td></tr>
+    </tbody></table></div>
+    <div class="panel-footer"><span th:text="${guestbooks.page + 1} + ' 페이지'"></span><div class="button-group"><a class="button button-small" th:if="${guestbooks.page > 0}" th:href="@{/admin/guestbooks(page=${guestbooks.page - 1})}">이전</a><a class="button button-small" th:if="${guestbooks.hasNext}" th:href="@{/admin/guestbooks(page=${guestbooks.page + 1})}">다음</a></div></div>
+  </section>
+  <script th:src="@{/admin/assets/guestbook.js}" defer></script>
+</main></body></html>

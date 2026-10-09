@@ -1,6 +1,6 @@
-# 전시 조회 REST API 명세서
+# 전시 REST API 명세서
 
-> **최신화일**: 2026-10-07
+> **최신화일**: 2026-10-08
 > **Base URL**: `/api/v1`
 > **기준**: 현재 Controller, DTO 및 Service 구현
 
@@ -8,12 +8,12 @@
 
 - 전시 데이터 조회는 GET 엔드포인트만 제공하며 JWT 없이 접근할 수 있다.
 - 로그인은 `POST /api/v1/auth/login`에서 JWT accessToken을 발급한다.
-- 전시 데이터의 생성·수정·삭제 REST 엔드포인트는 제공하지 않는다.
+- 방명록은 익명 작성 POST를 제공한다. 그 외 전시 데이터 생성·수정·삭제 REST 엔드포인트는 없다.
 - 경로 ID는 UUID, 날짜 응답은 Instant다.
 
 ### 응답
 
-성공 응답은 message와 data이며 success 필드는 없다. Designer 조회는 실제 데이터를 반환한다. 나머지 조회 Controller는 아래 본문을 반환하는 스텁이다.
+성공 응답은 message와 data이며 success 필드는 없다. Designer·방명록은 실제 데이터를 반환한다. 나머지 조회 Controller는 아래 본문을 반환하는 스텁이다.
 
 ```json
 { "message": "요청 성공", "data": null }
@@ -49,7 +49,7 @@
 { "errorCode": "COMMON_0004", "message": "요청한 리소스를 찾을 수 없습니다.", "errors": {} }
 ```
 
-Designer 조회는 soft delete된 디자이너·연락처·아이콘을 제외한다. 다른 조회 API의 실제 데이터 처리·오류 처리는 미구현이다.
+Designer 조회는 soft delete된 디자이너·연락처·아이콘을 제외하고, 방명록 공개 조회도 삭제된 글을 제외한다. 그 외 조회 API의 실제 데이터 처리·오류 처리는 미구현이다.
 
 ## 2. 로그인
 
@@ -123,6 +123,25 @@ Designer 조회는 soft delete된 디자이너·연락처·아이콘을 제외�
 |---|---|---|---|
 | GET | `/guestbooks` | `page=0`, `size=20`, `sort=createdAt,desc` | `PageResponse<GuestbookResponse>` |
 
+- 공개 조회: 로그인 불필요, 삭제된 글 제외
+- page >= 0, size 1~100. sort는 `createdAt,desc` 또는 `createdAt,asc`, 동일 시각은 id로 정렬
+
+`POST /guestbooks`: 로그인 없이 작성. 성공 HTTP 201, data는 `GuestbookResponse`
+
+```json
+{ "authorName": "방문자", "content": "졸업 전시를 축하합니다!" }
+```
+
+- authorName: 필수·공백 불가·최대 10자
+- content: 필수·공백 불가·최대 100자
+- 작성 기간: 2026-11-12 00:00 이상, 2026-11-25 00:00 미만, `Asia/Seoul` 기준
+- 기간은 도메인 모델 `GuestbookWritingPeriod`에서 관리하며 서버 시각으로 검증
+- 기간 외 작성: HTTP 403, `GUESTBOOK_0001`
+- 필드 검증 실패: HTTP 400, `COMMON_0002`, errors에 필드별 오류
+- 잘못된 JSON·페이지·정렬: HTTP 400, `COMMON_0002`
+- IP 수집·기록 없음. 익명 작성의 created_by는 null
+- 수정·삭제·복구 REST API 없음. 삭제는 ADMIN 세션의 Thymeleaf 페이지에서만 처리
+
 ### 운영위원회
 
 소스: [CommitteeController.kt](../src/main/kotlin/com/dc2026/exhibition/committee/presentation/controller/CommitteeController.kt)
@@ -147,7 +166,7 @@ Designer 조회는 soft delete된 디자이너·연락처·아이콘을 제외�
 
 ## 5. 응답 DTO 필드
 
-소스는 각 도메인의 presentation/dto 파일이다. 모든 필드는 non-null이며 `CommitteeTeamResponse.members`만 nullable이다. Designer 응답은 아래 계약에 따라 실제 값을 반환한다. 다른 조회 응답은 선언된 타입이며 실제 data는 null이다.
+소스는 각 도메인의 presentation/dto 파일이다. 공개 응답의 모든 필드는 non-null이며 `CommitteeTeamResponse.members`만 nullable이다. Designer·방명록 응답은 실제 값을 반환한다. 그 외 조회 응답은 선언된 타입이며 실제 data는 null이다.
 
 | DTO | 필드 |
 |---|---|
