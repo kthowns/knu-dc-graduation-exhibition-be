@@ -28,7 +28,7 @@ class AdminPageController {
         return "admin/dashboard"
     }
 
-    @GetMapping("/{section:projects|hashtags|professors}")
+    @GetMapping("/{section:projects|hashtags}")
     fun section(@PathVariable section: String, model: Model): String {
         val current = AdminSection.entries.first { it.path == section }
         model.addAttribute("pageTitle", current.title)

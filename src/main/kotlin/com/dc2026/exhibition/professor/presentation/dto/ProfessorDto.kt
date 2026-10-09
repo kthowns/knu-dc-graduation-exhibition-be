@@ -3,38 +3,47 @@ package com.dc2026.exhibition.professor.presentation.dto
 import com.dc2026.exhibition.professor.domain.model.ProfessorContactType
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
+import jakarta.validation.constraints.Size
 import java.time.Instant
 import java.util.UUID
 
 data class CreateProfessorRequest(
-    @NotBlank(message = "이름을 입력해주세요.")
+    @field:NotBlank(message = "이름을 입력해주세요.")
+    @field:Size(max = 255, message = "이름은 255자 이하로 입력해주세요.")
     val name: String,
-    @NotBlank(message = "캠퍼스를 입력해주세요.")
+    @field:NotBlank(message = "캠퍼스를 입력해주세요.")
+    @field:Size(max = 255, message = "캠퍼스는 255자 이하로 입력해주세요.")
     val campus: String,
-    @NotBlank(message = "연구실 주소를 입력해주세요.")
+    @field:NotBlank(message = "연구실 주소를 입력해주세요.")
+    @field:Size(max = 255, message = "연구실 주소는 255자 이하로 입력해주세요.")
     val labAddress: String
 )
 
 data class UpdateProfessorRequest(
-    @NotBlank(message = "이름을 입력해주세요.")
+    @field:NotBlank(message = "이름을 입력해주세요.")
+    @field:Size(max = 255, message = "이름은 255자 이하로 입력해주세요.")
     val name: String,
-    @NotBlank(message = "캠퍼스를 입력해주세요.")
+    @field:NotBlank(message = "캠퍼스를 입력해주세요.")
+    @field:Size(max = 255, message = "캠퍼스는 255자 이하로 입력해주세요.")
     val campus: String,
-    @NotBlank(message = "연구실 주소를 입력해주세요.")
+    @field:NotBlank(message = "연구실 주소를 입력해주세요.")
+    @field:Size(max = 255, message = "연구실 주소는 255자 이하로 입력해주세요.")
     val labAddress: String
 )
 
 data class CreateProfessorContactRequest(
-    @NotNull(message = "연락처 타입를 입력해주세요. (PHONE, EMAIL)")
+    @field:NotNull(message = "연락처 타입을 입력해주세요. (PHONE, EMAIL, INSTAGRAM)")
     val contactType: ProfessorContactType,
-    @NotBlank(message = "값을 입력해주세요.")
+    @field:NotBlank(message = "값을 입력해주세요.")
+    @field:Size(max = 255, message = "연락처는 255자 이하로 입력해주세요.")
     val contactValue: String
 )
 
 data class UpdateProfessorContactRequest(
-    @NotNull(message = "연락처 타입을 입력해주세요.")
+    @field:NotNull(message = "연락처 타입을 입력해주세요.")
     val contactType: ProfessorContactType,
-    @NotBlank(message = "값을 입력해주세요.")
+    @field:NotBlank(message = "값을 입력해주세요.")
+    @field:Size(max = 255, message = "연락처는 255자 이하로 입력해주세요.")
     val contactValue: String
 )
 
@@ -45,7 +54,10 @@ data class ProfessorResponse(
     val labAddress: String,
     val contacts: List<ProfessorContactResponse> = emptyList(),
     val createdAt: Instant
-)
+) {
+    constructor(id: UUID, name: String, campus: String, labAddress: String, createdAt: Instant) :
+        this(id, name, campus, labAddress, emptyList(), createdAt)
+}
 
 data class ProfessorContactResponse(
     val id: UUID,
