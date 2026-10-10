@@ -29,6 +29,10 @@ class DesignerRepositoryImpl(
     private val iconProjection = Projections.constructor(DesignerIconResponse::class.java,
         designerIcon.id, designerIcon.designer.id, designerIcon.url, designerIcon.type, designerIcon.createdAt)
 
+    override fun findOptions(): List<DesignerOptionResponse> = query.select(Projections.constructor(DesignerOptionResponse::class.java,
+        designer.id, designer.name, designer.majorType)).from(designer).where(designer.deletedAt.isNull)
+        .orderBy(designer.name.asc(), designer.id.asc()).fetch()
+
     override fun findResponses(pageable: Pageable, majorType: DesignerMajorType?): PageImpl<DesignerResponse> {
         val predicate = designer.deletedAt.isNull.and(majorType?.let(designer.majorType::eq))
         val rows = query.select(designerProjection).from(designer).where(predicate)

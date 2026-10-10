@@ -8,6 +8,8 @@ import jakarta.validation.constraints.NotNull
 import java.time.Instant
 import java.util.UUID
 
+data class DesignerOptionResponse(val id: UUID, val name: String, val majorType: DesignerMajorType)
+
 data class CreateDesignerRequest(
     @field:NotBlank(message = "이름을 입력해주세요.")
     val name: String,

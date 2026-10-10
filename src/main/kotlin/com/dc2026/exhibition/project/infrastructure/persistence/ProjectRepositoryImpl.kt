@@ -1,0 +1,83 @@
+package com.dc2026.exhibition.project.infrastructure.persistence
+
+import com.dc2026.exhibition.project.application.repository.ProjectRepository
+import com.dc2026.exhibition.project.domain.entity.*
+import com.dc2026.exhibition.project.domain.entity.QProject.project
+import com.dc2026.exhibition.project.domain.entity.QProjectFile.projectFile
+import com.dc2026.exhibition.project.domain.entity.QProjectHashtag.projectHashtag
+import com.dc2026.exhibition.project.domain.entity.QHashtag.hashtag
+import com.dc2026.exhibition.project.domain.model.ProjectType
+import com.dc2026.exhibition.project.presentation.dto.*
+import com.github.f4b6a3.uuid.UuidCreator
+import com.querydsl.core.types.Projections
+import com.querydsl.jpa.impl.JPAQueryFactory
+import jakarta.persistence.EntityManager
+import jakarta.persistence.LockModeType
+import org.springframework.data.domain.PageImpl
+import org.springframework.data.domain.Pageable
+import org.springframework.stereotype.Repository
+import java.time.Instant
+import java.util.UUID
+
+@Repository
+class ProjectRepositoryImpl(
+    private val query: JPAQueryFactory,
+    private val em: EntityManager,
+    private val projects: ProjectJpaRepository,
+    private val files: ProjectFileJpaRepository,
+    private val links: ProjectHashtagJpaRepository
+) : ProjectRepository {
+    private val summary = Projections.constructor(ProjectResponse::class.java, project.id, project.title,
+        project.designer.id, project.designer.name, project.type, project.content, project.views, project.createdAt)
+    private val fileProjection = Projections.constructor(ProjectFileResponse::class.java,
+        projectFile.id, projectFile.fileType, projectFile.priority, projectFile.url, projectFile.createdAt)
+    private val tagProjection = Projections.constructor(ProjectHashtagResponse::class.java,
+        projectHashtag.id, projectHashtag.hashtag.id, projectHashtag.hashtag.name, projectHashtag.createdAt)
+    private val visible = project.deletedAt.isNull.and(project.designer.deletedAt.isNull)
+
+    override fun findResponses(pageable: Pageable, designerId: UUID?, type: ProjectType?): PageImpl<ProjectResponse> {
+        val predicate = visible.and(designerId?.let(project.designer.id::eq)).and(type?.let(project.type::eq))
+        val content = query.select(summary).from(project).where(predicate).orderBy(project.createdAt.desc(), project.id.desc())
+            .offset(pageable.offset).limit(pageable.pageSize.toLong()).fetch()
+        val count = query.select(project.count()).from(project).where(predicate).fetchOne() ?: 0L
+        return PageImpl(content, pageable, count)
+    }
+    override fun findResponse(id: UUID): ProjectResponse? = query.select(summary).from(project)
+        .where(project.id.eq(id), visible).fetchOne()
+    override fun findFileResponses(id: UUID): List<ProjectFileResponse> = query.select(fileProjection).from(projectFile)
+        .where(projectFile.project.id.eq(id), projectFile.deletedAt.isNull)
+        .orderBy(projectFile.priority.asc(), projectFile.id.asc()).fetch()
+    override fun findHashtagResponses(id: UUID): List<ProjectHashtagResponse> = query.select(tagProjection).from(projectHashtag)
+        .where(projectHashtag.project.id.eq(id), projectHashtag.deletedAt.isNull, projectHashtag.hashtag.deletedAt.isNull)
+        .orderBy(projectHashtag.hashtag.name.asc(), projectHashtag.id.asc()).fetch()
+    override fun findHashtags(pageable: Pageable, keyword: String?): PageImpl<HashtagResponse> {
+        val predicate = hashtag.deletedAt.isNull.and(keyword?.takeIf { it.isNotBlank() }?.let(hashtag.name::containsIgnoreCase))
+        val content = query.select(Projections.constructor(HashtagResponse::class.java, hashtag.id, hashtag.name, hashtag.createdAt))
+            .from(hashtag).where(predicate).orderBy(hashtag.name.asc(), hashtag.id.asc())
+            .offset(pageable.offset).limit(pageable.pageSize.toLong()).fetch()
+        val count = query.select(hashtag.count()).from(hashtag).where(predicate).fetchOne() ?: 0L
+        return PageImpl(content, pageable, count)
+    }
+    override fun findActiveForUpdate(id: UUID): Project? = query.selectFrom(project)
+        .where(project.id.eq(id), project.deletedAt.isNull).setLockMode(LockModeType.PESSIMISTIC_WRITE).fetchOne()
+    override fun existsTitle(title: String, excludingId: UUID?): Boolean = query.selectOne().from(project)
+        .where(project.title.eq(title), project.deletedAt.isNull, excludingId?.let(project.id::ne)).fetchFirst() != null
+    override fun findFiles(id: UUID): List<ProjectFile> = query.selectFrom(projectFile)
+        .where(projectFile.project.id.eq(id), projectFile.deletedAt.isNull).fetch()
+    override fun findLinks(id: UUID): List<ProjectHashtag> = query.selectFrom(projectHashtag)
+        .where(projectHashtag.project.id.eq(id), projectHashtag.deletedAt.isNull).fetch()
+
+    override fun getOrCreateHashtag(name: String, actorId: UUID): Hashtag {
+        // Shared tags may be created concurrently by different projects.
+        em.createNativeQuery("""insert into hashtags (id,name,usage_count,created_at,updated_at,created_by,updated_by)
+            values (:id,:name,0,:now,:now,:actor,:actor)
+            on conflict (name) where deleted_at is null do nothing""")
+            .setParameter("id", UuidCreator.getTimeOrderedEpoch()).setParameter("name", name)
+            .setParameter("now", Instant.now()).setParameter("actor", actorId).executeUpdate()
+        return requireNotNull(query.selectFrom(hashtag).where(hashtag.name.eq(name), hashtag.deletedAt.isNull).fetchOne())
+    }
+    override fun saveAndFlush(entity: Project) = projects.saveAndFlush(entity)
+    override fun saveAndFlush(entity: ProjectFile) = files.saveAndFlush(entity)
+    override fun saveAndFlush(entity: ProjectHashtag) = links.saveAndFlush(entity)
+    override fun flush() = projects.flush()
+}

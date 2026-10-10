@@ -1,6 +1,6 @@
 # 전시 API·백오피스 기능 현황
 
-> **최신화일**: 2026-10-09
+> **최신화일**: 2026-10-10
 > **기준**: 현재 Controller, Service, DTO 및 DB 스키마
 
 ## 1. 구성
@@ -13,7 +13,8 @@
 - 방명록 백오피스: 삭제된 글을 포함한 목록 조회와 soft delete
 - 운영위원회 백오피스: 활성 팀·팀원 조회 및 ADMIN CRUD
 - 교수 백오피스: 목록·등록·수정·삭제, 캠퍼스 필터 및 연락처 CRUD
-- 프로젝트·해시태그 관리 영역: 화면 뼈대 제공, 데이터 관리 기능 미구현
+- 작품 백오피스: 목록·등록·수정·삭제, 이미지 업로드·YouTube 영상·파일 순서·태그 연결 관리
+- 해시태그 단독 관리 영역: 화면 뼈대 제공, CRUD 미구현
 
 명세: [REST API](api.md)
 
@@ -29,7 +30,7 @@
 ### 이미지 저장
 
 - `POST /admin/uploads/images`: ADMIN 세션과 CSRF 토큰이 필요한 multipart 업로드. 파일 필드는 `file`
-- 성공: HTTP 201, `{"url":"/images/<UUID>.png"}`. 반환 URL을 DesignerIcon의 url에 저장하는 방식
+- 성공: HTTP 201, `{"url":"/images/<UUID>.png"}`. 반환 URL을 DesignerIcon·ProjectFile의 url에 저장
 - JPEG·PNG·GIF 지원, 파일당 최대 5MB·2,500만 픽셀. 파일명·요청 Content-Type 대신 실제 이미지 형식 검증
 - `GET /images/**`, `HEAD /images/**`: 인증 없이 이미지 제공. Spring ResourceHandler 사용
 - 기본 저장 위치: `./uploads`. `storage.local.directory`로 변경 가능
@@ -49,7 +50,9 @@
 | GET /admin/designers | 디자이너 | 전공 필터·20건 단위 페이지 목록 |
 | GET /admin/designers/new | 디자이너 등록 | 이름·소개·전공 입력 |
 | GET /admin/designers/{id} | 디자이너 수정 | 기본 정보·연락처·이미지 관리 |
-| GET /admin/projects | 작품 | 작품·파일·해시태그 연결 관리 화면 뼈대 |
+| GET /admin/projects | 작품 | 디자이너·유형 필터·20건 단위 목록 |
+| GET /admin/projects/new | 작품 등록 | 디자이너·작품명·유형·본문·파일·태그 입력 |
+| GET /admin/projects/{id} | 작품 수정 | 작품 정보·파일·태그 수정, 디자이너는 읽기 전용 |
 | GET /admin/hashtags | 해시태그 | 해시태그 관리 화면 뼈대 |
 | GET /admin/professors | 교수 | 캠퍼스 필터·20건 단위 목록 |
 | GET /admin/professors/new | 교수 등록 | 이름·캠퍼스·연구실 주소 입력 |
@@ -60,7 +63,7 @@
 | GET /admin/committee-teams/{id} | 운영위원회 팀 | 팀 이름 수정·팀원 CRUD·팀 삭제 |
 | POST /admin/logout | 로그아웃 | 세션 종료, 로그인 화면 이동 |
 
-- 프로젝트·해시태그 관리 화면의 등록·수정·삭제 버튼은 비활성 상태다.
+- 해시태그 단독 관리 화면의 등록·수정·삭제 버튼은 비활성 상태다.
 - 로그인 계정은 users에 등록된 ADMIN을 사용한다. 기본 계정을 자동 생성하지 않는다.
 - 관리자 계정은 DB에서 직접 관리하며 백오피스 메뉴·관리 페이지를 제공하지 않는다.
 - 세션은 서버 메모리에 저장되며 비활성 30분 후 만료된다. 서버 재기동 후에는 다시 로그인한다.
@@ -91,13 +94,30 @@
 | 디자이너 | /designers, /designers/{designerId} | 실제 조회 구현 |
 | 연락처 | /designers/{designerId}/contacts | 실제 조회 구현 |
 | 아이콘 | /designers/{designerId}/icons | 실제 조회 구현 |
-| 프로젝트 | /projects, /projects/{projectId}, /projects/{projectId}/files | Controller 스텁 |
-| 해시태그 | /hashtags | Controller 스텁 |
+| 프로젝트 | /projects, /projects/{projectId}, /projects/{projectId}/files | 활성 작품·파일·디자이너·태그 조회 |
+| 해시태그 | /hashtags | 활성 태그·keyword·페이지 조회 |
 | 교수 | /professors, /professors/{professorId}, /professors/{professorId}/contacts | 활성 교수·연락처 공개 조회 |
 | 방명록 | /guestbooks | 삭제 제외 공개 조회·기간 제한 익명 작성 |
 | 운영위원회 | /committee-teams, /committee-teams/{teamId}/members | 활성 팀·팀원 공개 조회 |
 
-Designer는 삭제 데이터를 제외하고 연락처·아이콘을 응답에 포함한다. 목록은 page·size·majorType을 받고 createdAt·id 오름차순으로 정렬한다. 교수는 활성 교수·연락처 공개 조회, 방명록은 삭제 제외 조회와 익명 작성, 운영위원회는 활성 팀·팀원 공개 조회가 구현되어 있다. 프로젝트·해시태그 조회는 응답 타입이 정의된 스텁이며 data=null을 반환한다.
+모든 공개 조회는 실제 데이터를 반환한다. Designer 목록은 createdAt·id 오름차순, 교수·작품·방명록은 생성일 최신순이며 삭제된 데이터는 제외한다.
+
+### 작품 관리
+
+- POST `/admin/projects`: 작품 등록
+- POST `/admin/projects/{id}`: 작품명·유형·본문·파일·태그 연결 수정
+- POST `/admin/projects/{id}/delete`: 작품·활성 파일·활성 태그 연결 soft delete
+- ADMIN 세션·CSRF 및 Service 쓰기 권한 검사 적용
+- 디자이너는 등록 시 지정. Entity의 연결은 updatable=false이며 수정 요청·화면에는 변경 기능 없음
+- 제목 최대 255자·본문 필수, 파일 URL·태그 이름 최대 255자
+- 이미지 선택 시 기존 업로드 API → 미리보기 → 작품 저장. 파일 유형 VIDEO는 YouTube 링크만 지원
+- YouTube 링크를 watch URL로 정규화하고 고정 YouTube 호스트의 embed URL로 iframe 제공
+- 파일 추가·제거·위아래 이동 후 0부터 순서를 재부여. 파일과 태그가 없어도 저장 가능
+- 변경 없는 파일·태그 연결은 ID 유지. 변경·제거된 파일/연결은 soft delete 후 필요한 새 행 생성
+- 제목·작품별 파일 URL/순서·태그 연결·태그 이름은 활성 행끼리만 unique
+- 공유 태그 생성 경쟁은 INSERT ON CONFLICT DO NOTHING 후 QueryDSL 조회로 기존 태그 재사용
+- 변경·삭제는 Designer → Project 비관락 순서 유지. 작품 삭제 시 공유 태그 원본·실제 이미지 파일은 유지
+- 복구·hard delete·영상 바이너리 업로드·디자이너 변경 없음
 
 ### 교수 관리
 
@@ -140,10 +160,10 @@ Designer는 삭제 데이터를 제외하고 연락처·아이콘을 응답에 �
 | designers | name varchar(255), description text, major_type varchar(255), views bigint DEFAULT 0 | 활성 행만 name + major_type 고유(partial unique index) |
 | designer_contacts | designer_id uuid, type varchar(255), content varchar(255) | designer_id → designers |
 | designer_icons | designer_id uuid, url varchar(255), type varchar(255) | designer_id → designers |
-| projects | designer_id uuid, title varchar(255), type varchar(255), content text, views bigint | designer_id → designers, title 고유, DB views 기본값 없음 |
-| project_files | project_id uuid, file_type varchar(255), priority integer DEFAULT 0, url varchar(255) | project_id → projects, 프로젝트별 priority·url 각각 고유 |
-| hashtags | name varchar(255), usage_count bigint DEFAULT 0 | name 고유 |
-| project_hashtags | project_id uuid, hashtag_id uuid | projects·hashtags 참조, hashtag_id + project_id 고유 |
+| projects | designer_id uuid, title varchar(255), type varchar(255), content text, views bigint | designer_id → designers, 활성 title 고유, DB views 기본값 없음 |
+| project_files | project_id uuid, file_type varchar(255), priority integer DEFAULT 0, url varchar(255) | project_id → projects, 활성 프로젝트별 priority·url 각각 고유 |
+| hashtags | name varchar(255), usage_count bigint DEFAULT 0 | 활성 name 고유 |
+| project_hashtags | project_id uuid, hashtag_id uuid | projects·hashtags 참조, 활성 hashtag_id + project_id 고유 |
 | professors | name varchar(255), campus varchar(255), lab_address varchar(255) | 교수 기본 정보 |
 | professor_contacts | professor_id uuid, type varchar(255), value varchar(255) | professor_id → professors |
 | guestbooks | author_name varchar(255), content text | 방명록 |
@@ -154,12 +174,11 @@ Designer는 삭제 데이터를 제외하고 연락처·아이콘을 응답에 �
 
 ### 현재 계층 간 차이
 
-- Project 엔티티와 DB는 title을 요구하지만 프로젝트 요청·응답 DTO에는 title이 없다.
 - 프로젝트 views는 엔티티·응답 DTO에서 Long, DB에서 bigint로 일치한다.
 - 교수 연락처 API는 contactType·contactValue, 엔티티·DB는 type·value를 사용한다.
 - Hashtag 엔티티의 name은 updatable=false다.
 - 디자이너 views와 해시태그 usage_count는 DB·엔티티에 있지만 응답 DTO에는 없다.
-- 공개 API 응답에는 deletedAt이 없으며, Designer·교수·방명록·운영위원회는 DTO 변환과 Service·Repository가 연결되어 있다. 프로젝트·해시태그 조회 API의 데이터 처리 로직은 미구현이다.
+- 공개 API 응답에는 deletedAt이 없으며, 모든 도메인의 조회는 DTO projection과 Service·Repository가 연결되어 있다.
 
 ## 5. Service 기능과 데이터 정책
 
@@ -174,6 +193,8 @@ Designer는 삭제 데이터를 제외하고 연락처·아이콘을 응답에 �
 
 - DesignerService: 디자이너 생성·수정·삭제, 연락처·아이콘 추가·수정·삭제
 - ProfessorService: 교수·연락처 CRUD. 변경 시 부모 교수 findActiveForUpdate 잠금, 삭제는 같은 트랜잭션에서 연락처까지 soft delete
+- ProjectService: 작품 CRUD·파일 순서·태그 연결 관리. 읽기는 QueryDSL DTO projection, 저장 시 파일·태그 차이만 반영
+- Project·파일·태그 unique 정책: `V20261009_03__PROJECT_ACTIVE_UNIQUE_INDEXES.sql`의 partial unique index 5개 적용
 - Designer 이름·전공 중복 검사는 활성 행에만 적용. 삭제 후 동일 이름·전공으로 재생성 가능하며 삭제 행은 보관
 - Designer unique 정책은 초기 스키마 이후 `V20261009_01__DESIGNER_ACTIVE_UNIQUE_INDEX.sql`에서 적용
 - CommitteeService: 팀·팀원 CRUD. 팀원 변경은 부모 팀을 findActiveForUpdate로 잠근 뒤 처리
@@ -204,3 +225,5 @@ Designer는 삭제 데이터를 제외하고 연락처·아이콘을 응답에 �
 - 운영위원회 통합 테스트: 팀·팀원 CRUD·cascade soft delete·삭제 후 재생성·DB unique·팀장 교체·정렬·이름 제한·교차 팀 접근·ADMIN/CSRF·동시 팀장 생성 검증
 - QueryDSL projection 통합 테스트: 읽기 응답·자식 조합·삭제 필터·페이지 count·인증 정보 검증 및 Entity 비로딩 확인
 - 교수 통합 테스트: CRUD·campus 필터·페이지·정렬·DTO 비로딩·입력 검증·ADMIN/CSRF·교차 교수 연락처 접근·cascade 삭제·삭제/연락처 생성 동시성 검증
+- 작품 통합 테스트: CRUD·YouTube iframe·디자이너 불변·파일 교체/순서·태그 공유·제목 재생성·페이지/필터·DTO 비로딩·ADMIN/CSRF·태그 생성 및 디자이너 삭제 동시성 검증
+- YouTube URL 테스트: watch·shorts·live·embed·youtu.be 정규화, 비 YouTube 호스트·잘못된 ID·실행 스킴 거부

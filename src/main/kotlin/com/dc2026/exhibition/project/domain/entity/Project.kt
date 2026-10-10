@@ -11,21 +11,14 @@ import jakarta.persistence.FetchType
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
-import jakarta.persistence.UniqueConstraint
+
 
 @Entity
-@Table(
-    name = "projects",
-    uniqueConstraints = [
-        UniqueConstraint(
-            name = "uk_projects_title",
-            columnNames = ["title"]
-        )]
-)
+@Table(name = "projects")
 class Project(
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "designer_id", nullable = false)
-    var designer: Designer,
+    @JoinColumn(name = "designer_id", nullable = false, updatable = false)
+    val designer: Designer,
 
     @Column(name = "title", nullable = false)
     var title: String,

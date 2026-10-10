@@ -13,10 +13,11 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
+import com.dc2026.exhibition.project.application.service.ProjectService
 
 @RestController
 @RequestMapping("/api/v1/projects")
-class ProjectController {
+class ProjectController(private val service: ProjectService) {
 
     @GetMapping
     fun getProjects(
@@ -25,20 +26,20 @@ class ProjectController {
         @RequestParam(required = false) designerId: UUID?,
         @RequestParam(required = false) type: ProjectType?
     ): ResponseEntity<ApiResponse<PageResponse<ProjectResponse>>> {
-        return ApiResponse.ok()
+        return ApiResponse.ok(data = service.getProjects(page, size, designerId, type))
     }
 
     @GetMapping("/{projectId}")
     fun getProject(
         @PathVariable projectId: UUID
     ): ResponseEntity<ApiResponse<ProjectDetailResponse>> {
-        return ApiResponse.ok()
+        return ApiResponse.ok(data = service.getProject(projectId))
     }
 
     @GetMapping("/{projectId}/files")
     fun getProjectFiles(
         @PathVariable projectId: UUID
     ): ResponseEntity<ApiResponse<List<ProjectFileResponse>>> {
-        return ApiResponse.ok()
+        return ApiResponse.ok(data = service.getFiles(projectId))
     }
 }
