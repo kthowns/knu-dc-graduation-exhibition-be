@@ -17,6 +17,7 @@ Table designer_contacts {
   designer_id uuid [not null, ref: > designers.id]
   type varchar [not null, note: '연락처 유형']
   content varchar [not null, note: '연락처 본문']
+  url varchar(255) [note: '선택 연락처 URL']
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, default: `now()`]
   deleted_at timestamptz [note: 'Soft delete']

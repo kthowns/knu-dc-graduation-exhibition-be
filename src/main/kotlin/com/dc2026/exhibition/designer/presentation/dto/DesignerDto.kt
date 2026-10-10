@@ -5,6 +5,7 @@ import com.dc2026.exhibition.designer.domain.model.DesignerIconType
 import com.dc2026.exhibition.designer.domain.model.DesignerMajorType
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
+import jakarta.validation.constraints.Size
 import java.time.Instant
 import java.util.UUID
 
@@ -29,17 +30,19 @@ data class UpdateDesignerRequest(
 )
 
 data class CreateDesignerContactRequest(
-    @field:NotNull(message = "연락처 타입을 입력해주세요. (EMAIL, PHONE, INSTAGRAM)")
+    @field:NotNull(message = "연락처 타입을 입력해주세요. (EMAIL, PHONE, INSTAGRAM, ETC)")
     val type: DesignerContactType,
     @field:NotBlank(message = "내용을 입력해주세요.")
-    val content: String
+    val content: String,
+    @field:Size(max = 255, message = "URL은 255자 이하로 입력해주세요.") val url: String? = null
 )
 
 data class UpdateDesignerContactRequest(
-    @field:NotNull(message = "연락처 타입을 입력해주세요. (EMAIL, PHONE, INSTAGRAM)")
+    @field:NotNull(message = "연락처 타입을 입력해주세요. (EMAIL, PHONE, INSTAGRAM, ETC)")
     val type: DesignerContactType,
     @field:NotBlank(message = "내용을 입력해주세요.")
-    val content: String
+    val content: String,
+    @field:Size(max = 255, message = "URL은 255자 이하로 입력해주세요.") val url: String? = null
 )
 
 data class CreateDesignerIconRequest(
@@ -76,7 +79,8 @@ data class DesignerContactResponse(
     val designerId: UUID,
     val type: DesignerContactType,
     val content: String,
-    val createdAt: Instant
+    val createdAt: Instant,
+    val url: String? = null
 )
 
 data class DesignerIconResponse(

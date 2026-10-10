@@ -94,14 +94,14 @@ class AdminDesignerController(private val designers: DesignerService) {
     @PostMapping("/{id}/contacts")
     fun createContact(@PathVariable id: UUID, @Valid @ModelAttribute form: DesignerContactForm,
                       errors: BindingResult, redirect: RedirectAttributes): String = childChange(id, errors, redirect) {
-        designers.createDesignerContact(id, CreateDesignerContactRequest(requireNotNull(form.type), form.content))
+        designers.createDesignerContact(id, CreateDesignerContactRequest(requireNotNull(form.type), form.content, form.url))
     }
 
     @PostMapping("/{id}/contacts/{contactId}")
     fun updateContact(@PathVariable id: UUID, @PathVariable contactId: UUID,
                       @Valid @ModelAttribute form: DesignerContactForm,
                       errors: BindingResult, redirect: RedirectAttributes): String = childChange(id, errors, redirect) {
-        designers.updateDesignerContact(id, contactId, UpdateDesignerContactRequest(requireNotNull(form.type), form.content))
+        designers.updateDesignerContact(id, contactId, UpdateDesignerContactRequest(requireNotNull(form.type), form.content, form.url))
     }
 
     @PostMapping("/{id}/contacts/{contactId}/delete")
@@ -180,7 +180,8 @@ data class DesignerForm(
 data class DesignerContactForm(
     @field:NotNull(message = "연락처 종류를 선택해주세요.") var type: DesignerContactType? = null,
     @field:NotBlank(message = "연락처 내용을 입력해주세요.")
-    @field:Size(max = 255, message = "연락처는 255자 이하로 입력해주세요.") var content: String = ""
+    @field:Size(max = 255, message = "연락처는 255자 이하로 입력해주세요.") var content: String = "",
+    @field:Size(max = 255, message = "URL은 255자 이하로 입력해주세요.") var url: String? = null
 )
 
 data class DesignerIconForm(

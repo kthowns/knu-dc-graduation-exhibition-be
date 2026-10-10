@@ -1,6 +1,6 @@
 # 전시 REST API 명세서
 
-> **최신화일**: 2026-10-10
+> **최신화일**: 2026-10-11
 > **Base URL**: `/api/v1`
 > **기준**: 현재 Controller, DTO 및 Service 구현
 
@@ -84,6 +84,8 @@
 | GET | `/designers/{designerId}` | 없음 | `DesignerResponse` |
 | GET | `/designers/{designerId}/contacts` | 없음 | `List<DesignerContactResponse>` |
 | GET | `/designers/{designerId}/icons` | 없음 | `List<DesignerIconResponse>` |
+
+- 연락처 유형은 EMAIL·PHONE·INSTAGRAM·ETC. 선택 URL은 `url` 필드로 반환하며 미등록 시 null
 
 ### 프로젝트
 
@@ -193,7 +195,7 @@
 | 타입 | 허용 값 |
 |---|---|
 | `DesignerMajorType` | `VISUAL`, `INDUSTRIAL` |
-| `DesignerContactType` | `EMAIL`, `PHONE`, `INSTAGRAM` |
+| `DesignerContactType` | `EMAIL`, `PHONE`, `INSTAGRAM`, `ETC` |
 | `DesignerIconType` | `BLACK`, `HOVERED` |
 | `ProjectType` | `VISUAL`, `INDUSTRIAL`, `DS` |
 | `ProjectFileType` | `IMAGE`, `VIDEO` |
@@ -203,12 +205,12 @@
 
 ## 5. 응답 DTO 필드
 
-소스는 각 도메인의 presentation/dto 파일이다. 공개 응답 DTO 필드는 ProjectFileResponse.embedUrl·ProfessorResponse.profileImageUrl을 제외하면 non-null이다. 모든 조회 응답은 실제 값을 반환한다.
+소스는 각 도메인의 presentation/dto 파일이다. 공개 응답 DTO 필드는 ProjectFileResponse.embedUrl·ProfessorResponse.profileImageUrl·DesignerContactResponse.url을 제외하면 non-null이다. 모든 조회 응답은 실제 값을 반환한다.
 
 | DTO | 필드 |
 |---|---|
 | `DesignerResponse` | `id: UUID`, `name: String`, `description: String`, `majorType: DesignerMajorType`, `contacts: List<DesignerContactResponse> = emptyList()`, `icons: List<DesignerIconResponse> = emptyList()`, `createdAt: Instant`, `updatedAt: Instant` |
-| `DesignerContactResponse` | `id: UUID`, `designerId: UUID`, `type: DesignerContactType`, `content: String`, `createdAt: Instant` |
+| `DesignerContactResponse` | `id: UUID`, `designerId: UUID`, `type: DesignerContactType`, `content: String`, `createdAt: Instant`, `url: String?` |
 | `DesignerIconResponse` | `id: UUID`, `designerId: UUID`, `url: String`, `type: DesignerIconType`, `createdAt: Instant` |
 | `ProjectResponse` | `id: UUID`, `title: String`, `designer: UUID`, `designerName: String`, `type: ProjectType`, `content: String`, `views: Long`, `createdAt: Instant` |
 | `ProjectDetailResponse` | `id: UUID`, `title: String`, `designer: DesignerResponse`, `type: ProjectType`, `content: String`, `views: Long`, `hashtags: List<ProjectHashtagResponse> = emptyList()`, `files: List<ProjectFileResponse> = emptyList()`, `createdAt: Instant` |
