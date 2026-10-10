@@ -26,6 +26,7 @@ import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.context.WebApplicationContext
@@ -145,21 +146,33 @@ class CommitteeIntegrationTests {
         }
     }
 
-    @Test fun `public results order teams newest first and members leader first then newest first`() {
+    @Test fun `public and admin results order teams newest first and members leader first then name ascending`() {
         val older = team()
         val newer = team()
         jdbc.update("update committee_teams set created_at = '2020-01-01T00:00:00Z' where id = ?", older.id)
         jdbc.update("update committee_teams set created_at = '2021-01-01T00:00:00Z' where id = ?", newer.id)
-        val leader = member(newer.id, "팀장", CommitteeMemberType.LEADER)
-        val first = member(newer.id, "오래된 팀원")
-        val second = member(newer.id, "최신 팀원")
+        val leader = member(newer.id, "Zulu Leader", CommitteeMemberType.LEADER)
+        val first = member(newer.id, "Alpha Member")
+        val second = member(newer.id, "Bravo Member")
         jdbc.update("update committees set created_at = '2020-01-01T00:00:00Z' where id = ?", first.id)
         jdbc.update("update committees set created_at = '2021-01-01T00:00:00Z' where id = ?", second.id)
         assertEquals(listOf(newer.id, older.id), service.getTeams().filter { it.id in listOf(older.id, newer.id) }.map { it.id })
-        assertEquals(listOf(leader.id, second.id, first.id), service.getMembers(newer.id).map { it.id })
-        assertEquals(listOf(leader.id, second.id, first.id), service.getTeam(newer.id).members.map { it.id })
+        val expected = listOf(leader.id, first.id, second.id)
+        assertEquals(expected, service.getMembers(newer.id).map { it.id })
+        assertEquals(expected, service.getTeam(newer.id).members.map { it.id })
+        assertEquals(expected, service.getTeams().single { it.id == newer.id }.members.map { it.id })
+        val withoutLeaderLast = member(older.id, "Zulu Member")
+        val withoutLeaderFirst = member(older.id, "Alpha Member")
+        assertEquals(listOf(withoutLeaderFirst.id, withoutLeaderLast.id), service.getMembers(older.id).map { it.id })
         mvc.perform(get("/api/v1/committee-teams")).andExpect(status().isOk)
         mvc.perform(get("/api/v1/committee-teams/${newer.id}/members")).andExpect(status().isOk)
+            .andExpect(jsonPath("$.data[0].name").value("Zulu Leader"))
+            .andExpect(jsonPath("$.data[1].name").value("Alpha Member"))
+            .andExpect(jsonPath("$.data[2].name").value("Bravo Member"))
+        val adminPage = mvc.perform(get("/admin/committee-teams/${newer.id}").with(authentication(admin())))
+            .andExpect(status().isOk).andReturn().response.contentAsString
+        assertTrue(adminPage.indexOf("Zulu Leader") < adminPage.indexOf("Alpha Member"))
+        assertTrue(adminPage.indexOf("Alpha Member") < adminPage.indexOf("Bravo Member"))
         mvc.perform(get("/api/v1/committee-teams/invalid/members")).andExpect(status().isBadRequest)
     }
 
