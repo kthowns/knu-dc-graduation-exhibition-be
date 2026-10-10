@@ -43,14 +43,14 @@ class AdminProfessorController(private val service: ProfessorService) {
     @GetMapping("/{id}")
     fun edit(@PathVariable id: UUID, model: Model): String {
         val professor = service.getProfessor(id)
-        model.addAttribute("form", ProfessorForm(professor.name, professor.campus, professor.labAddress))
+        model.addAttribute("form", ProfessorForm(professor.name, professor.campus, professor.labAddress, professor.profileImageUrl.orEmpty()))
         return formPage(id, model)
     }
     @PostMapping
     fun create(@Valid @ModelAttribute("form") form: ProfessorForm, errors: BindingResult,
                model: Model, redirect: RedirectAttributes): String {
         if (errors.hasErrors()) return formPage(null, model)
-        val professor = service.create(CreateProfessorRequest(form.name, form.campus, form.labAddress))
+        val professor = service.create(CreateProfessorRequest(form.name, form.campus, form.labAddress, form.profileImageUrl))
         redirect.addFlashAttribute("message", "교수를 등록했습니다. 연락처를 추가할 수 있습니다.")
         return "redirect:/admin/professors/${professor.id}"
     }
@@ -58,7 +58,7 @@ class AdminProfessorController(private val service: ProfessorService) {
     fun update(@PathVariable id: UUID, @Valid @ModelAttribute("form") form: ProfessorForm,
                errors: BindingResult, model: Model, redirect: RedirectAttributes): String {
         if (errors.hasErrors()) return formPage(id, model)
-        service.update(id, UpdateProfessorRequest(form.name, form.campus, form.labAddress))
+        service.update(id, UpdateProfessorRequest(form.name, form.campus, form.labAddress, form.profileImageUrl))
         redirect.addFlashAttribute("message", "교수 정보를 저장했습니다.")
         return "redirect:/admin/professors/$id"
     }
@@ -67,6 +67,12 @@ class AdminProfessorController(private val service: ProfessorService) {
         service.delete(id, actor.id)
         redirect.addFlashAttribute("message", "교수와 연락처를 삭제했습니다.")
         return "redirect:/admin/professors"
+    }
+    @PostMapping("/{id}/move")
+    fun move(@PathVariable id: UUID, @RequestParam(defaultValue = "") direction: String, redirect: RedirectAttributes): String {
+        val page = service.move(id, direction)
+        redirect.addFlashAttribute("message", "표시 순서를 저장했습니다.")
+        return "redirect:/admin/professors?page=$page"
     }
     @PostMapping("/{id}/contacts")
     fun createContact(@PathVariable id: UUID, @Valid @ModelAttribute form: ProfessorContactForm,

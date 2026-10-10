@@ -10,26 +10,30 @@ import com.dc2026.exhibition.professor.presentation.dto.ProfessorContactResponse
 import com.querydsl.core.types.Projections
 import com.querydsl.jpa.impl.JPAQueryFactory
 import jakarta.persistence.LockModeType
+import jakarta.persistence.EntityManager
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Repository
 import java.util.UUID
+import com.dc2026.exhibition.common.exception.BusinessException
+import com.dc2026.exhibition.common.exception.CommonErrorCode
 
 @Repository
 class ProfessorRepositoryImpl(
     private val query: JPAQueryFactory,
+    private val em: EntityManager,
     private val professors: ProfessorJpaRepository,
     private val contacts: ProfessorContactJpaRepository
 ) : ProfessorRepository {
     private val professorProjection = Projections.constructor(ProfessorResponse::class.java,
-        professor.id, professor.name, professor.campus, professor.labAddress, professor.createdAt)
+        professor.id, professor.name, professor.campus, professor.labAddress, professor.createdAt, professor.priority, professor.profileImageUrl)
     private val contactProjection = Projections.constructor(ProfessorContactResponse::class.java,
         professorContact.id, professorContact.professor.id, professorContact.type, professorContact.value, professorContact.createdAt)
 
     override fun findResponses(pageable: Pageable, campus: String?): PageImpl<ProfessorResponse> {
         val predicate = professor.deletedAt.isNull.and(campus?.let(professor.campus::eq))
         val rows = query.select(professorProjection).from(professor).where(predicate)
-            .orderBy(professor.createdAt.desc(), professor.id.desc()).offset(pageable.offset).limit(pageable.pageSize.toLong()).fetch()
+            .orderBy(professor.priority.asc(), professor.createdAt.desc(), professor.id.desc()).offset(pageable.offset).limit(pageable.pageSize.toLong()).fetch()
         val count = query.select(professor.count()).from(professor).where(predicate).fetchOne() ?: 0L
         return PageImpl(withContacts(rows), pageable, count)
     }
@@ -51,6 +55,21 @@ class ProfessorRepositoryImpl(
             .orderBy(professorContact.createdAt.desc(), professorContact.id.desc()).fetch()
     override fun existsActive(id: UUID): Boolean = query.selectOne().from(professor)
         .where(professor.id.eq(id), professor.deletedAt.isNull).fetchFirst() != null
+    override fun lockOrder() {
+        // Transaction-scoped ordering mutex also covers an empty professor table.
+        em.createNativeQuery("select 1 from pg_advisory_xact_lock(hashtextextended('professor.priority', 0))").resultList
+    }
+    override fun nextPriority(): Long {
+        val last = query.select(professor.priority.max()).from(professor).where(professor.deletedAt.isNull).fetchOne() ?: 0L
+        if (last == Long.MAX_VALUE) throw BusinessException(CommonErrorCode.BAD_REQUEST)
+        return last + 1
+    }
+    override fun findNeighborForUpdate(priority: Long, before: Boolean): Professor? = query.selectFrom(professor)
+        .where(professor.deletedAt.isNull, if (before) professor.priority.lt(priority) else professor.priority.gt(priority))
+        .orderBy(if (before) professor.priority.desc() else professor.priority.asc())
+        .setLockMode(LockModeType.PESSIMISTIC_WRITE).limit(1).fetchOne()
+    override fun countBeforePriority(priority: Long): Long = query.select(professor.count()).from(professor)
+        .where(professor.deletedAt.isNull, professor.priority.lt(priority)).fetchOne() ?: 0L
     override fun findActiveForUpdate(id: UUID): Professor? = query.selectFrom(professor)
         .where(professor.id.eq(id), professor.deletedAt.isNull).setLockMode(LockModeType.PESSIMISTIC_WRITE).fetchOne()
     override fun findContacts(professorIds: Collection<UUID>): List<ProfessorContact> =
