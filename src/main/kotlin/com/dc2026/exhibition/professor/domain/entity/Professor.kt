@@ -16,5 +16,9 @@ class Professor(
 
     @Column(name = "lab_address", nullable = false)
     var labAddress: String,
+    @Column(name = "priority", nullable = false)
+    var priority: Long = 1L,
+    @Column(name = "profile_image_url")
+    var profileImageUrl: String? = null,
 ) : BaseEntity() {
 }

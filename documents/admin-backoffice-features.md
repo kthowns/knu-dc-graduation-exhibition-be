@@ -12,7 +12,7 @@
 - Designer 백오피스: 목록·등록·수정·삭제, 연락처 관리, 기본·호버 이미지 업로드·미리보기·저장
 - 방명록 백오피스: 삭제된 글을 포함한 목록 조회와 soft delete
 - 운영위원회 백오피스: 활성 팀·팀원 조회 및 ADMIN CRUD
-- 교수 백오피스: 목록·등록·수정·삭제, 캠퍼스 필터 및 연락처 CRUD
+- 교수 백오피스: 목록·등록·수정·삭제, 캠퍼스 필터·↑↓ 표시 순서·프로필 이미지 및 연락처 CRUD
 - 작품 백오피스: 목록·등록·수정·삭제, 이미지 업로드·YouTube 영상·파일 순서·태그 연결 관리
 - 해시태그 단독 관리 영역: 화면 뼈대 제공, CRUD 미구현
 
@@ -30,7 +30,7 @@
 ### 이미지 저장
 
 - `POST /admin/uploads/images`: ADMIN 세션과 CSRF 토큰이 필요한 multipart 업로드. 파일 필드는 `file`
-- 성공: HTTP 201, `{"url":"/images/<UUID>.png"}`. 반환 URL을 DesignerIcon·ProjectFile의 url에 저장
+- 성공: HTTP 201, `{"url":"/images/<UUID>.png"}`. 반환 URL을 DesignerIcon·ProjectFile·Professor 프로필 이미지 URL에 저장
 - JPEG·PNG·GIF 지원, 파일당 최대 5MB·2,500만 픽셀. 파일명·요청 Content-Type 대신 실제 이미지 형식 검증
 - `GET /images/**`, `HEAD /images/**`: 인증 없이 이미지 제공. Spring ResourceHandler 사용
 - 기본 저장 위치: `./uploads`. `storage.local.directory`로 변경 가능
@@ -54,7 +54,7 @@
 | GET /admin/projects/new | 작품 등록 | 디자이너·작품명·유형·본문·파일·태그 입력 |
 | GET /admin/projects/{id} | 작품 수정 | 작품 정보·파일·태그 수정, 디자이너는 읽기 전용 |
 | GET /admin/hashtags | 해시태그 | 해시태그 관리 화면 뼈대 |
-| GET /admin/professors | 교수 | 캠퍼스 필터·20건 단위 목록 |
+| GET /admin/professors | 교수 | 캠퍼스 필터·20건 단위 목록·↑↓ 순서 변경 |
 | GET /admin/professors/new | 교수 등록 | 이름·캠퍼스·연구실 주소 입력 |
 | GET /admin/professors/{id} | 교수 수정 | 기본 정보·연락처 CRUD·교수 삭제 |
 | GET /admin/guestbooks | 방명록 | 삭제 포함 목록·20건 페이지·KST 작성일·삭제 상태 |
@@ -100,7 +100,7 @@
 | 방명록 | /guestbooks | 삭제 제외 공개 조회·기간 제한 익명 작성 |
 | 운영위원회 | /committee-teams, /committee-teams/{teamId}/members | 활성 팀·팀원 공개 조회 |
 
-모든 공개 조회는 실제 데이터를 반환한다. Designer 목록은 createdAt·id 오름차순, 교수·작품·방명록은 생성일 최신순이며 삭제된 데이터는 제외한다.
+모든 공개 조회는 실제 데이터를 반환한다. Designer 목록은 createdAt·id 오름차순, 교수는 priority 오름차순, 작품·방명록은 생성일 최신순이며 삭제된 데이터는 제외한다.
 
 ### 작품 관리
 
@@ -130,9 +130,15 @@
 - ADMIN 세션·CSRF 및 Service ADMIN 권한 검사 적용
 - 필수 문자열 최대 255자. 연락처 유형은 PHONE·EMAIL·INSTAGRAM
 - 캠퍼스는 자유 문자열, 조회 필터는 정확한 일치. 기본 정보 입력 오류 시 입력값 유지
-- 교수·연락처는 생성일 최신순, 동일 시각은 id 내림차순
+- 교수는 priority 오름차순, 연락처는 생성일 최신순. 교수 priority가 같을 경우 createdAt·id 내림차순을 보조 정렬로 사용
+- priority는 양수·활성 교수 간 중복 금지. 신규 등록 시 마지막 priority + 1 자동 부여하며 숫자 직접 입력 기능 없음
+- POST `/admin/professors/{id}/move`: direction=up/down으로 인접 교수와 순서 교환. ADMIN·CSRF 보호
+- 캠퍼스 필터가 있는 화면은 순서 버튼 비활성. 전체 캠퍼스 목록에서 순서를 변경하며 이동한 교수가 있는 페이지로 리다이렉트
+- 기존 데이터는 생성일 최신순을 유지하도록 priority를 부여. 삭제된 행은 보관하며 삭제 후 번호에 빈 구간이 생길 수 있음
+- 프로필 이미지는 선택 사항. 기존 업로드 API로 저장한 URL을 profileImageUrl에 반영하며 목록 썸네일·편집 미리보기 제공
+- 프로필 URL은 최대 255자. 이미지 교체·제거는 기본 정보 저장 시 적용하며 제거 시 NULL 저장, 실제 파일 보관
 - 교수 삭제 시 기존 삭제 연락처의 감사 정보는 유지. 관리자 조회도 삭제 데이터 제외
-- unique 제약·중복 제한 없음. DB 마이그레이션·복구·hard delete 추가 없음
+- 이름·연락처 값의 중복은 허용. priority에는 partial unique index·양수 CHECK 적용. 복구·hard delete 없음
 
 ### 운영위원회 관리
 
@@ -152,7 +158,7 @@
 
 소스: [초기 Flyway 스키마](../src/main/resources/db/migration/core/V20261003_01__CREATE_PUBLIC_SCHEMA_INIT.sql), [BaseEntity.kt](../src/main/kotlin/com/dc2026/exhibition/common/entity/BaseEntity.kt)
 
-아래는 DB 스키마 필드다. API 필드와 별개이며 스키마 제약과 API 오류 처리는 각 계층의 구현을 따른다. 공통 감사 필드를 제외한 필드는 모두 NOT NULL이다.
+아래는 DB 스키마 필드다. API 필드와 별개이며 스키마 제약과 API 오류 처리는 각 계층의 구현을 따른다. 공통 감사 필드와 교수 프로필 이미지 URL을 제외한 필드는 모두 NOT NULL이다.
 
 | 테이블 | 주요 컬럼 및 SQL 타입 | 관계·제약 |
 |---|---|---|
@@ -164,7 +170,7 @@
 | project_files | project_id uuid, file_type varchar(255), priority integer DEFAULT 0, url varchar(255) | project_id → projects, 활성 프로젝트별 priority·url 각각 고유 |
 | hashtags | name varchar(255), usage_count bigint DEFAULT 0 | 활성 name 고유 |
 | project_hashtags | project_id uuid, hashtag_id uuid | projects·hashtags 참조, 활성 hashtag_id + project_id 고유 |
-| professors | name varchar(255), campus varchar(255), lab_address varchar(255) | 교수 기본 정보 |
+| professors | name varchar(255), campus varchar(255), lab_address varchar(255), priority bigint, profile_image_url varchar(255) NULL | priority > 0, 활성 priority 고유 |
 | professor_contacts | professor_id uuid, type varchar(255), value varchar(255) | professor_id → professors |
 | guestbooks | author_name varchar(255), content text | 방명록 |
 | committee_teams | name varchar(255) | 활성 행만 name 고유 |
@@ -193,6 +199,9 @@
 
 - DesignerService: 디자이너 생성·수정·삭제, 연락처·아이콘 추가·수정·삭제
 - ProfessorService: 교수·연락처 CRUD. 변경 시 부모 교수 findActiveForUpdate 잠금, 삭제는 같은 트랜잭션에서 연락처까지 soft delete
+- 교수 순서: `V20261010_01__PROFESSOR_PRIORITY.sql`로 기존 행 초기화·NOT NULL·양수 CHECK·활성 unique index 적용
+- 교수 프로필 이미지: `V20261010_02__PROFESSOR_PROFILE_IMAGE.sql`로 nullable URL 컬럼 추가, 기존 데이터 NULL 유지
+- 교수 등록·순서 변경은 트랜잭션 advisory lock으로 직렬화. 순서 교환은 양수 임시 슬롯을 사용해 즉시 unique 검사 충돌 방지
 - ProjectService: 작품 CRUD·파일 순서·태그 연결 관리. 읽기는 QueryDSL DTO projection, 저장 시 파일·태그 차이만 반영
 - Project·파일·태그 unique 정책: `V20261009_03__PROJECT_ACTIVE_UNIQUE_INDEXES.sql`의 partial unique index 5개 적용
 - Designer 이름·전공 중복 검사는 활성 행에만 적용. 삭제 후 동일 이름·전공으로 재생성 가능하며 삭제 행은 보관
@@ -227,3 +236,5 @@
 - 교수 통합 테스트: CRUD·campus 필터·페이지·정렬·DTO 비로딩·입력 검증·ADMIN/CSRF·교차 교수 연락처 접근·cascade 삭제·삭제/연락처 생성 동시성 검증
 - 작품 통합 테스트: CRUD·YouTube iframe·디자이너 불변·파일 교체/순서·태그 공유·제목 재생성·페이지/필터·DTO 비로딩·ADMIN/CSRF·태그 생성 및 디자이너 삭제 동시성 검증
 - YouTube URL 테스트: watch·shorts·live·embed·youtu.be 정규화, 비 YouTube 호스트·잘못된 ID·실행 스킴 거부
+- 교수 priority 테스트: 자동 마지막 추가·↑↓ 이동·DB 양수/중복 제한·동시 등록·기존 DB의 정렬 유지 마이그레이션 검증
+- 교수 프로필 이미지 테스트: 업로드 API·URL 저장·공개 응답·미리보기 HTML·교체·제거·부적절한 URL 거부 및 priority 유지 검증

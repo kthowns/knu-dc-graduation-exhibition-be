@@ -16,7 +16,8 @@ data class CreateProfessorRequest(
     val campus: String,
     @field:NotBlank(message = "연구실 주소를 입력해주세요.")
     @field:Size(max = 255, message = "연구실 주소는 255자 이하로 입력해주세요.")
-    val labAddress: String
+    val labAddress: String,
+    @field:Size(max = 255) val profileImageUrl: String? = null
 )
 
 data class UpdateProfessorRequest(
@@ -28,7 +29,8 @@ data class UpdateProfessorRequest(
     val campus: String,
     @field:NotBlank(message = "연구실 주소를 입력해주세요.")
     @field:Size(max = 255, message = "연구실 주소는 255자 이하로 입력해주세요.")
-    val labAddress: String
+    val labAddress: String,
+    @field:Size(max = 255) val profileImageUrl: String? = null
 )
 
 data class CreateProfessorContactRequest(
@@ -53,10 +55,12 @@ data class ProfessorResponse(
     val campus: String,
     val labAddress: String,
     val contacts: List<ProfessorContactResponse> = emptyList(),
-    val createdAt: Instant
+    val createdAt: Instant,
+    val priority: Long,
+    val profileImageUrl: String?
 ) {
-    constructor(id: UUID, name: String, campus: String, labAddress: String, createdAt: Instant) :
-        this(id, name, campus, labAddress, emptyList(), createdAt)
+    constructor(id: UUID, name: String, campus: String, labAddress: String, createdAt: Instant, priority: Long, profileImageUrl: String?) :
+        this(id, name, campus, labAddress, emptyList(), createdAt, priority, profileImageUrl)
 }
 
 data class ProfessorContactResponse(

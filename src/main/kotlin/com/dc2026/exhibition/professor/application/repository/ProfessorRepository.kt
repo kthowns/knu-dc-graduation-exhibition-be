@@ -9,6 +9,10 @@ import org.springframework.data.domain.Pageable
 import java.util.UUID
 
 interface ProfessorRepository {
+    fun lockOrder()
+    fun nextPriority(): Long
+    fun countBeforePriority(priority: Long): Long
+    fun findNeighborForUpdate(priority: Long, before: Boolean): Professor?
     fun findResponses(pageable: Pageable, campus: String?): Page<ProfessorResponse>
     fun findResponse(id: UUID): ProfessorResponse?
     fun findContactResponses(professorIds: Collection<UUID>): List<ProfessorContactResponse>
