@@ -183,7 +183,7 @@
 - 인증 없이 조회 가능. 활성 팀·활성 팀원만 응답
 - 팀 목록: createdAt DESC, 같은 시각은 id DESC
 - 팀 목록의 members는 활성 팀원을 포함하며, 팀원이 없으면 빈 배열
-- 팀원 순서: LEADER 우선 → createdAt DESC → id DESC
+- 팀원 순서: LEADER 우선 → name ASC → id ASC
 - 없는 팀·삭제된 팀의 팀원 조회: 404 COMMON_0004. 잘못된 UUID: 400 COMMON_0002
 - 공개 생성·수정·삭제 REST API 없음. ADMIN 세션의 Thymeleaf 페이지에서 관리
 - 팀·팀원 이름은 필수 최대 32자, 역할은 LEADER·MEMBER만 허용
