@@ -1,6 +1,6 @@
 # 전시 API·백오피스 기능 현황
 
-> **최신화일**: 2026-10-10
+> **최신화일**: 2026-10-11
 > **기준**: 현재 Controller, Service, DTO 및 DB 스키마
 
 ## 1. 구성
@@ -73,6 +73,7 @@
 - `POST /admin/designers`: 등록. 성공 후 수정 화면으로 이동
 - `POST /admin/designers/{id}`: 기본 정보 수정
 - `POST /admin/designers/{id}/delete`: Designer 및 연락처·아이콘·연결 작품·작품 하위 데이터 soft delete
+- 연락처 유형: EMAIL·PHONE·INSTAGRAM·ETC. URL은 선택 입력·최대 255자이며 빈 값은 NULL로 저장. http·https·mailto·tel 허용.
 - `POST /admin/designers/{id}/contacts`: 연락처 추가
 - `POST /admin/designers/{id}/contacts/{contactId}`: 연락처 수정
 - `POST /admin/designers/{id}/contacts/{contactId}/delete`: 연락처 soft delete
@@ -156,13 +157,13 @@
 
 소스: [초기 Flyway 스키마](../src/main/resources/db/migration/core/V20261003_01__CREATE_PUBLIC_SCHEMA_INIT.sql), [BaseEntity.kt](../src/main/kotlin/com/dc2026/exhibition/common/entity/BaseEntity.kt)
 
-아래는 DB 스키마 필드다. API 필드와 별개이며 스키마 제약과 API 오류 처리는 각 계층의 구현을 따른다. 공통 감사 필드와 교수 프로필 이미지 URL을 제외한 필드는 모두 NOT NULL이다.
+아래는 DB 스키마 필드다. API 필드와 별개이며 스키마 제약과 API 오류 처리는 각 계층의 구현을 따른다. 공통 감사 필드·교수 프로필 이미지 URL·디자이너 연락처 URL을 제외한 필드는 모두 NOT NULL이다.
 
 | 테이블 | 주요 컬럼 및 SQL 타입 | 관계·제약 |
 |---|---|---|
 | users | username varchar(255), password varchar(255), role varchar(32), expired_at timestamptz | username 고유 |
 | designers | name varchar(255), description text, major_type varchar(255), views bigint DEFAULT 0 | 활성 행만 name + major_type 고유(partial unique index) |
-| designer_contacts | designer_id uuid, type varchar(255), content varchar(255) | designer_id → designers |
+| designer_contacts | designer_id uuid, type varchar(255), content varchar(255), url varchar(255) NULL | designer_id → designers |
 | designer_icons | designer_id uuid, url varchar(255), type varchar(255) | designer_id → designers |
 | projects | designer_id uuid, title varchar(255), type varchar(255), content text, views bigint | designer_id → designers, 활성 title 고유, DB views 기본값 없음 |
 | project_files | project_id uuid, file_type varchar(255), priority integer DEFAULT 0, url varchar(255) | project_id → projects, 활성 프로젝트별 priority·url 각각 고유 |
@@ -199,6 +200,7 @@
 - ProfessorService: 교수·연락처 CRUD. 변경 시 부모 교수 findActiveForUpdate 잠금, 삭제는 같은 트랜잭션에서 연락처까지 soft delete
 - 교수 순서: `V20261010_01__PROFESSOR_PRIORITY.sql`로 기존 행 초기화·NOT NULL·양수 CHECK·활성 unique index 적용
 - 교수 프로필 이미지: `V20261010_02__PROFESSOR_PROFILE_IMAGE.sql`로 nullable URL 컬럼 추가, 기존 데이터 NULL 유지
+- 디자이너 연락처: `V20261011_01__DESIGNER_CONTACT_URL.sql`로 nullable URL 컬럼 추가, 기존 데이터 NULL 유지
 - 교수 등록·순서 변경은 트랜잭션 advisory lock으로 직렬화. 순서 교환은 양수 임시 슬롯을 사용해 즉시 unique 검사 충돌 방지
 - ProjectService: 작품 CRUD·파일 순서·태그 연결 관리. 읽기는 QueryDSL DTO projection, 저장 시 파일·태그 차이만 반영
 - Project·파일·태그 unique 정책: `V20261009_03__PROJECT_ACTIVE_UNIQUE_INDEXES.sql`의 partial unique index 5개 적용

@@ -75,6 +75,26 @@ class DesignerServiceIntegrationTests {
     }
 
     @Test
+    fun `ETC contact URL is persisted projected updated and cleared`() {
+        val designer = designer("links")
+        val contact = service.createDesignerContact(designer.id!!,
+            CreateDesignerContactRequest(DesignerContactType.ETC, "Portfolio", " https://example.com/work "))
+        em.flush()
+        em.clear()
+        assertEquals("https://example.com/work", service.getDesigner(designer.id!!).contacts.single().url)
+        service.updateDesignerContact(designer.id!!, contact.id,
+            UpdateDesignerContactRequest(DesignerContactType.ETC, "Website", "https://example.com/new"))
+        assertEquals("https://example.com/new", service.getDesignerContacts(designer.id!!).single().url)
+        service.updateDesignerContact(designer.id!!, contact.id,
+            UpdateDesignerContactRequest(DesignerContactType.ETC, "Website", " "))
+        assertNull(service.getDesignerContacts(designer.id!!).single().url)
+        assertFailsWith<BusinessException> {
+            service.createDesignerContact(designer.id!!,
+                CreateDesignerContactRequest(DesignerContactType.ETC, "Unsafe", "javascript:alert(1)"))
+        }
+    }
+
+    @Test
     fun `create update and list return persisted audited data and children`() {
         val created = service.createDesigner(CreateDesignerRequest("홍길동", "소개", DesignerMajorType.VISUAL))
         assertNotNull(created.createdAt)

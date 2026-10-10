@@ -17,6 +17,7 @@ import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
+import java.net.URI
 
 @Service
 @Transactional(readOnly = true)
@@ -70,7 +71,7 @@ class DesignerService(
     @Transactional
     fun createDesignerContact(designerId: UUID, request: CreateDesignerContactRequest): DesignerContactResponse {
         val designer = activeDesigner(designerId, lock = true)
-        return repository.saveAndFlush(DesignerContact(designer, request.type, request.content)).toResponse()
+        return repository.saveAndFlush(DesignerContact(designer, request.type, request.content, normalizeContactUrl(request.url))).toResponse()
     }
 
     @Transactional
@@ -79,6 +80,7 @@ class DesignerService(
         val contact = repository.findContact(designerId, contactId) ?: notFound()
         contact.type = request.type
         contact.content = request.content
+        contact.url = normalizeContactUrl(request.url)
         repository.flush()
         return contact.toResponse()
     }
@@ -145,8 +147,21 @@ class DesignerService(
     )
 
     private fun DesignerContact.toResponse() = DesignerContactResponse(
-        requireNotNull(id), requireNotNull(designer.id), type, content, requireNotNull(createdAt)
+        requireNotNull(id), requireNotNull(designer.id), type, content, requireNotNull(createdAt), url
     )
+
+    private fun normalizeContactUrl(value: String?): String? {
+        val url = value?.trim()?.takeIf { it.isNotBlank() } ?: return null
+        if (url.length > 255) throw BusinessException(CommonErrorCode.BAD_REQUEST)
+        val uri = try { URI(url) } catch (_: Exception) { throw BusinessException(CommonErrorCode.BAD_REQUEST) }
+        val valid = when (uri.scheme?.lowercase()) {
+            "http", "https" -> uri.host != null && uri.userInfo == null
+            "mailto", "tel" -> uri.schemeSpecificPart.isNotBlank() && uri.schemeSpecificPart.none { it.isISOControl() }
+            else -> false
+        }
+        if (!valid) throw BusinessException(CommonErrorCode.BAD_REQUEST)
+        return url
+    }
 
     private fun DesignerIcon.toResponse() = DesignerIconResponse(
         requireNotNull(id), requireNotNull(designer.id), url, type, requireNotNull(createdAt)

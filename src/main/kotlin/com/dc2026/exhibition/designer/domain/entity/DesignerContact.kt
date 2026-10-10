@@ -23,6 +23,8 @@ class DesignerContact(
     var type: DesignerContactType,
 
     @Column(name = "content")
-    var content: String
+    var content: String,
+    @Column(name = "url")
+    var url: String? = null
 ) : BaseEntity() {
 }

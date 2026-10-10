@@ -13,16 +13,16 @@
     </form>
   </section>
   <th:block th:if="${designer != null}">
-    <section class="data-panel editor-panel"><h2>연락처</h2><p class="muted">이메일, 전화번호와 인스타그램 정보를 관리합니다.</p>
+    <section class="data-panel editor-panel"><h2>연락처</h2><p class="muted">이메일, 전화번호, 인스타그램과 기타 연락처 및 선택 URL을 관리합니다.</p>
       <div class="child-row" th:each="contact : ${designer.contacts}">
         <form class="contact-form" method="post" th:action="@{/admin/designers/{id}/contacts/{contactId}(id=${designer.id},contactId=${contact.id})}">
           <label class="sr-only" th:for="'contact-type-' + ${contact.id}">연락처 종류</label><select name="type" th:id="'contact-type-' + ${contact.id}"><option th:each="type : ${contactTypes}" th:value="${type}" th:text="${type}" th:selected="${type == contact.type}"></option></select>
-          <label class="sr-only" th:for="'contact-content-' + ${contact.id}">연락처 내용</label><input name="content" th:id="'contact-content-' + ${contact.id}" th:value="${contact.content}" required><button class="button button-small">저장</button>
+          <label class="sr-only" th:for="'contact-content-' + ${contact.id}">연락처 내용</label><input name="content" th:id="'contact-content-' + ${contact.id}" th:value="${contact.content}" required><label class="sr-only" th:for="'contact-url-' + ${contact.id}">연락처 URL</label><input name="url" th:id="'contact-url-' + ${contact.id}" th:value="${contact.url}" maxlength="255" placeholder="URL · 선택"><button class="button button-small">저장</button>
         </form>
         <form method="post" data-confirm="이 연락처를 삭제할까요?" th:action="@{/admin/designers/{id}/contacts/{contactId}/delete(id=${designer.id},contactId=${contact.id})}"><button class="button button-small button-danger">삭제</button></form>
       </div>
       <p th:if="${designer.contacts.isEmpty()}" class="muted">등록된 연락처가 없습니다.</p>
-      <form class="contact-form" method="post" th:action="@{/admin/designers/{id}/contacts(id=${designer.id})}"><label class="sr-only" for="new-contact-type">연락처 종류</label><select id="new-contact-type" name="type"><option th:each="type : ${contactTypes}" th:value="${type}" th:text="${type}"></option></select><label class="sr-only" for="new-contact-content">새 연락처</label><input id="new-contact-content" name="content" placeholder="새 연락처 입력" required><button class="button">추가</button></form>
+      <form class="contact-form" method="post" th:action="@{/admin/designers/{id}/contacts(id=${designer.id})}"><label class="sr-only" for="new-contact-type">연락처 종류</label><select id="new-contact-type" name="type"><option th:each="type : ${contactTypes}" th:value="${type}" th:text="${type}"></option></select><label class="sr-only" for="new-contact-content">새 연락처</label><input id="new-contact-content" name="content" placeholder="새 연락처 입력" required><label class="sr-only" for="new-contact-url">연락처 URL</label><input id="new-contact-url" name="url" maxlength="255" placeholder="URL · 선택"><button class="button">추가</button></form>
     </section>
     <section class="data-panel editor-panel"><h2>프로필 이미지</h2><p class="muted">BLACK은 기본 이미지, HOVERED는 마우스를 올렸을 때 표시할 이미지입니다. JPEG·PNG·GIF, 최대 5MB.</p>
       <div class="image-grid">
