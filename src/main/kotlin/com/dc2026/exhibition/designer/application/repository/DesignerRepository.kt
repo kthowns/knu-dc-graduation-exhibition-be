@@ -10,8 +10,10 @@ import java.util.UUID
 import com.dc2026.exhibition.designer.presentation.dto.DesignerResponse
 import com.dc2026.exhibition.designer.presentation.dto.DesignerContactResponse
 import com.dc2026.exhibition.designer.presentation.dto.DesignerIconResponse
+import com.dc2026.exhibition.designer.presentation.dto.DesignerOptionResponse
 
 interface DesignerRepository {
+    fun findOptions(): List<DesignerOptionResponse>
     fun findResponses(pageable: Pageable, majorType: DesignerMajorType?): Page<DesignerResponse>
     fun findResponse(id: UUID): DesignerResponse?
     fun findContactResponses(designerIds: Collection<UUID>): List<DesignerContactResponse>

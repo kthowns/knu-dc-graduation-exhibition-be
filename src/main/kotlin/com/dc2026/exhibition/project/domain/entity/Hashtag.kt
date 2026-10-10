@@ -4,17 +4,10 @@ import com.dc2026.exhibition.common.entity.BaseEntity
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.Table
-import jakarta.persistence.UniqueConstraint
+
 
 @Entity
-@Table(
-    name = "hashtags",
-    uniqueConstraints = [
-        UniqueConstraint(
-            name = "uk_hashtags_name",
-            columnNames = ["name"]
-        )]
-)
+@Table(name = "hashtags")
 class Hashtag(
     @Column(name = "name", nullable = false, updatable = false)
     var name: String,

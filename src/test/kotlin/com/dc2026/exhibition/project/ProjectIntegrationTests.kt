@@ -1,0 +1,241 @@
+package com.dc2026.exhibition.project
+
+import com.dc2026.exhibition.auth.domain.model.UserRole
+import com.dc2026.exhibition.common.exception.BusinessException
+import com.dc2026.exhibition.common.model.AuthUser
+import com.dc2026.exhibition.designer.application.service.DesignerService
+import com.dc2026.exhibition.designer.domain.model.DesignerMajorType
+import com.dc2026.exhibition.designer.presentation.dto.CreateDesignerRequest
+import com.dc2026.exhibition.project.application.service.ProjectService
+import com.dc2026.exhibition.project.domain.exception.ProjectErrorCode
+import com.dc2026.exhibition.project.domain.model.ProjectType
+import com.dc2026.exhibition.project.domain.model.ProjectFileType
+import com.dc2026.exhibition.project.presentation.dto.*
+import com.dc2026.exhibition.support.PostgreSqlTestConfiguration
+import jakarta.persistence.EntityManager
+import org.hibernate.Session
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.context.annotation.Import
+import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
+import org.springframework.security.core.authority.SimpleGrantedAuthority
+import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.security.test.context.TestSecurityContextHolder
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*
+import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
+import org.springframework.test.context.ActiveProfiles
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
+import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.springframework.web.context.WebApplicationContext
+import org.springframework.transaction.annotation.Transactional
+import org.springframework.dao.DataIntegrityViolationException
+import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import kotlin.test.*
+
+@SpringBootTest
+@ActiveProfiles("integration")
+@Import(PostgreSqlTestConfiguration::class)
+class ProjectIntegrationTests {
+    @Autowired private lateinit var service: ProjectService
+    @Autowired private lateinit var designers: DesignerService
+    @Autowired private lateinit var context: WebApplicationContext
+    @Autowired private lateinit var jdbc: JdbcTemplate
+    @Autowired private lateinit var em: EntityManager
+    private lateinit var mvc: MockMvc
+    private val actorId = UUID.randomUUID()
+    private val videoId = "dQw4w9WgXcQ"
+    private fun admin() = UsernamePasswordAuthenticationToken.authenticated(
+        AuthUser(actorId, UserRole.ADMIN), null, listOf(SimpleGrantedAuthority("ROLE_ADMIN"))
+    )
+    @BeforeEach fun setup() {
+        TestSecurityContextHolder.clearContext()
+        mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
+    }
+    @AfterEach fun clearAuthentication() = TestSecurityContextHolder.clearContext()
+    private fun <T> asAdmin(action: () -> T): T {
+        SecurityContextHolder.getContext().authentication = admin()
+        return try { action() } finally { TestSecurityContextHolder.clearContext() }
+    }
+    private fun owner() = asAdmin { designers.createDesigner(CreateDesignerRequest("owner-${UUID.randomUUID()}", "intro", DesignerMajorType.VISUAL)) }
+    private fun request(ownerId: UUID, title: String = "project-${UUID.randomUUID()}", files: List<CreateProjectFileRequest> = emptyList(), tags: List<String> = emptyList()) =
+        CreateProjectRequest(designerId = ownerId, title = title, type = ProjectType.VISUAL, content = "본문", files = files, hashtags = tags)
+    private fun create(ownerId: UUID = owner().id, title: String = "project-${UUID.randomUUID()}", files: List<CreateProjectFileRequest> = emptyList(), tags: List<String> = emptyList()) =
+        asAdmin { service.create(request(ownerId, title, files, tags), actorId) }
+    private fun update(project: ProjectDetailResponse, files: List<CreateProjectFileRequest>, tags: List<String>) =
+        asAdmin { service.update(project.id, UpdateProjectRequest(title = project.title, type = project.type, content = "수정 본문", files = files, hashtags = tags), actorId) }
+    private fun video(priority: Int = 0) = CreateProjectFileRequest(ProjectFileType.VIDEO, priority, "https://youtu.be/$videoId")
+    private fun image(priority: Int = 1) = CreateProjectFileRequest(ProjectFileType.IMAGE, priority, "/images/project.png")
+
+    @Test fun `admin CRUD renders YouTube iframe and never exposes a designer update control`() {
+        val owner = owner()
+        mvc.perform(get("/admin/projects/new").with(authentication(admin()))).andExpect(status().isOk)
+        val created = mvc.perform(post("/admin/projects").with(authentication(admin())).with(csrf())
+            .param("designerId", owner.id.toString()).param("title", "<작품-${UUID.randomUUID()}>")
+            .param("type", "VISUAL").param("content", "본문").param("hashtags", "공유, #전시")
+            .param("files[0].fileType", "VIDEO").param("files[0].priority", "0").param("files[0].url", "https://youtu.be/$videoId"))
+            .andExpect(status().is3xxRedirection).andReturn().response.redirectedUrl!!
+        val id = UUID.fromString(created.substringAfterLast('/'))
+        val page = mvc.perform(get(created).with(authentication(admin()))).andExpect(status().isOk).andReturn().response.contentAsString
+        assertTrue(page.contains("https://www.youtube.com/embed/$videoId"))
+        assertTrue(page.contains("&lt;작품-"))
+        assertTrue(!page.contains("name=\"designerId\""))
+        val other = owner()
+        mvc.perform(post(created).with(authentication(admin())).with(csrf()).param("designerId", other.id.toString())
+            .param("title", "수정-${UUID.randomUUID()}").param("type", "DS").param("content", "수정 본문"))
+            .andExpect(status().is3xxRedirection)
+        val edited = service.getProject(id)
+        assertEquals(owner.id, edited.designer.id)
+        assertEquals(ProjectType.DS, edited.type)
+        assertTrue(edited.files.isEmpty())
+        mvc.perform(get("/admin/projects").with(authentication(admin()))).andExpect(status().isOk)
+        mvc.perform(get("/api/v1/projects/$id")).andExpect(status().isOk)
+        mvc.perform(post("$created/delete").with(authentication(admin())).with(csrf())).andExpect(status().is3xxRedirection)
+        assertEquals(1, jdbc.queryForObject("select count(*) from projects where id = ? and deleted_at is not null", Int::class.java, id))
+        mvc.perform(get("/api/v1/projects/$id")).andExpect(status().isNotFound)
+    }
+
+    @Test fun `file ordering replacement and tags preserve unchanged ids and soft deleted history`() {
+        val project = create(files = listOf(image(1), video(0)), tags = listOf("#tag-${UUID.randomUUID()}", " shared "))
+        assertEquals(listOf(ProjectFileType.VIDEO, ProjectFileType.IMAGE), project.files.map { it.fileType })
+        assertEquals("https://www.youtube.com/watch?v=$videoId", project.files.first().url)
+        assertEquals("https://www.youtube.com/embed/$videoId", project.files.first().embedUrl)
+        val same = update(project, listOf(video(0), image(1)), project.hashtags.map { it.hashtagName })
+        assertEquals(project.files.map { it.id }, same.files.map { it.id })
+        assertEquals(project.hashtags.map { it.id }, same.hashtags.map { it.id })
+        val changed = update(project, listOf(image(0), video(1)), listOf("new-${UUID.randomUUID()}"))
+        assertEquals(listOf(ProjectFileType.IMAGE, ProjectFileType.VIDEO), changed.files.map { it.fileType })
+        for (file in project.files) assertEquals(1, jdbc.queryForObject("select count(*) from project_files where id = ? and deleted_at is not null", Int::class.java, file.id))
+        for (tag in project.hashtags) assertEquals(1, jdbc.queryForObject("select count(*) from project_hashtags where id = ? and deleted_at is not null", Int::class.java, tag.id))
+        update(project, listOf(video(0), image(1)), project.hashtags.map { it.hashtagName })
+        asAdmin { service.delete(project.id, actorId) }
+        assertEquals(0, jdbc.queryForObject("select count(*) from project_files where project_id = ? and deleted_at is null", Int::class.java, project.id))
+        assertEquals(0, jdbc.queryForObject("select count(*) from project_hashtags where project_id = ? and deleted_at is null", Int::class.java, project.id))
+        for (tag in project.hashtags) assertEquals(1, jdbc.queryForObject("select count(*) from hashtags where id = ? and deleted_at is null", Int::class.java, tag.hashtagId))
+    }
+
+    @Test fun `active title uniqueness rejects duplicates and allows title recreation after soft delete`() {
+        val owner = owner()
+        val project = create(owner.id)
+        assertEquals(ProjectErrorCode.DUPLICATE_TITLE, assertFailsWith<BusinessException> { create(owner.id, project.title) }.errorCode)
+        assertFailsWith<DataIntegrityViolationException> {
+            jdbc.update("insert into projects (id,designer_id,title,type,content,views) values (?,?,?,'VISUAL','body',0)", UUID.randomUUID(), owner.id, project.title)
+        }
+        asAdmin { service.delete(project.id, actorId) }
+        assertNotEquals(project.id, create(owner.id, project.title).id)
+    }
+
+    @Test fun `invalid video duplicate priorities and duplicate normalized URLs roll back creation`() {
+        val owner = owner()
+        val title = "invalid-${UUID.randomUUID()}"
+        for (files in listOf(
+            listOf(CreateProjectFileRequest(ProjectFileType.VIDEO, 0, "https://evil.example/video")),
+            listOf(video(0), image(0)),
+            listOf(video(0), CreateProjectFileRequest(ProjectFileType.VIDEO, 1, "https://www.youtube.com/watch?v=$videoId")),
+            listOf(image(-1)), listOf(CreateProjectFileRequest(ProjectFileType.IMAGE, 0, "javascript:alert(1)"))
+        )) assertFailsWith<BusinessException> { create(owner.id, title, files) }
+        assertEquals(0, jdbc.queryForObject("select count(*) from projects where title = ?", Int::class.java, title))
+    }
+
+    @Test @Transactional fun `public filters pagination details tags and files use DTO projection without Entity loading`() {
+        val owner = owner()
+        val first = create(owner.id, files = listOf(video(), image()), tags = listOf("filter-${UUID.randomUUID()}"))
+        val second = create(owner.id)
+        jdbc.update("update projects set created_at = '2020-01-01T00:00:00Z' where id = ?", first.id)
+        jdbc.update("update projects set created_at = '2021-01-01T00:00:00Z' where id = ?", second.id)
+        em.clear()
+        val page = service.getProjects(0, 1, owner.id, ProjectType.VISUAL)
+        assertEquals(2L, page.totalElements)
+        assertEquals(second.id, page.content.single().id)
+        assertTrue(page.hasNext)
+        assertEquals(first.id, service.getProjects(1, 1, owner.id, null).content.single().id)
+        assertEquals(2, service.getFiles(first.id).size)
+        assertEquals(owner.id, service.getProject(first.id).designer.id)
+        assertEquals(1, service.getHashtags(0, 100, first.hashtags.single().hashtagName).content.size)
+        assertTrue(service.getDesignerOptions().any { it.id == owner.id })
+        assertEquals(0, em.unwrap(Session::class.java).statistics.entityCount)
+        val json = mvc.perform(get("/api/v1/projects/${first.id}/files")).andExpect(status().isOk).andReturn().response.contentAsString
+        assertTrue(json.contains("https://www.youtube.com/embed/$videoId"))
+        mvc.perform(get("/api/v1/hashtags").param("keyword", "filter-")).andExpect(status().isOk)
+    }
+
+    @Test fun `validation ADMIN CSRF and missing designer guards preserve existing project`() {
+        val owner = owner()
+        val invalid = mvc.perform(post("/admin/projects").with(authentication(admin())).with(csrf())
+            .param("title", "보존 제목").param("type", "VISUAL").param("content", "보존 본문"))
+            .andExpect(status().isOk).andReturn().response.contentAsString
+        assertTrue(invalid.contains("디자이너를 선택해주세요"))
+        assertTrue(invalid.contains("보존 제목"))
+        mvc.perform(post("/admin/projects").with(anonymous()).with(csrf())).andExpect(status().is3xxRedirection)
+        mvc.perform(post("/admin/projects").with(user("viewer").roles("USER")).with(csrf())).andExpect(status().isForbidden)
+        mvc.perform(post("/admin/projects").with(authentication(admin()))).andExpect(status().isForbidden)
+        for ((field, value) in listOf("page" to "-1", "size" to "101", "type" to "INVALID", "designerId" to "invalid")) {
+            mvc.perform(get("/api/v1/projects").param(field, value)).andExpect(status().isBadRequest)
+        }
+        mvc.perform(post("/api/v1/projects")).andExpect(status().isMethodNotAllowed)
+        assertFailsWith<BusinessException> { create(UUID.randomUUID()) }
+        val project = create(owner.id, files = listOf(video()))
+        val errorPage = mvc.perform(post("/admin/projects/${project.id}").with(authentication(admin())).with(csrf())
+            .param("title", project.title).param("type", "VISUAL").param("content", "변경되지 않을 본문")
+            .param("files[0].fileType", "VIDEO").param("files[0].priority", "0").param("files[0].url", "https://evil.example/x"))
+            .andExpect(status().isOk).andReturn().response.contentAsString
+        assertTrue(errorPage.contains("올바른 YouTube"))
+        assertEquals("본문", service.getProject(project.id).content)
+    }
+
+    @Test fun `shared hashtag creation is safe across concurrent projects with different designers`() {
+        val owners = listOf(owner(), owner())
+        val tag = "shared-${UUID.randomUUID()}"
+        val ready = CountDownLatch(2)
+        val start = CountDownLatch(1)
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val requests = owners.map { owner -> pool.submit<ProjectDetailResponse> {
+                ready.countDown()
+                check(start.await(10, TimeUnit.SECONDS))
+                create(owner.id, tags = listOf(tag))
+            } }
+            assertTrue(ready.await(10, TimeUnit.SECONDS))
+            start.countDown()
+            val results = requests.map { it.get(20, TimeUnit.SECONDS) }
+            assertEquals(1, results.map { it.hashtags.single().hashtagId }.distinct().size)
+            assertEquals(1, jdbc.queryForObject("select count(*) from hashtags where name = ? and deleted_at is null", Int::class.java, tag))
+        } finally { start.countDown(); pool.shutdownNow() }
+    }
+
+    @Test fun `designer deletion racing project save cannot leave visible active children`() {
+        val owner = owner()
+        val ready = CountDownLatch(2)
+        val start = CountDownLatch(1)
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val creation = pool.submit {
+                ready.countDown()
+                check(start.await(10, TimeUnit.SECONDS))
+                try { create(owner.id, files = listOf(video()), tags = listOf("race-${UUID.randomUUID()}")) }
+                catch (exception: BusinessException) { assertEquals(com.dc2026.exhibition.common.exception.CommonErrorCode.RESOURCE_NOT_FOUND, exception.errorCode) }
+            }
+            val deletion = pool.submit {
+                ready.countDown()
+                check(start.await(10, TimeUnit.SECONDS))
+                asAdmin { designers.deleteDesigner(owner.id, actorId) }
+            }
+            assertTrue(ready.await(10, TimeUnit.SECONDS))
+            start.countDown()
+            creation.get(20, TimeUnit.SECONDS)
+            deletion.get(20, TimeUnit.SECONDS)
+            assertTrue(service.getProjects(0, 100, owner.id, null).content.isEmpty())
+            assertEquals(0, jdbc.queryForObject("select count(*) from projects where designer_id = ? and deleted_at is null", Int::class.java, owner.id))
+            assertEquals(0, jdbc.queryForObject("select count(*) from project_files f join projects p on p.id=f.project_id where p.designer_id = ? and f.deleted_at is null", Int::class.java, owner.id))
+        } finally { start.countDown(); pool.shutdownNow() }
+    }
+}

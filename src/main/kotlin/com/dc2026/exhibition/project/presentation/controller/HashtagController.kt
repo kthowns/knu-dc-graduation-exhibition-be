@@ -8,14 +8,17 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
+import com.dc2026.exhibition.project.application.service.ProjectService
 
 @RestController
 @RequestMapping("/api/v1/hashtags")
-class HashtagController {
+class HashtagController(private val service: ProjectService) {
     @GetMapping
     fun getHashtags(
-        @RequestParam(required = false) keyword: String?
+        @RequestParam(required = false) keyword: String?,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "20") size: Int
     ): ResponseEntity<ApiResponse<PageResponse<HashtagResponse>>> {
-        return ApiResponse.ok()
+        return ApiResponse.ok(data = service.getHashtags(page, size, keyword))
     }
 }

@@ -1,0 +1,128 @@
+document.querySelectorAll('form[data-confirm]').forEach(form => {
+  form.addEventListener('submit', event => {
+    if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+  });
+});
+
+const projectForm = document.querySelector('#project-form');
+if (projectForm) {
+  const list = document.querySelector('#project-files');
+  const template = document.querySelector('#project-file-template');
+  const save = document.querySelector('#project-save');
+  const saveStatus = document.querySelector('#project-save-status');
+  const designerSelect = projectForm.querySelector('#designer');
+
+  function videoId(value) {
+    try {
+      const url = new URL(value);
+      if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || url.port) return null;
+      const path = url.pathname.replace(/\/$/, '');
+      let id = null;
+      if (url.hostname === 'youtu.be') id = path.slice(1);
+      if (['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com'].includes(url.hostname)) {
+        if (path === '/watch') id = url.searchParams.get('v');
+        else id = path.match(/^\/(?:embed|shorts|live)\/([A-Za-z0-9_-]{11})$/)?.[1] || null;
+      }
+      if (['youtube-nocookie.com', 'www.youtube-nocookie.com'].includes(url.hostname) && path.startsWith('/embed/')) id = path.slice(7);
+      return id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
+    } catch { return null; }
+  }
+
+  function renumber() {
+    list.querySelectorAll('.project-file-row').forEach((row, index) => {
+      row.querySelectorAll('[data-field]').forEach(input => {
+        input.name = `files[${index}].${input.dataset.field}`;
+      });
+      row.querySelector('[data-field="priority"]').value = index;
+      const url = row.querySelector('[data-field="url"]');
+      url.id = `file-url-${index}`;
+      const label = row.querySelector('.file-url-label') || row.querySelector('label[for]');
+      if (label) label.htmlFor = url.id;
+    });
+    save.disabled = (designerSelect != null && !designerSelect.value) ||
+      [...list.children].some(row => row.dataset.state === 'uploading' || row.dataset.state === 'error');
+  }
+
+  function preview(row) {
+    const value = row.querySelector('[data-field="url"]').value.trim();
+    const image = row.querySelector('.media-image');
+    const frame = row.querySelector('.media-video');
+    const video = row.dataset.fileType === 'VIDEO';
+    image.hidden = video || !value;
+    if (!video && value) image.src = value; else image.removeAttribute('src');
+    const id = video ? videoId(value) : null;
+    frame.hidden = !id;
+    if (id) frame.src = `https://www.youtube.com/embed/${id}`; else frame.removeAttribute('src');
+    if (video) row.querySelector('.file-status').textContent = id ? 'YouTube 영상 미리보기' : '올바른 YouTube 영상 링크를 입력해주세요.';
+  }
+
+  function initialize(row) {
+    row.dataset.state = 'ready';
+    row.querySelector('[data-field="url"]').addEventListener('change', () => preview(row));
+    row.querySelector('[data-remove]').addEventListener('click', () => { row.remove(); renumber(); });
+    row.querySelectorAll('[data-move]').forEach(button => button.addEventListener('click', () => {
+      if (button.dataset.move === 'up' && row.previousElementSibling) list.insertBefore(row, row.previousElementSibling);
+      if (button.dataset.move === 'down' && row.nextElementSibling) list.insertBefore(row.nextElementSibling, row);
+      renumber();
+    }));
+    const fileInput = row.querySelector('.project-image-file');
+    if (fileInput) fileInput.addEventListener('change', async () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+      const status = row.querySelector('.file-status');
+      row.dataset.state = 'error';
+      if (file.size > 5 * 1024 * 1024) { status.textContent = '이미지는 5MB 이하로 선택해주세요.'; renumber(); return; }
+      row.dataset.state = 'uploading';
+      fileInput.disabled = true;
+      status.textContent = '이미지를 업로드하고 있습니다.';
+      renumber();
+      try {
+        const data = new FormData();
+        data.append('file', file);
+        const response = await fetch(projectForm.dataset.uploadUrl, {
+          method: 'POST', body: data,
+          headers: { 'X-CSRF-TOKEN': projectForm.querySelector('input[name="_csrf"]').value }
+        });
+        if (response.redirected) throw new Error('로그인이 만료되었습니다. 새로고침 후 다시 로그인해주세요.');
+        if (!response.ok) {
+          const error = await response.json().catch(() => ({}));
+          throw new Error(error.message || '이미지 업로드에 실패했습니다. 다시 선택해주세요.');
+        }
+        const image = await response.json();
+        row.querySelector('[data-field="url"]').value = image.url;
+        row.dataset.state = 'ready';
+        status.textContent = '업로드 완료. 작품 저장을 눌러 적용해주세요.';
+        preview(row);
+      } catch (error) { row.dataset.state = 'error'; status.textContent = error.message; }
+      finally { fileInput.disabled = false; renumber(); }
+    });
+  }
+
+  list.querySelectorAll('.project-file-row').forEach(initialize);
+  designerSelect?.addEventListener('change', renumber);
+  document.querySelectorAll('[data-add-file]').forEach(button => button.addEventListener('click', () => {
+    const row = template.content.firstElementChild.cloneNode(true);
+    const type = button.dataset.addFile;
+    row.dataset.fileType = type;
+    row.querySelector('[data-field="fileType"]').value = type;
+    row.querySelector('.file-heading').textContent = type === 'VIDEO' ? 'YouTube 영상' : '이미지';
+    row.querySelector('.file-url-label').textContent = type === 'VIDEO' ? 'YouTube 링크' : '이미지 URL';
+    row.querySelector('[data-field="url"]').readOnly = type !== 'VIDEO';
+    if (type === 'VIDEO') row.querySelector('.image-upload').remove();
+    list.appendChild(row);
+    initialize(row);
+    renumber();
+  }));
+  projectForm.addEventListener('submit', event => {
+    renumber();
+    const invalid = [...list.children].some(row => row.dataset.state !== 'ready' ||
+      !row.querySelector('[data-field="url"]').value.trim() ||
+      (row.dataset.fileType === 'VIDEO' && !videoId(row.querySelector('[data-field="url"]').value.trim())));
+    if (invalid) {
+      event.preventDefault();
+      saveStatus.hidden = false;
+      saveStatus.textContent = '파일 업로드를 완료하고 올바른 YouTube 링크를 입력해주세요.';
+    }
+  });
+  renumber();
+}

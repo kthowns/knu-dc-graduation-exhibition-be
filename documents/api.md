@@ -1,6 +1,6 @@
 # 전시 REST API 명세서
 
-> **최신화일**: 2026-10-09
+> **최신화일**: 2026-10-10
 > **Base URL**: `/api/v1`
 > **기준**: 현재 Controller, DTO 및 Service 구현
 
@@ -13,11 +13,7 @@
 
 ### 응답
 
-성공 응답은 message와 data이며 success 필드는 없다. Designer·교수·방명록·운영위원회는 실제 데이터를 반환한다. 프로젝트·해시태그 조회 Controller는 아래 본문을 반환하는 스텁이다.
-
-```json
-{ "message": "요청 성공", "data": null }
-```
+성공 응답은 message와 data이며 success 필드는 없다. 모든 공개 조회 Controller는 실제 데이터를 반환한다.
 
 페이지 응답 계약:
 
@@ -34,7 +30,7 @@
 - Page 변환 시 전체 개수 제공, Slice 변환 시 totalPages·totalElements는 null
 - 디자이너·프로젝트·교수·방명록 목록: page=0, size=20 기본값
 - Designer: page >= 0, size 1~100 검증, createdAt·id 오름차순 정렬
-- 해시태그: 페이지 응답 타입이지만 keyword 외 요청 파라미터 없음
+- 해시태그: keyword 및 page=0, size=20 지원
 - includeDeleted·includeMembers 파라미터 없음
 
 ### 조회 오류
@@ -49,7 +45,7 @@
 { "errorCode": "COMMON_0004", "message": "요청한 리소스를 찾을 수 없습니다.", "errors": {} }
 ```
 
-Designer 조회는 soft delete된 디자이너·연락처·아이콘을 제외하고, 교수·방명록·운영위원회 공개 조회도 삭제된 데이터를 제외한다. 프로젝트·해시태그 조회 API의 실제 데이터 처리·오류 처리는 미구현이다.
+공개 조회는 삭제된 데이터를 제외한다. 작품 조회는 연결된 Designer도 활성 상태인 데이터만 반환한다.
 
 ## 2. 로그인
 
@@ -99,13 +95,30 @@ Designer 조회는 soft delete된 디자이너·연락처·아이콘을 제외�
 | GET | `/projects/{projectId}` | 없음 | `ProjectDetailResponse` |
 | GET | `/projects/{projectId}/files` | 없음 | `List<ProjectFileResponse>` |
 
+- 인증 없이 조회, 활성 작품 및 활성 디자이너만 응답
+- page >= 0, size 1~100. designerId·type 필터, createdAt DESC → id DESC 정렬
+- 목록·상세에 작품명 title 포함. 상세에는 디자이너·활성 파일·활성 해시태그 연결 포함
+- 파일 순서: priority ASC → id ASC. 파일 우선순위는 0 이상이며 작품 안에서 중복 불가
+- VIDEO의 url은 정규화된 YouTube watch URL, embedUrl은 `https://www.youtube.com/embed/<VIDEO_ID>`
+- IMAGE의 embedUrl은 null, url은 저장된 이미지 접근 주소
+- YouTube watch·youtu.be·shorts·live·embed 링크 지원. YouTube 이외 호스트 및 잘못된 영상 ID 거부
+- 영상 파일 업로드·다운로드·YouTube API 키 사용 없음. 웹에서 iframe의 src에 embedUrl 사용
+- 없는 작품·삭제된 작품·삭제된 디자이너의 작품: 404 COMMON_0004. 잘못된 UUID·type·페이지: 400 COMMON_0002
+- 조회 자체로 views를 증가시키지는 않음
+- 공개 CRUD REST API 없음. ADMIN Thymeleaf에서 작품·파일·태그 연결 관리
+- 디자이너는 등록 시 지정하며 생성 이후 변경 기능 없음
+
 ### 해시태그
 
 소스: [HashtagController.kt](../src/main/kotlin/com/dc2026/exhibition/project/presentation/controller/HashtagController.kt)
 
 | Method | 경로 | Query | 응답 data 타입 |
 |---|---|---|---|
-| GET | `/hashtags` | `keyword: String?` | `PageResponse<HashtagResponse>` |
+| GET | `/hashtags` | `keyword: String?`, `page=0`, `size=20` | `PageResponse<HashtagResponse>` |
+
+- 활성 태그만 반환, keyword는 이름 부분 일치(대소문자 무시), 이름·id 오름차순
+- page >= 0, size 1~100. keyword 최대 255자
+- 작품 저장 시 기존 이름은 공유하고 새 이름은 생성. 태그의 선행 #·양끝 공백 제거 및 중복 이름 통합
 
 ### 교수
 
@@ -187,16 +200,16 @@ Designer 조회는 soft delete된 디자이너·연락처·아이콘을 제외�
 
 ## 5. 응답 DTO 필드
 
-소스는 각 도메인의 presentation/dto 파일이다. 공개 응답 DTO 필드는 non-null이다. Designer·교수·방명록·운영위원회 응답은 실제 값을 반환한다. 프로젝트·해시태그 조회 응답은 선언된 타입이며 실제 data는 null이다.
+소스는 각 도메인의 presentation/dto 파일이다. 공개 응답 DTO 필드는 ProjectFileResponse.embedUrl을 제외하면 non-null이다. 모든 조회 응답은 실제 값을 반환한다.
 
 | DTO | 필드 |
 |---|---|
 | `DesignerResponse` | `id: UUID`, `name: String`, `description: String`, `majorType: DesignerMajorType`, `contacts: List<DesignerContactResponse> = emptyList()`, `icons: List<DesignerIconResponse> = emptyList()`, `createdAt: Instant`, `updatedAt: Instant` |
 | `DesignerContactResponse` | `id: UUID`, `designerId: UUID`, `type: DesignerContactType`, `content: String`, `createdAt: Instant` |
 | `DesignerIconResponse` | `id: UUID`, `designerId: UUID`, `url: String`, `type: DesignerIconType`, `createdAt: Instant` |
-| `ProjectResponse` | `id: UUID`, `designer: UUID`, `designerName: String`, `type: ProjectType`, `content: String`, `views: Long`, `createdAt: Instant` |
-| `ProjectDetailResponse` | `id: UUID`, `designer: DesignerResponse`, `type: ProjectType`, `content: String`, `views: Long`, `hashtags: List<ProjectHashtagResponse> = emptyList()`, `files: List<ProjectFileResponse> = emptyList()`, `createdAt: Instant` |
-| `ProjectFileResponse` | `id: UUID`, `fileType: ProjectFileType`, `priority: Int`, `url: String`, `createdAt: Instant` |
+| `ProjectResponse` | `id: UUID`, `title: String`, `designer: UUID`, `designerName: String`, `type: ProjectType`, `content: String`, `views: Long`, `createdAt: Instant` |
+| `ProjectDetailResponse` | `id: UUID`, `title: String`, `designer: DesignerResponse`, `type: ProjectType`, `content: String`, `views: Long`, `hashtags: List<ProjectHashtagResponse> = emptyList()`, `files: List<ProjectFileResponse> = emptyList()`, `createdAt: Instant` |
+| `ProjectFileResponse` | `id: UUID`, `fileType: ProjectFileType`, `priority: Int`, `url: String`, `embedUrl: String?`, `createdAt: Instant` |
 | `ProjectHashtagResponse` | `id: UUID`, `hashtagId: UUID`, `hashtagName: String`, `createdAt: Instant` |
 | `HashtagResponse` | `id: UUID`, `name: String`, `createdAt: Instant` |
 | `ProfessorResponse` | `id: UUID`, `name: String`, `campus: String`, `labAddress: String`, `contacts: List<ProfessorContactResponse> = emptyList()`, `createdAt: Instant` |

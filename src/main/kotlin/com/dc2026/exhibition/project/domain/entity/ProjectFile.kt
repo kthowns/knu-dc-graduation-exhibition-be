@@ -10,21 +10,10 @@ import jakarta.persistence.FetchType
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
-import jakarta.persistence.UniqueConstraint
+
 
 @Entity
-@Table(
-    name = "project_files",
-    uniqueConstraints = [
-        UniqueConstraint(
-            name = "uk_project_files_project_id_priority",
-            columnNames = ["project_id", "priority"],
-        ),
-        UniqueConstraint(
-            name = "uk_project_files_project_id_url",
-            columnNames = ["project_id", "url"],
-        )]
-)
+@Table(name = "project_files")
 class ProjectFile(
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "project_id", nullable = false)

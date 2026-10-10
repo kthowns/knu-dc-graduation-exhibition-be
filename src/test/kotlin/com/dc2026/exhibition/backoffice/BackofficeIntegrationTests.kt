@@ -109,6 +109,7 @@ class BackofficeIntegrationTests {
             assertEquals(200, response.statusCode(), path)
             val expected = when (path) {
                 "designers" -> "디자이너 등록"
+                "projects" -> "작품 등록"
                 "guestbooks" -> "삭제된 글을 포함"
                 "committee-teams" -> "팀 등록"
                 "professors" -> "교수 등록"

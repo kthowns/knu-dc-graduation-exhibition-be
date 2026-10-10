@@ -1,0 +1,155 @@
+package com.dc2026.exhibition.project.application.service
+
+import com.dc2026.exhibition.common.dto.PageResponse
+import com.dc2026.exhibition.common.exception.BusinessException
+import com.dc2026.exhibition.common.exception.CommonErrorCode
+import com.dc2026.exhibition.designer.application.repository.DesignerRepository
+import com.dc2026.exhibition.project.application.repository.ProjectRepository
+import com.dc2026.exhibition.project.domain.entity.Project
+import com.dc2026.exhibition.project.domain.entity.ProjectFile
+import com.dc2026.exhibition.project.domain.entity.ProjectHashtag
+import com.dc2026.exhibition.project.domain.exception.ProjectErrorCode
+import com.dc2026.exhibition.project.domain.model.ProjectFileType
+import com.dc2026.exhibition.project.domain.model.ProjectType
+import com.dc2026.exhibition.project.domain.model.YouTubeVideo
+import com.dc2026.exhibition.project.presentation.dto.*
+import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Sort
+import org.springframework.security.access.prepost.PreAuthorize
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import java.net.URI
+import java.util.UUID
+
+@Service
+@Transactional(readOnly = true)
+class ProjectService(private val repository: ProjectRepository, private val designers: DesignerRepository) {
+    fun getProjects(page: Int, size: Int, designerId: UUID?, type: ProjectType?): PageResponse<ProjectResponse> =
+        PageResponse.of(repository.findResponses(pageable(page, size), designerId, type))
+    fun getProject(id: UUID): ProjectDetailResponse {
+        val project = repository.findResponse(id) ?: notFound()
+        val designer = designers.findResponse(project.designer) ?: notFound()
+        return ProjectDetailResponse(project.id, project.title, designer, project.type, project.content, project.views,
+            repository.findHashtagResponses(id), repository.findFileResponses(id), project.createdAt)
+    }
+    fun getFiles(id: UUID): List<ProjectFileResponse> {
+        if (repository.findResponse(id) == null) notFound()
+        return repository.findFileResponses(id)
+    }
+    fun getHashtags(page: Int, size: Int, keyword: String?): PageResponse<HashtagResponse> {
+        if (keyword != null && keyword.length > 255) badRequest()
+        return PageResponse.of(repository.findHashtags(pageable(page, size), keyword))
+    }
+    fun getDesignerOptions() = designers.findOptions()
+
+    @Transactional @PreAuthorize("hasRole('ADMIN')")
+    fun create(request: CreateProjectRequest, actorId: UUID): ProjectDetailResponse {
+        validate(request.title, request.content)
+        val files = normalizeFiles(request.files)
+        val tags = normalizeTags(request.hashtags)
+        val designer = designers.findActiveForUpdate(request.designerId) ?: notFound()
+        checkTitle(request.title)
+        val project = persist { repository.saveAndFlush(Project(designer, request.title, request.type, request.content)) }
+        synchronizeFiles(project, files, actorId)
+        synchronizeTags(project, tags, actorId)
+        repository.flush()
+        return getProject(requireNotNull(project.id))
+    }
+
+    @Transactional @PreAuthorize("hasRole('ADMIN')")
+    fun update(id: UUID, request: UpdateProjectRequest, actorId: UUID): ProjectDetailResponse {
+        validate(request.title, request.content)
+        val files = normalizeFiles(request.files)
+        val tags = normalizeTags(request.hashtags)
+        val project = activeProjectForUpdate(id)
+        checkTitle(request.title, id)
+        project.title = request.title
+        project.type = request.type
+        project.content = request.content
+        persist { repository.flush() }
+        synchronizeFiles(project, files, actorId)
+        synchronizeTags(project, tags, actorId)
+        repository.flush()
+        return getProject(id)
+    }
+
+    @Transactional @PreAuthorize("hasRole('ADMIN')")
+    fun delete(id: UUID, actorId: UUID) {
+        val project = activeProjectForUpdate(id)
+        repository.findFiles(id).forEach { it.delete(actorId) }
+        repository.findLinks(id).forEach { it.delete(actorId) }
+        project.delete(actorId)
+    }
+
+    // Use the same Designer -> Project lock order as cascading Designer deletion.
+    private fun activeProjectForUpdate(id: UUID): Project {
+        val observed = repository.findResponse(id) ?: notFound()
+        designers.findActiveForUpdate(observed.designer) ?: notFound()
+        return repository.findActiveForUpdate(id) ?: notFound()
+    }
+
+    private fun synchronizeFiles(project: Project, requested: List<CreateProjectFileRequest>, actorId: UUID) {
+        val id = requireNotNull(project.id)
+        val existing = repository.findFiles(id)
+        fun matches(file: ProjectFile, input: CreateProjectFileRequest) =
+            file.fileType == input.fileType && file.priority == input.priority && file.url == input.url
+        existing.filter { old -> requested.none { matches(old, it) } }.forEach { it.delete(actorId) }
+        repository.flush()
+        requested.filter { input -> existing.none { matches(it, input) } }.forEach {
+            persist { repository.saveAndFlush(ProjectFile(project, it.fileType, it.priority, it.url)) }
+        }
+    }
+
+    private fun synchronizeTags(project: Project, names: List<String>, actorId: UUID) {
+        val existing = repository.findLinks(requireNotNull(project.id))
+        val tags = names.sorted().map { repository.getOrCreateHashtag(it, actorId) }
+        val ids = tags.map { requireNotNull(it.id) }.toSet()
+        existing.filter { it.hashtag.id !in ids }.forEach { it.delete(actorId) }
+        repository.flush()
+        tags.filter { tag -> existing.none { it.hashtag.id == tag.id } }.forEach {
+            repository.saveAndFlush(ProjectHashtag(project, it))
+        }
+    }
+
+    private fun validate(title: String, content: String) {
+        if (title.isBlank() || title.length > 255 || content.isBlank()) badRequest()
+    }
+    private fun normalizeTags(tags: List<String>): List<String> = tags.map {
+        it.trim().removePrefix("#").also { name -> if (name.isBlank() || name.length > 255) badRequest() }
+    }.distinct()
+    private fun normalizeFiles(files: List<CreateProjectFileRequest>): List<CreateProjectFileRequest> {
+        val normalized = files.map {
+            if (it.priority < 0 || it.url.isBlank() || it.url.length > 255) badRequest()
+            val url = if (it.fileType == ProjectFileType.VIDEO) YouTubeVideo.parse(it.url).url else {
+                val value = it.url.trim()
+                val uri = try { URI(value) } catch (_: Exception) { badRequest() }
+                if (!(value.startsWith("/images/") && !value.contains("..")) &&
+                    !(uri.scheme in setOf("https", "http") && uri.host != null && uri.userInfo == null)) badRequest()
+                value
+            }
+            it.copy(url = url)
+        }
+        if (normalized.map { it.priority }.distinct().size != normalized.size ||
+            normalized.map { it.url }.distinct().size != normalized.size) throw BusinessException(ProjectErrorCode.DUPLICATE_FILE)
+        return normalized.sortedBy { it.priority }
+    }
+    private fun checkTitle(title: String, excludingId: UUID? = null) {
+        if (repository.existsTitle(title, excludingId)) throw BusinessException(ProjectErrorCode.DUPLICATE_TITLE)
+    }
+    private fun <T> persist(action: () -> T): T = try { action() } catch (exception: DataIntegrityViolationException) {
+        val messages = generateSequence<Throwable>(exception) { it.cause }.mapNotNull { it.message }.toList()
+        val error = when {
+            messages.any { "uk_projects_title" in it } -> ProjectErrorCode.DUPLICATE_TITLE
+            messages.any { "uk_project_files_project_id_" in it } -> ProjectErrorCode.DUPLICATE_FILE
+            else -> throw exception
+        }
+        throw BusinessException(error)
+    }
+    private fun pageable(page: Int, size: Int): PageRequest {
+        if (page < 0 || size !in 1..100) badRequest()
+        return PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"))
+    }
+    private fun badRequest(): Nothing = throw BusinessException(CommonErrorCode.BAD_REQUEST)
+    private fun notFound(): Nothing = throw BusinessException(CommonErrorCode.RESOURCE_NOT_FOUND)
+}
