@@ -87,7 +87,7 @@ class BackofficeIntegrationTests {
         assertEquals(200, loginPage.statusCode())
         assertTrue(loginPage.body().contains("관리자 로그인"))
         csrf(loginPage)
-        for (path in listOf("/admin", "/admin/designers", "/admin/projects", "/admin/hashtags",
+        for (path in listOf("/admin", "/admin/designers", "/admin/projects",
             "/admin/professors", "/admin/guestbooks", "/admin/committee-teams")) {
             val response = get(client, path)
             assertEquals(302, response.statusCode(), path)
@@ -104,7 +104,8 @@ class BackofficeIntegrationTests {
         assertEquals(200, dashboard.statusCode())
         assertTrue(dashboard.body().contains("운영 대시보드"))
         assertTrue(!dashboard.body().contains("/admin/users"))
-        for (path in listOf("designers", "projects", "hashtags", "professors", "guestbooks", "committee-teams")) {
+        assertTrue(!dashboard.body().contains("/admin/hashtags"))
+        for (path in listOf("designers", "projects", "professors", "guestbooks", "committee-teams")) {
             val response = get(client, "/admin/$path")
             assertEquals(200, response.statusCode(), path)
             val expected = when (path) {
@@ -113,7 +114,7 @@ class BackofficeIntegrationTests {
                 "guestbooks" -> "삭제된 글을 포함"
                 "committee-teams" -> "팀 등록"
                 "professors" -> "교수 등록"
-                else -> "관리 기능 준비 중"
+                else -> error("Unknown management page: $path")
             }
             assertTrue(response.body().contains(expected), path)
         }
