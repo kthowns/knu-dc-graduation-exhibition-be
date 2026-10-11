@@ -5,6 +5,7 @@
 Table designers {
   id uuid [pk]
   name varchar [not null, note: '이름']
+  english_name varchar(64) [not null, default: '', note: '영문 이름']
   description text [not null, note: '소개글']
   major_type varchar [not null, note: '전공 심화 유형']
   created_at timestamptz [not null, default: `now()`]
@@ -42,6 +43,7 @@ Table projects {
   designer_id uuid [not null, ref: > designers.id]
   type varchar [not null, note: '유형']
   content text [not null, note: '본문']
+  thumbnail_url varchar(255) [note: '작품 이미지 중 선택']
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, default: `now()`]
   deleted_at timestamptz [note: 'Soft delete']
@@ -126,4 +128,15 @@ Table committees {
 Table admin_keys {
   id uuid [pk]
   key varchar [not null]
+}
+Table users {
+  id uuid [pk]
+  username varchar(255) [not null, unique]
+  password varchar(255) [not null]
+  role varchar(32) [not null, note: 'ADMIN, DESIGNER']
+  expired_at timestamptz [not null, default: `now()`]
+  designer_id uuid [ref: > designers.id]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+  deleted_at timestamptz
 }

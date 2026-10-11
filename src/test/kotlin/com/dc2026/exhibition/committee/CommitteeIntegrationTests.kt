@@ -49,6 +49,7 @@ class CommitteeIntegrationTests {
         AuthUser(actorId, UserRole.ADMIN), null, listOf(SimpleGrantedAuthority("ROLE_ADMIN"))
     )
     @BeforeEach fun setup() {
+        com.dc2026.exhibition.support.persistSessionAdmin(context, actorId)
         mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
     }
     private fun name() = UUID.randomUUID().toString().replace("-", "")

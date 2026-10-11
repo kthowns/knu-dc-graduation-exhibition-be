@@ -23,7 +23,8 @@
 - 조회 GET 엔드포인트: JWT 불필요, `/api/v1/**` permitAll 적용
 - 로그인: `POST /api/v1/auth/login`, users 조회·BCrypt 검증·JWT 발급
 - REST 인증: JWT 필터와 stateless 보안 설정
-- 백오피스 인증: users 계정·BCrypt 비밀번호·ADMIN 역할 확인 후 세션 생성
+- 백오피스 인증: 활성 users 계정·BCrypt 비밀번호·ADMIN 역할·만료 시각 확인 후 세션 생성
+- 계정 만료: 모든 역할에서 expired_at <= 현재 시각이면 로그인 차단. 기존 관리자 세션도 요청마다 DB 상태를 확인해 만료·삭제·역할 변경 시 종료
 - `/admin/**`: ADMIN 전용. 로그인 화면과 정적 CSS는 인증 없이 제공
 - 백오피스 POST 폼: CSRF 보호, 로그아웃 시 세션 종료
 
@@ -31,7 +32,7 @@
 
 - `POST /admin/uploads/images`: ADMIN 세션과 CSRF 토큰이 필요한 multipart 업로드. 파일 필드는 `file`
 - 성공: HTTP 201, `{"url":"/images/<UUID>.png"}`. 반환 URL을 DesignerIcon·ProjectFile·Professor 프로필 이미지 URL에 저장
-- JPEG·PNG·GIF 지원, 파일당 최대 5MB·2,500만 픽셀. 파일명·요청 Content-Type 대신 실제 이미지 형식 검증
+- JPEG·PNG·GIF 지원, 파일당 최대 8MB·2,500만 픽셀. 파일명·요청 Content-Type 대신 실제 이미지 형식 검증
 - `GET /images/**`, `HEAD /images/**`: 인증 없이 이미지 제공. Spring ResourceHandler 사용
 - 기본 저장 위치: `./uploads`. `storage.local.directory`로 변경 가능
 - 기본 URL 접두사: `/images`. `storage.local.public-base-url`에 공개 도메인을 설정하면 절대 URL 반환
@@ -48,7 +49,7 @@
 | POST /admin/login | 로그인 처리 | ADMIN 계정 인증, 세션 생성 |
 | GET /admin | 대시보드 | 관리 메뉴 및 영역별 바로가기 |
 | GET /admin/designers | 디자이너 | 전공 필터·20건 단위 페이지 목록 |
-| GET /admin/designers/new | 디자이너 등록 | 이름·소개·전공 입력 |
+| GET /admin/designers/new | 디자이너 등록 | 이름·영문 이름·소개·전공 입력 |
 | GET /admin/designers/{id} | 디자이너 수정 | 기본 정보·연락처·이미지 관리 |
 | GET /admin/projects | 작품 | 디자이너·유형 필터·20건 단위 목록 |
 | GET /admin/projects/new | 작품 등록 | 디자이너·작품명·유형·본문·파일·태그 입력 |
@@ -60,6 +61,9 @@
 | POST /admin/guestbooks/{id}/delete | 방명록 삭제 | ADMIN 세션·CSRF 검증 후 soft delete |
 | GET /admin/committee-teams | 운영위원회 | 팀 목록·팀 등록 |
 | GET /admin/committee-teams/{id} | 운영위원회 팀 | 팀 이름 수정·팀원 CRUD·팀 삭제 |
+| GET /admin/users | 계정 | 활성 DESIGNER 계정 목록·KST 만료 시각 개별 수정 |
+| POST /admin/users/{id}/expiration | 만료 수정 | DESIGNER 한 계정 만료 시각 변경 |
+| POST /admin/users/expiration | 일괄 만료 수정 | 활성 DESIGNER 전체 만료 시각 변경, ADMIN 제외 |
 | POST /admin/logout | 로그아웃 | 세션 종료, 로그인 화면 이동 |
 
 - 로그인 계정은 users에 등록된 ADMIN을 사용한다. 기본 계정을 자동 생성하지 않는다.
@@ -157,15 +161,15 @@
 
 소스: [초기 Flyway 스키마](../src/main/resources/db/migration/core/V20261003_01__CREATE_PUBLIC_SCHEMA_INIT.sql), [BaseEntity.kt](../src/main/kotlin/com/dc2026/exhibition/common/entity/BaseEntity.kt)
 
-아래는 DB 스키마 필드다. API 필드와 별개이며 스키마 제약과 API 오류 처리는 각 계층의 구현을 따른다. 공통 감사 필드·교수 프로필 이미지 URL·디자이너 연락처 URL을 제외한 필드는 모두 NOT NULL이다.
+아래는 DB 스키마 필드다. API 필드와 별개이며 스키마 제약과 API 오류 처리는 각 계층의 구현을 따른다. 공통 감사 필드·교수 프로필 이미지 URL·디자이너 연락처 URL·작품 썸네일 URL·User designer_id를 제외한 필드는 모두 NOT NULL이다.
 
 | 테이블 | 주요 컬럼 및 SQL 타입 | 관계·제약 |
 |---|---|---|
-| users | username varchar(255), password varchar(255), role varchar(32), expired_at timestamptz | username 고유 |
-| designers | name varchar(255), description text, major_type varchar(255), views bigint DEFAULT 0 | 활성 행만 name + major_type 고유(partial unique index) |
+| users | username varchar(255), password varchar(255), role varchar(32), expired_at timestamptz, designer_id uuid NULL | username 고유, designer_id → designers |
+| designers | name varchar(255), english_name varchar(64), description text, major_type varchar(255), views bigint DEFAULT 0 | 활성 행만 name + major_type 고유(partial unique index) |
 | designer_contacts | designer_id uuid, type varchar(255), content varchar(255), url varchar(255) NULL | designer_id → designers |
 | designer_icons | designer_id uuid, url varchar(255), type varchar(255) | designer_id → designers |
-| projects | designer_id uuid, title varchar(255), type varchar(255), content text, views bigint | designer_id → designers, 활성 title 고유, DB views 기본값 없음 |
+| projects | designer_id uuid, title varchar(255), type varchar(255), content text, views bigint, thumbnail_url varchar(255) NULL | designer_id → designers, 활성 title 고유, DB views 기본값 없음 |
 | project_files | project_id uuid, file_type varchar(255), priority integer DEFAULT 0, url varchar(255) | project_id → projects, 활성 프로젝트별 priority·url 각각 고유 |
 | hashtags | name varchar(255), usage_count bigint DEFAULT 0 | 활성 name 고유 |
 | project_hashtags | project_id uuid, hashtag_id uuid | projects·hashtags 참조, 활성 hashtag_id + project_id 고유 |
@@ -238,3 +242,13 @@
 - YouTube URL 테스트: watch·shorts·live·embed·youtu.be 정규화, 비 YouTube 호스트·잘못된 ID·실행 스킴 거부
 - 교수 priority 테스트: 자동 마지막 추가·↑↓ 이동·DB 양수/중복 제한·동시 등록·기존 DB의 정렬 유지 마이그레이션 검증
 - 교수 프로필 이미지 테스트: 업로드 API·URL 저장·공개 응답·미리보기 HTML·교체·제거·부적절한 URL 거부 및 priority 유지 검증
+
+### 계정·입력 규칙
+
+- Designer 영문 이름: 필수·최대 64자. 기존 행은 Flyway의 NOT NULL DEFAULT ''로 초기화하며 Entity 기본값 없음
+- 작품 썸네일: 저장할 IMAGE URL 중 선택, 선택하지 않으면 NULL. 선택한 이미지를 제거할 때 썸네일도 해제 필요
+- 작품 이미지 최대 10개(썸네일 포함), YouTube 링크 최대 1개. 모든 업로드 이미지 개당 8MB 이하
+- 계정 탭은 ADMIN 전용. 활성 DESIGNER 계정의 목록과 개별·일괄 만료 시각 수정 지원. KST 입력을 UTC Instant로 저장하며 감사 필드 갱신
+- 계정 생성·비밀번호 재설정·삭제, DESIGNER 로그인·본인 데이터 접근 권한은 제공하지 않음
+- users.designer_id는 nullable UUID·Designer FK. 조회 API는 인증 불필요
+- 스키마: V20261011_02__PROJECT_DESIGNER_USER_FIELDS.sql

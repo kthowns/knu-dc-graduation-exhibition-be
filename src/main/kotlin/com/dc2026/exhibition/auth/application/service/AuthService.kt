@@ -6,6 +6,8 @@ import com.dc2026.exhibition.common.exception.AuthErrorCode
 import com.dc2026.exhibition.common.exception.BusinessException
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
+import com.dc2026.exhibition.auth.domain.model.UserRole
+import java.time.Instant
 
 @Service
 class AuthService(
@@ -19,7 +21,8 @@ class AuthService(
         val user = adminUserRepository.findByUsername(username)
             ?: throw BusinessException(AuthErrorCode.AUTHORIZATION_FAILED)
 
-        if (!passwordEncoder.matches(password, user.password)) {
+        if (!passwordEncoder.matches(password, user.password) || user.role != UserRole.ADMIN ||
+            !user.expiredAt.isAfter(Instant.now())) {
             throw BusinessException(AuthErrorCode.AUTHORIZATION_FAILED)
         }
 

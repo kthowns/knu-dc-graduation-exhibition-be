@@ -11,6 +11,11 @@ if (projectForm) {
   const save = document.querySelector('#project-save');
   const saveStatus = document.querySelector('#project-save-status');
   const designerSelect = projectForm.querySelector('#designer');
+  const thumbnail = projectForm.querySelector('#thumbnail');
+
+  function fileCount(type) {
+    return list.querySelectorAll(`.project-file-row[data-file-type="${type}"]`).length;
+  }
 
   function videoId(value) {
     try {
@@ -41,6 +46,15 @@ if (projectForm) {
     });
     save.disabled = (designerSelect != null && !designerSelect.value) ||
       [...list.children].some(row => row.dataset.state === 'uploading' || row.dataset.state === 'error');
+    const selected = thumbnail.value;
+    thumbnail.replaceChildren(new Option('선택 안 함', ''));
+    list.querySelectorAll('.project-file-row[data-file-type="IMAGE"]').forEach((row, index) => {
+      const value = row.querySelector('[data-field="url"]').value.trim();
+      if (value) thumbnail.add(new Option(`이미지 ${index + 1}`, value));
+    });
+    thumbnail.value = [...thumbnail.options].some(option => option.value === selected) ? selected : '';
+    document.querySelector('[data-add-file="IMAGE"]').disabled = fileCount('IMAGE') >= 10;
+    document.querySelector('[data-add-file="VIDEO"]').disabled = fileCount('VIDEO') >= 1;
   }
 
   function preview(row) {
@@ -71,7 +85,7 @@ if (projectForm) {
       if (!file) return;
       const status = row.querySelector('.file-status');
       row.dataset.state = 'error';
-      if (file.size > 5 * 1024 * 1024) { status.textContent = '이미지는 5MB 이하로 선택해주세요.'; renumber(); return; }
+      if (file.size > 8 * 1024 * 1024) { status.textContent = '이미지는 8MB 이하로 선택해주세요.'; renumber(); return; }
       row.dataset.state = 'uploading';
       fileInput.disabled = true;
       status.textContent = '이미지를 업로드하고 있습니다.';
@@ -103,6 +117,7 @@ if (projectForm) {
   document.querySelectorAll('[data-add-file]').forEach(button => button.addEventListener('click', () => {
     const row = template.content.firstElementChild.cloneNode(true);
     const type = button.dataset.addFile;
+    if (fileCount(type) >= (type === 'IMAGE' ? 10 : 1)) return;
     row.dataset.fileType = type;
     row.querySelector('[data-field="fileType"]').value = type;
     row.querySelector('.file-heading').textContent = type === 'VIDEO' ? 'YouTube 영상' : '이미지';
@@ -115,7 +130,7 @@ if (projectForm) {
   }));
   projectForm.addEventListener('submit', event => {
     renumber();
-    const invalid = [...list.children].some(row => row.dataset.state !== 'ready' ||
+    const invalid = fileCount('IMAGE') > 10 || fileCount('VIDEO') > 1 || [...list.children].some(row => row.dataset.state !== 'ready' ||
       !row.querySelector('[data-field="url"]').value.trim() ||
       (row.dataset.fileType === 'VIDEO' && !videoId(row.querySelector('[data-field="url"]').value.trim())));
     if (invalid) {

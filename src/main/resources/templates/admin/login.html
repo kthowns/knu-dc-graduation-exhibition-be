@@ -23,6 +23,7 @@
     <p class="muted">등록된 관리자 계정으로 로그인하세요.</p>
     <p class="notice notice-error" role="alert" th:if="${param.error != null}">계정 또는 비밀번호를 확인해주세요.</p>
     <p class="notice" role="status" th:if="${param.logout != null}">로그아웃되었습니다.</p>
+    <p class="notice notice-error" role="alert" th:if="${param.expired != null}">계정이 만료되었거나 더 이상 사용할 수 없습니다.</p>
     <form th:action="@{/admin/login}" method="post" class="login-form">
       <label for="username">계정</label>
       <input id="username" name="username" autocomplete="username" maxlength="255" required autofocus placeholder="관리자 계정">

@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/layout :: layout(${pageTitle}, ${activeSection}, ~{::content})}">
+<body><main class="page-content" th:fragment="content">
+  <div class="page-heading"><div><p class="eyebrow">ACCOUNTS</p><h1>디자이너 계정</h1><p class="muted">만료 시각은 한국 시간(KST) 기준입니다.</p></div></div>
+  <p class="notice" role="status" th:if="${message}" th:text="${message}"></p><p class="notice notice-error" role="alert" th:if="${error}" th:text="${error}"></p>
+  <section class="data-panel editor-panel"><h2>만료 시각 일괄 수정</h2><form method="post" th:action="@{/admin/users/expiration}" onsubmit="return confirm('전체 디자이너 계정의 만료 시각을 변경할까요?')"><label for="all-expiration">전체 DESIGNER 계정 만료 시각 (KST)</label><input id="all-expiration" name="expiredAt" type="datetime-local" step="1" required><button class="button button-primary">일괄 저장</button></form></section>
+  <section class="data-panel"><div class="table-scroll"><table><thead><tr><th>로그인 ID</th><th>디자이너</th><th>상태</th><th>만료 시각 (KST)</th></tr></thead><tbody>
+    <tr th:each="account : ${accounts}"><td th:text="${account.username}"></td><td th:text="${account.designerName ?: '미연결'}"></td><td th:text="${account.expiredAt.isAfter(now) ? '사용 가능' : '만료'}"></td><td><form method="post" th:action="@{/admin/users/{id}/expiration(id=${account.id})}"><input type="datetime-local" name="expiredAt" step="1" required aria-label="만료 시각 KST" th:value="${#temporals.format(account.expiredAt.atZone(kst), 'yyyy-MM-dd''T''HH:mm:ss')}"><button class="button button-small">저장</button></form></td></tr>
+    <tr th:if="${accounts.isEmpty()}"><td colspan="4">등록된 디자이너 계정이 없습니다.</td></tr>
+  </tbody></table></div></section>
+</main></body></html>

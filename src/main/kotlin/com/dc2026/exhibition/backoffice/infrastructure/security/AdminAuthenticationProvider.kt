@@ -12,6 +12,7 @@ import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
+import java.time.Instant
 
 @Component
 class AdminAuthenticationProvider(
@@ -25,7 +26,7 @@ class AdminAuthenticationProvider(
         val user = users.findByUsername(authentication.name)
         val password = authentication.credentials?.toString().orEmpty()
         val matches = passwordEncoder.matches(password, user?.password ?: missingUserPassword)
-        if (user == null || user.role != UserRole.ADMIN || !matches) {
+        if (user == null || user.role != UserRole.ADMIN || !matches || !user.expiredAt.isAfter(Instant.now())) {
             throw BadCredentialsException("관리자 인증에 실패했습니다.")
         }
         return UsernamePasswordAuthenticationToken.authenticated(

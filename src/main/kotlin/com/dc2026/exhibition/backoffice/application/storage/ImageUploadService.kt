@@ -7,7 +7,7 @@ import javax.imageio.ImageIO
 @Service
 class ImageUploadService(private val storage: ImageStorage) {
     fun upload(bytes: ByteArray): StoredImage {
-        require(bytes.isNotEmpty() && bytes.size <= 5 * 1024 * 1024) { "이미지는 5MB 이하로 업로드해주세요." }
+        require(bytes.isNotEmpty() && bytes.size <= 8 * 1024 * 1024) { "이미지는 8MB 이하로 업로드해주세요." }
         val image = ImageIO.createImageInputStream(ByteArrayInputStream(bytes)).use { input ->
             val readers = ImageIO.getImageReaders(input)
             require(readers.hasNext()) { "JPEG, PNG, GIF 이미지만 업로드할 수 있습니다." }

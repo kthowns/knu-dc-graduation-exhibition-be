@@ -19,7 +19,8 @@ data class CreateProjectRequest(
     val type: ProjectType,
     @field:Valid val files: List<CreateProjectFileRequest>,
     @field:NotBlank val content: String,
-    val hashtags: List<String> = emptyList()
+    val hashtags: List<String> = emptyList(),
+    @field:Size(max = 255) val thumbnailUrl: String? = null
 )
 
 data class UpdateProjectRequest(
@@ -27,7 +28,8 @@ data class UpdateProjectRequest(
     val type: ProjectType,
     @field:Valid val files: List<CreateProjectFileRequest>,
     @field:NotBlank val content: String,
-    val hashtags: List<String> = emptyList()
+    val hashtags: List<String> = emptyList(),
+    @field:Size(max = 255) val thumbnailUrl: String? = null
 )
 
 data class CreateProjectFileRequest(
@@ -54,7 +56,8 @@ data class ProjectResponse(
     val type: ProjectType,
     val content: String,
     val views: Long,
-    val createdAt: Instant
+    val createdAt: Instant,
+    val thumbnailUrl: String? = null
 )
 
 data class ProjectDetailResponse(
@@ -66,7 +69,8 @@ data class ProjectDetailResponse(
     val views: Long,
     val hashtags: List<ProjectHashtagResponse> = emptyList(),
     val files: List<ProjectFileResponse> = emptyList(),
-    val createdAt: Instant
+    val createdAt: Instant,
+    val thumbnailUrl: String? = null
 )
 
 data class ProjectFileResponse(

@@ -12,7 +12,7 @@
       <label for="content">본문</label><textarea id="content" th:field="*{content}" rows="8" required></textarea>
       <label for="hashtags">해시태그</label><input id="hashtags" th:field="*{hashtags}" placeholder="전시, 디자인, 졸업작품"><p class="muted">쉼표로 구분합니다. 기존 태그는 재사용하고 새 태그는 생성합니다.</p>
     </div></section>
-    <section class="data-panel editor-panel"><div class="section-heading"><h2>이미지 · 영상</h2><div class="button-group"><button class="button button-small" type="button" data-add-file="IMAGE">이미지 추가</button><button class="button button-small" type="button" data-add-file="VIDEO">YouTube 영상 추가</button></div></div><p class="muted">위에서 아래 순서로 표시됩니다. 영상 파일 업로드는 지원하지 않습니다.</p>
+    <section class="data-panel editor-panel"><div class="section-heading"><h2>이미지 · 영상</h2><div class="button-group"><button class="button button-small" type="button" data-add-file="IMAGE">이미지 추가</button><button class="button button-small" type="button" data-add-file="VIDEO">YouTube 영상 추가</button></div></div><p class="muted">이미지는 개당 8MB 이하·최대 10개, YouTube 영상은 최대 1개입니다. 위에서 아래 순서로 표시됩니다.</p>
       <div id="project-files"><article class="project-file-row" th:each="file, state : ${form.files}" th:attr="data-file-type=${file.fileType}">
         <div class="section-heading"><h3 class="file-heading" th:text="${file.fileType?.name() == 'VIDEO' ? 'YouTube 영상' : '이미지'}"></h3><div class="button-group"><button class="button button-small" type="button" data-move="up" aria-label="위로 이동">↑</button><button class="button button-small" type="button" data-move="down" aria-label="아래로 이동">↓</button><button class="button button-small button-danger" type="button" data-remove>제거</button></div></div>
         <input data-field="fileType" type="hidden" th:name="'files[' + ${state.index} + '].fileType'" th:value="${file.fileType}"><input data-field="priority" type="hidden" th:name="'files[' + ${state.index} + '].priority'" th:value="${file.priority}">
@@ -23,6 +23,7 @@
         <p class="file-status muted" role="status" aria-live="polite"></p>
       </article></div>
     </section>
+    <section class="data-panel editor-panel"><h2>썸네일</h2><label for="thumbnail">작품 이미지 중 선택</label><select id="thumbnail" th:field="*{thumbnailUrl}"><option value="">선택 안 함</option><option th:each="file, state : ${form.files}" th:if="${file.fileType?.name() == 'IMAGE' && !#strings.isEmpty(file.url)}" th:value="${file.url}" th:text="'이미지 ' + ${state.index + 1}"></option></select><p class="muted">선택한 이미지를 제거하거나 교체하면 썸네일을 다시 선택해주세요.</p></section>
     <p id="project-save-status" class="notice notice-error" role="alert" hidden></p><button id="project-save" class="button button-primary" th:disabled="${project == null && designerOptions.isEmpty()}">작품 저장</button>
   </form>
   <section class="data-panel editor-panel danger-panel" th:if="${project != null}"><h2>작품 삭제</h2><p>작품, 파일과 해시태그 연결이 함께 삭제됩니다. 공유 해시태그와 실제 이미지 파일은 보관됩니다.</p><form method="post" data-confirm="작품과 파일·해시태그 연결을 삭제할까요?" th:action="@{/admin/projects/{id}/delete(id=${project.id})}"><button class="button button-danger">작품 삭제</button></form></section>

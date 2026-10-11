@@ -24,7 +24,7 @@ if (profile) {
     if (!file) return;
     state = 'error';
     save.disabled = true;
-    if (file.size > 5 * 1024 * 1024) { status.textContent = '이미지는 5MB 이하로 선택해주세요.'; return; }
+    if (file.size > 8 * 1024 * 1024) { status.textContent = '이미지는 8MB 이하로 선택해주세요.'; return; }
     state = 'uploading';
     input.disabled = true;
     profile.querySelector('#profile-remove').disabled = true;

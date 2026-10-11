@@ -18,8 +18,8 @@ document.querySelectorAll('.image-form').forEach(form => {
     if (!file) return;
     button.disabled = true;
     uploadFailed = true;
-    if (file.size > 5 * 1024 * 1024) {
-      status.textContent = '이미지는 5MB 이하로 선택해주세요.';
+    if (file.size > 8 * 1024 * 1024) {
+      status.textContent = '이미지는 8MB 이하로 선택해주세요.';
       return;
     }
     uploading = true;

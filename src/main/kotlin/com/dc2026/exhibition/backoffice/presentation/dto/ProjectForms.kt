@@ -16,7 +16,8 @@ data class ProjectForm(
     @field:NotNull(message = "작품 유형을 선택해주세요.") var type: ProjectType? = null,
     @field:NotBlank(message = "본문을 입력해주세요.") var content: String = "",
     var hashtags: String = "",
-    @field:Valid var files: MutableList<ProjectFileForm> = mutableListOf()
+    @field:Valid var files: MutableList<ProjectFileForm> = mutableListOf(),
+    @field:Size(max = 255) var thumbnailUrl: String? = null
 )
 
 data class ProjectFileForm(

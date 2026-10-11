@@ -42,6 +42,7 @@ class AdminDesignerIntegrationTests {
 
     @BeforeEach
     fun setup() {
+        com.dc2026.exhibition.support.persistSessionAdmin(context, (actor.principal as AuthUser).id)
         mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
     }
 
@@ -50,14 +51,14 @@ class AdminDesignerIntegrationTests {
         mvc.perform(get("/admin/designers/new").with(authentication(actor))).andExpect(status().isOk)
         val name = "백오피스-${UUID.randomUUID()}"
         val created = mvc.perform(post("/admin/designers").with(authentication(actor)).with(csrf())
-            .param("name", name).param("description", "소개").param("majorType", "VISUAL"))
+            .param("name", name).param("description", "소개").param("majorType", "VISUAL").param("englishName", "English Name"))
             .andExpect(status().is3xxRedirection).andReturn().response.redirectedUrl!!
         val id = UUID.fromString(created.substringAfterLast('/'))
         val page = mvc.perform(get(created).with(authentication(actor))).andExpect(status().isOk).andReturn().response
         assertTrue(page.contentAsString.contains("BLACK"))
         assertTrue(page.contentAsString.contains("HOVERED"))
         mvc.perform(post(created).with(authentication(actor)).with(csrf())
-            .param("name", name).param("description", "수정한 소개").param("majorType", "INDUSTRIAL"))
+            .param("name", name).param("description", "수정한 소개").param("majorType", "INDUSTRIAL").param("englishName", "English Name"))
             .andExpect(status().is3xxRedirection)
         assertEquals("수정한 소개", designers.getDesigner(id).description)
         mvc.perform(post("$created/contacts").with(authentication(actor)).with(csrf())
@@ -110,7 +111,7 @@ class AdminDesignerIntegrationTests {
     @Test
     fun `validation preserves form and duplicate designer shows readable error`() {
         val invalid = mvc.perform(post("/admin/designers").with(authentication(actor)).with(csrf())
-            .param("name", "").param("description", "보존할 소개").param("majorType", "VISUAL"))
+            .param("name", "").param("description", "보존할 소개").param("majorType", "VISUAL").param("englishName", "English Name"))
             .andExpect(status().isOk).andReturn().response.contentAsString
         assertTrue(invalid.contains("보존할 소개"))
         assertTrue(invalid.contains("이름을 입력해주세요"))
@@ -120,10 +121,10 @@ class AdminDesignerIntegrationTests {
         assertTrue(missingMajor.contains("전공을 선택해주세요"))
         val name = "중복-${UUID.randomUUID()}"
         mvc.perform(post("/admin/designers").with(authentication(actor)).with(csrf())
-            .param("name", name).param("description", "소개").param("majorType", "VISUAL"))
+            .param("name", name).param("description", "소개").param("majorType", "VISUAL").param("englishName", "English Name"))
             .andExpect(status().is3xxRedirection)
         val duplicate = mvc.perform(post("/admin/designers").with(authentication(actor)).with(csrf())
-            .param("name", name).param("description", "소개").param("majorType", "VISUAL"))
+            .param("name", name).param("description", "소개").param("majorType", "VISUAL").param("englishName", "English Name"))
             .andExpect(status().isOk).andReturn().response.contentAsString
         assertTrue(duplicate.contains("notice-error"))
         mvc.perform(get("/admin/designers/not-a-uuid").with(authentication(actor))).andExpect(status().isBadRequest)

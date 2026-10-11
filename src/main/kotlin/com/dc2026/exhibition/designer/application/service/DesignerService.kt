@@ -38,18 +38,21 @@ class DesignerService(
 
     @Transactional
     fun createDesigner(request: CreateDesignerRequest): DesignerResponse {
+        validateEnglishName(request.englishName)
         checkDuplicate(request.name, request.majorType)
-        val designer = persistDesigner { repository.saveAndFlush(Designer(request.name, request.description, request.majorType)) }
+        val designer = persistDesigner { repository.saveAndFlush(Designer(request.name, request.description, request.majorType, request.englishName)) }
         return designer.toResponse()
     }
 
     @Transactional
     fun updateDesigner(designerId: UUID, request: UpdateDesignerRequest): DesignerResponse {
+        validateEnglishName(request.englishName)
         val designer = activeDesigner(designerId, lock = true)
         checkDuplicate(request.name, request.majorType, designerId)
         designer.name = request.name
         designer.description = request.description
         designer.majorType = request.majorType
+        designer.englishName = request.englishName
         persistDesigner { repository.flush() }
         return repository.findResponse(designerId) ?: notFound()
     }
@@ -143,12 +146,16 @@ class DesignerService(
     ) = DesignerResponse(
         requireNotNull(id), name, description, majorType,
         contacts.map { it.toResponse() }, icons.map { it.toResponse() },
-        requireNotNull(createdAt), requireNotNull(updatedAt)
+        requireNotNull(createdAt), requireNotNull(updatedAt), englishName
     )
 
     private fun DesignerContact.toResponse() = DesignerContactResponse(
         requireNotNull(id), requireNotNull(designer.id), type, content, requireNotNull(createdAt), url
     )
+
+    private fun validateEnglishName(value: String) {
+        if (value.isBlank() || value.length > 64) throw BusinessException(CommonErrorCode.BAD_REQUEST)
+    }
 
     private fun normalizeContactUrl(value: String?): String? {
         val url = value?.trim()?.takeIf { it.isNotBlank() } ?: return null

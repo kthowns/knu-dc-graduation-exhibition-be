@@ -23,7 +23,7 @@ class DesignerRepositoryImpl(
     private val icons: DesignerIconJpaRepository
 ) : DesignerRepository {
     private val designerProjection = Projections.constructor(DesignerResponse::class.java,
-        designer.id, designer.name, designer.description, designer.majorType, designer.createdAt, designer.updatedAt)
+        designer.id, designer.name, designer.description, designer.majorType, designer.createdAt, designer.updatedAt, designer.englishName)
     private val contactProjection = Projections.constructor(DesignerContactResponse::class.java,
         designerContact.id, designerContact.designer.id, designerContact.type, designerContact.content, designerContact.createdAt, designerContact.url)
     private val iconProjection = Projections.constructor(DesignerIconResponse::class.java,

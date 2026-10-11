@@ -3,7 +3,7 @@ spring:
     name: exhibition
   servlet:
     multipart:
-      max-file-size: 5MB
+      max-file-size: 8MB
       max-request-size: 26MB
   datasource:
     hikari:
