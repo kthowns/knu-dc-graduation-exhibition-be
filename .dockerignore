@@ -22,3 +22,4 @@ src/test
 compose.local.yml
 compose.prod.yml
 uploads
+logs

@@ -56,5 +56,17 @@ compose up -d --wait --wait-timeout 300
 - API·DB: `dc-exhibition-net`만 사용, 호스트 포트 미공개
 - 이미지: `WORK_DIRECTORY/uploads/`를 API의 `/app/uploads`에 연결
 - 업로드 디렉토리: 배포 스크립트에서 생성, 앱 UID·GID `10001`에 쓰기 권한 부여
+- ERROR 로그: `WORK_DIRECTORY/logs/`를 `/app/logs`에 연결, 배포 스크립트에서 앱 UID·GID `10001` 소유·0700 권한으로 생성
 - DB: named volume 사용, `pg_isready` 확인
 - API: 실행 상태만 확인, healthcheck·자동 롤백 없음
+
+## 로그
+
+- 콘솔 로그는 기존 INFO 기준 유지, ERROR는 별도 `error.log`에도 기록
+- 직접 실행: 프로젝트 `logs/`, Compose 실행: `/app/logs`에 기록. `logging.file.path`로 경로 지정
+- KST 날짜·100MB 기준으로 분할, `error.yyyy-MM-dd.i.log.gz` 압축 보관
+- 기간 제한 없음. 현재 파일과 압축 로그의 합계가 1GB를 넘으면 오래된 압축 로그부터 삭제
+- Logback 기본 용량 정리는 기간 설정이 필요하므로 용량 전용 정리 코드를 사용. 시작 후 매분 검사
+- 압축 중인 파일을 피하기 위해 최근 1분간 쓰인 압축 파일은 정리를 유예. 현재 `error.log`는 삭제하지 않음
+- 분할·압축·정리 시점에 따라 일시적으로 1GB를 초과할 수 있음
+- test·integration 프로필은 콘솔만 출력. 생성된 로그는 Git·Docker 빌드에서 제외

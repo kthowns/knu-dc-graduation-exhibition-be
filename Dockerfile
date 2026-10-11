@@ -12,7 +12,7 @@ RUN groupadd --gid 10001 application \
     && useradd --uid 10001 --gid application --no-create-home --shell /usr/sbin/nologin application
 
 WORKDIR /app
-RUN mkdir /app/uploads && chown application:application /app/uploads
+RUN mkdir /app/uploads /app/logs && chown application:application /app/uploads /app/logs
 COPY --from=build --chown=application:application /app.jar ./app.jar
 USER application
 EXPOSE 8080
