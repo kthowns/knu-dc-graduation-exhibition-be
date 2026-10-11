@@ -140,3 +140,16 @@ Table users {
   updated_at timestamptz [not null, default: `now()`]
   deleted_at timestamptz
 }
+
+Table uploaded_files {
+  id uuid [pk]
+  url varchar(255) [not null]
+  size_bytes bigint [not null, note: '실제 바이트 크기, 양수']
+  content_type varchar(64) [not null, note: '검증된 MIME 형식']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+  deleted_at timestamptz
+  created_by uuid [not null, note: '업로드한 User ID']
+  updated_by uuid
+  deleted_by uuid
+}

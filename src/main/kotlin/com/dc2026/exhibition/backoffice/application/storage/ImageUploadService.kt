@@ -3,9 +3,11 @@ package com.dc2026.exhibition.backoffice.application.storage
 import org.springframework.stereotype.Service
 import java.io.ByteArrayInputStream
 import javax.imageio.ImageIO
+import org.slf4j.LoggerFactory
 
 @Service
-class ImageUploadService(private val storage: ImageStorage) {
+class ImageUploadService(private val storage: ImageStorage, private val audits: ImageUploadAuditService) {
+    private val log = LoggerFactory.getLogger(javaClass)
     fun upload(bytes: ByteArray): StoredImage {
         require(bytes.isNotEmpty() && bytes.size <= 8 * 1024 * 1024) { "이미지는 8MB 이하로 업로드해주세요." }
         val image = ImageIO.createImageInputStream(ByteArrayInputStream(bytes)).use { input ->
@@ -29,6 +31,22 @@ class ImageUploadService(private val storage: ImageStorage) {
                 reader.dispose()
             }
         }
-        return storage.store(image)
+        val stored = try { storage.store(image) } catch (e: Exception) {
+            log.error("Image file storage failed", e)
+            throw ImageUploadFailedException(e)
+        }
+        try {
+            audits.record(stored, image)
+        } catch (e: Exception) {
+            log.error("Image upload audit failed: url={}", stored.url, e)
+            try { storage.delete(stored) } catch (cleanup: Exception) {
+                log.error("Compensating image deletion failed: url={}", stored.url, cleanup)
+                e.addSuppressed(cleanup)
+            }
+            throw ImageUploadFailedException(e)
+        }
+        return stored
     }
 }
+
+class ImageUploadFailedException(cause: Throwable) : RuntimeException("이미지 업로드에 실패했습니다. 다시 시도해주세요.", cause)

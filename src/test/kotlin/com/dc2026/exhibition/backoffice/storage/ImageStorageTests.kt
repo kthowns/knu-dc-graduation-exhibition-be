@@ -1,6 +1,12 @@
 package com.dc2026.exhibition.backoffice.storage
 
 import com.dc2026.exhibition.backoffice.application.storage.ImageUploadService
+import com.dc2026.exhibition.backoffice.application.storage.ImageUploadAuditService
+import com.dc2026.exhibition.backoffice.application.storage.ImageStorage
+import com.dc2026.exhibition.backoffice.application.storage.StoredImage
+import com.dc2026.exhibition.backoffice.application.storage.ImageFile
+import com.dc2026.exhibition.backoffice.application.storage.ImageUploadFailedException
+import org.mockito.Mockito.*
 import com.dc2026.exhibition.backoffice.infrastructure.storage.LocalImageStorage
 import com.dc2026.exhibition.backoffice.infrastructure.storage.LocalStorageProperties
 import org.junit.jupiter.api.Test
@@ -49,7 +55,36 @@ class ImageStorageTests {
         Files.list(directory).use { assertTrue(it.findAny().isEmpty) }
     }
 
+    @Test fun `audit failure attempts deletion and preserves failure when deletion also fails`() {
+        val storage = mock(ImageStorage::class.java)
+        val audits = mock(ImageUploadAuditService::class.java)
+        val stored = StoredImage("/images/test.png")
+        val original = IllegalStateException("audit failed")
+        val cleanup = IllegalStateException("delete failed")
+        val bytes = ByteArrayOutputStream().also { ImageIO.write(BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB), "png", it) }.toByteArray()
+        val image = ImageFile(bytes, "png", "image/png")
+        `when`(storage.store(image)).thenReturn(stored)
+        doThrow(original).`when`(audits).record(stored, image)
+        doThrow(cleanup).`when`(storage).delete(stored)
+        val failure = assertFailsWith<ImageUploadFailedException> { ImageUploadService(storage, audits).upload(bytes) }
+        verify(storage).delete(stored)
+        kotlin.test.assertSame(original, failure.cause)
+        kotlin.test.assertContentEquals(arrayOf(cleanup), original.suppressed)
+    }
+
+    @Test fun `local deletion removes only a receipt from this storage and rejects path traversal`() {
+        val storage = LocalImageStorage(LocalStorageProperties(directory.toString(), "https://images.example.com"))
+        val stored = storage.store(ImageFile(byteArrayOf(1), "png", "image/png"))
+        val file = directory.resolve(stored.url.substringAfterLast('/'))
+        assertTrue(Files.exists(file))
+        assertFailsWith<IllegalArgumentException> { storage.delete(StoredImage("https://images.example.com/../outside.png")) }
+        assertFailsWith<IllegalArgumentException> { storage.delete(StoredImage("https://elsewhere.example.com/${file.fileName}")) }
+        assertTrue(Files.exists(file))
+        storage.delete(stored)
+        assertTrue(Files.notExists(file))
+    }
+
     private fun service() = ImageUploadService(LocalImageStorage(
         LocalStorageProperties(directory.toString(), "https://images.example.com")
-    ))
+    ), mock(ImageUploadAuditService::class.java))
 }

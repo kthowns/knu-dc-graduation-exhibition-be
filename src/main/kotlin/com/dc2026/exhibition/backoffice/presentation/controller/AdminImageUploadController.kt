@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.multipart.MaxUploadSizeExceededException
 import org.springframework.web.multipart.MultipartFile
 import javax.imageio.IIOException
+import com.dc2026.exhibition.backoffice.application.storage.ImageUploadFailedException
 
 @RestController
 class AdminImageUploadController(
@@ -28,4 +29,8 @@ class AdminImageUploadController(
     @ExceptionHandler(MaxUploadSizeExceededException::class)
     @ResponseStatus(HttpStatus.PAYLOAD_TOO_LARGE)
     fun tooLarge() = mapOf("message" to "이미지는 8MB 이하로 업로드해주세요.")
+
+    @ExceptionHandler(ImageUploadFailedException::class)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+    fun uploadFailed() = mapOf("message" to "이미지 업로드에 실패했습니다. 다시 시도해주세요.")
 }
