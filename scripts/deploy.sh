@@ -5,9 +5,10 @@ set -euo pipefail
 cd -- "${WORK_DIRECTORY:?Deployment directory is required}"
 [[ -f .env ]] || { echo 'Server .env is missing.' >&2; exit 1; }
 chmod 600 .env
-sudo -n mkdir -p ./uploads
-sudo -n chown 10001:10001 ./uploads
+sudo -n mkdir -p ./uploads ./logs
+sudo -n chown 10001:10001 ./uploads ./logs
 sudo -n chmod 0755 ./uploads
+sudo -n chmod 0700 ./logs
 
 compose() {
   sudo -n --preserve-env=REGISTRY,REPOSITORY,IMAGE_NAME \

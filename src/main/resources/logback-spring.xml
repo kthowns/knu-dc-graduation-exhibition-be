@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+    <springProperty scope="context" name="ERROR_LOG_DIRECTORY" source="logging.file.path" defaultValue="./logs"/>
+
+    <springProfile name="!test &amp; !integration">
+        <appender name="ERROR_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+            <file>${ERROR_LOG_DIRECTORY}/error.log</file>
+            <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+                <level>ERROR</level>
+            </filter>
+            <encoder>
+                <charset>UTF-8</charset>
+                <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS,Asia/Seoul} %-5level [%thread] %logger{36} - %msg%n%ex</pattern>
+            </encoder>
+            <rollingPolicy class="com.dc2026.exhibition.common.logging.SizeCappedErrorRollingPolicy">
+                <fileNamePattern>${ERROR_LOG_DIRECTORY}/error.%d{yyyy-MM-dd,Asia/Seoul}.%i.log.gz</fileNamePattern>
+                <maxFileSize>100MB</maxFileSize>
+                <maxHistory>0</maxHistory>
+                <logDirectory>${ERROR_LOG_DIRECTORY}</logDirectory>
+                <maxTotalSize>1GB</maxTotalSize>
+            </rollingPolicy>
+        </appender>
+        <root level="${ROOT_LOG_LEVEL:-INFO}">
+            <appender-ref ref="CONSOLE"/>
+            <appender-ref ref="ERROR_FILE"/>
+        </root>
+    </springProfile>
+    <springProfile name="test | integration">
+        <root level="${ROOT_LOG_LEVEL:-INFO}">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+    </springProfile>
+</configuration>
