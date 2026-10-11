@@ -25,6 +25,17 @@ class BackofficeSecurityConfig {
             authorizeHttpRequests {
                 authorize("/admin/login", permitAll)
                 authorize("/admin/assets/**", permitAll)
+                authorize("/admin", hasAnyRole("ADMIN", "DESIGNER"))
+                authorize("/admin/", hasAnyRole("ADMIN", "DESIGNER"))
+                authorize("/admin/designers/new", hasRole("ADMIN"))
+                authorize("/admin/designers/*/delete", hasRole("ADMIN"))
+                authorize("/admin/designers/*/icons", hasRole("ADMIN"))
+                authorize("/admin/designers/*/icons/**", hasRole("ADMIN"))
+                authorize("/admin/designers", hasAnyRole("ADMIN", "DESIGNER"))
+                authorize("/admin/designers/**", hasAnyRole("ADMIN", "DESIGNER"))
+                authorize("/admin/projects", hasAnyRole("ADMIN", "DESIGNER"))
+                authorize("/admin/projects/**", hasAnyRole("ADMIN", "DESIGNER"))
+                authorize("/admin/uploads/images", hasAnyRole("ADMIN", "DESIGNER"))
                 authorize(anyRequest, hasRole("ADMIN"))
             }
             formLogin {

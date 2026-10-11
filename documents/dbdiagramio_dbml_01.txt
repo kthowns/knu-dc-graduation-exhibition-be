@@ -131,11 +131,11 @@ Table admin_keys {
 }
 Table users {
   id uuid [pk]
-  username varchar(255) [not null, unique]
+  username varchar(255) [not null, note: '활성 행만 unique']
   password varchar(255) [not null]
   role varchar(32) [not null, note: 'ADMIN, DESIGNER']
   expired_at timestamptz [not null, default: `now()`]
-  designer_id uuid [ref: > designers.id]
+  designer_id uuid [ref: > designers.id, note: '활성 DESIGNER 계정의 연결은 unique']
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, default: `now()`]
   deleted_at timestamptz

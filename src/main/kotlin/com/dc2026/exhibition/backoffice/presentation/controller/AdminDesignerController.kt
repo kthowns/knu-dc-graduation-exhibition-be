@@ -23,11 +23,12 @@ import org.springframework.web.servlet.ModelAndView
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.servlet.mvc.support.RedirectAttributes
 import java.util.UUID
+import com.dc2026.exhibition.auth.application.service.BackofficeAccess
 
 @Controller
 @RequestMapping("/admin/designers")
-class AdminDesignerController(private val designers: DesignerService) {
-    @ModelAttribute("sections") fun sections() = AdminSection.entries.toList()
+class AdminDesignerController(private val designers: DesignerService, private val access: BackofficeAccess) {
+    @ModelAttribute("sections") fun sections() = if (access.isDesigner()) listOf(AdminSection.DESIGNERS, AdminSection.PROJECTS) else AdminSection.entries.toList()
     @ModelAttribute("activeSection") fun activeSection() = "designers"
     @ModelAttribute("majorTypes") fun majorTypes() = DesignerMajorType.entries
     @ModelAttribute("contactTypes") fun contactTypes() = DesignerContactType.entries
@@ -36,6 +37,7 @@ class AdminDesignerController(private val designers: DesignerService) {
     @GetMapping
     fun list(@RequestParam(defaultValue = "0") page: Int,
              @RequestParam(required = false) majorType: DesignerMajorType?, model: Model): String {
+        if (access.isDesigner()) return "redirect:/admin/designers/${access.ownDesignerId()}"
         model.addAttribute("pageTitle", "디자이너")
         model.addAttribute("designers", designers.getDesigners(page, 20, majorType))
         model.addAttribute("majorType", majorType)
@@ -44,12 +46,14 @@ class AdminDesignerController(private val designers: DesignerService) {
 
     @GetMapping("/new")
     fun newDesigner(model: Model): String {
+        access.requireAdmin()
         model.addAttribute("form", DesignerForm())
         return formPage(null, model)
     }
 
     @GetMapping("/{id}")
     fun edit(@PathVariable id: UUID, model: Model): String {
+        access.requireDesigner(id)
         val designer = designers.getDesigner(id)
         model.addAttribute("form", DesignerForm(designer.name, designer.description, designer.majorType, designer.englishName))
         return formPage(id, model)
@@ -58,10 +62,12 @@ class AdminDesignerController(private val designers: DesignerService) {
     @PostMapping
     fun create(@Valid @ModelAttribute("form") form: DesignerForm, errors: BindingResult,
                model: Model, redirect: RedirectAttributes): String {
+        access.requireAdmin()
         if (errors.hasErrors()) return formPage(null, model)
         val designer = try {
             designers.createDesigner(CreateDesignerRequest(form.name, form.description, requireNotNull(form.majorType), form.englishName))
         } catch (exception: BusinessException) {
+            if (exception.errorCode == com.dc2026.exhibition.common.exception.CommonErrorCode.FORBIDDEN) throw exception
             errors.reject("designer", exception.errorCode.message())
             return formPage(null, model)
         }
@@ -72,10 +78,12 @@ class AdminDesignerController(private val designers: DesignerService) {
     @PostMapping("/{id}")
     fun update(@PathVariable id: UUID, @Valid @ModelAttribute("form") form: DesignerForm,
                errors: BindingResult, model: Model, redirect: RedirectAttributes): String {
+        access.requireDesigner(id)
         if (errors.hasErrors()) return formPage(id, model)
         try {
             designers.updateDesigner(id, UpdateDesignerRequest(form.name, form.description, requireNotNull(form.majorType), form.englishName))
         } catch (exception: BusinessException) {
+            if (exception.errorCode == com.dc2026.exhibition.common.exception.CommonErrorCode.FORBIDDEN) throw exception
             errors.reject("designer", exception.errorCode.message())
             return formPage(id, model)
         }
@@ -134,12 +142,14 @@ class AdminDesignerController(private val designers: DesignerService) {
     }
 
     private fun formPage(id: UUID?, model: Model): String {
+        if (id != null) access.requireDesigner(id) else access.requireAdmin()
         model.addAttribute("pageTitle", if (id == null) "디자이너 등록" else "디자이너 수정")
         model.addAttribute("designer", id?.let(designers::getDesigner))
         return "admin/designers/form"
     }
 
     private fun childChange(id: UUID, errors: BindingResult, redirect: RedirectAttributes, change: () -> Any): String {
+        access.requireDesigner(id)
         if (errors.hasErrors()) {
             redirect.addFlashAttribute("error", errors.allErrors.joinToString(" ") { it.defaultMessage.orEmpty() })
         } else {
@@ -166,6 +176,7 @@ class AdminDesignerController(private val designers: DesignerService) {
         addObject("pageTitle", "디자이너 관리 오류")
         addObject("activeSection", "designers")
         addObject("sections", sections())
+        addObject("isDesigner", access.isDesigner())
         addObject("error", message)
     }
 }

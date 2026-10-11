@@ -7,20 +7,11 @@ import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import jakarta.persistence.Table
-import jakarta.persistence.UniqueConstraint
 import java.time.Instant
 import java.util.UUID
 
 @Entity
-@Table(
-    name = "users",
-    uniqueConstraints = [
-        UniqueConstraint(
-            "uk_users_username",
-            columnNames = ["username"]
-        )
-    ]
-)
+@Table(name = "users")
 class User(
     @Column(name = "username", nullable = false, updatable = false)
     var username: String,

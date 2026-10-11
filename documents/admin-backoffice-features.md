@@ -8,7 +8,7 @@
 - REST API: `/api/v1`의 공개 조회·방명록 익명 작성·JWT 로그인
 - Designer: 조회·생성·수정·삭제 및 하위 데이터 관리 Service 구현
 - 방명록은 익명 작성 REST API 제공. 그 외 전시 데이터 생성·수정·삭제 REST 엔드포인트 없음
-- 백오피스: Thymeleaf 로그인·대시보드·관리 영역 화면, ADMIN 세션 인증
+- 백오피스: Thymeleaf 로그인·대시보드·관리 영역 화면, ADMIN·DESIGNER 세션 인증
 - Designer 백오피스: 목록·등록·수정·삭제, 연락처 관리, 기본·호버 이미지 업로드·미리보기·저장
 - 방명록 백오피스: 삭제된 글을 포함한 목록 조회와 soft delete
 - 운영위원회 백오피스: 활성 팀·팀원 조회 및 ADMIN CRUD
@@ -23,14 +23,14 @@
 - 조회 GET 엔드포인트: JWT 불필요, `/api/v1/**` permitAll 적용
 - 로그인: `POST /api/v1/auth/login`, users 조회·BCrypt 검증·JWT 발급
 - REST 인증: JWT 필터와 stateless 보안 설정
-- 백오피스 인증: 활성 users 계정·BCrypt 비밀번호·ADMIN 역할·만료 시각 확인 후 세션 생성
-- 계정 만료: 모든 역할에서 expired_at <= 현재 시각이면 로그인 차단. 기존 관리자 세션도 요청마다 DB 상태를 확인해 만료·삭제·역할 변경 시 종료
-- `/admin/**`: ADMIN 전용. 로그인 화면과 정적 CSS는 인증 없이 제공
+- 백오피스 인증: 활성 users 계정·BCrypt 비밀번호·ADMIN/DESIGNER 역할·만료 시각 확인 후 세션 생성
+- 계정 만료: 모든 역할에서 expired_at <= 현재 시각이면 로그인 차단. 기존 세션도 요청마다 DB 상태를 확인해 만료·삭제·역할 또는 디자이너 연결 변경 시 종료
+- ADMIN은 전체 백오피스 접근, DESIGNER는 대시보드·본인 Designer·본인 작품 관리에 접근. 로그인 화면과 정적 자산은 인증 없이 제공
 - 백오피스 POST 폼: CSRF 보호, 로그아웃 시 세션 종료
 
 ### 이미지 저장
 
-- `POST /admin/uploads/images`: ADMIN 세션과 CSRF 토큰이 필요한 multipart 업로드. 파일 필드는 `file`
+- `POST /admin/uploads/images`: ADMIN 또는 DESIGNER 세션과 CSRF 토큰이 필요한 multipart 업로드. 파일 필드는 `file`
 - 성공: HTTP 201, `{"url":"/images/<UUID>.png"}`. 반환 URL을 DesignerIcon·ProjectFile·Professor 프로필 이미지 URL에 저장
 - JPEG·PNG·GIF 지원, 파일당 최대 8MB·2,500만 픽셀. 파일명·요청 Content-Type 대신 실제 이미지 형식 검증
 - `GET /images/**`, `HEAD /images/**`: 인증 없이 이미지 제공. Spring ResourceHandler 사용
@@ -46,7 +46,7 @@
 | 경로 | 화면 | 제공 기능 |
 |---|---|---|
 | GET /admin/login | 로그인 | 계정·비밀번호 입력, 실패·로그아웃 안내 |
-| POST /admin/login | 로그인 처리 | ADMIN 계정 인증, 세션 생성 |
+| POST /admin/login | 로그인 처리 | ADMIN·DESIGNER 계정 인증, 세션 생성 |
 | GET /admin | 대시보드 | 관리 메뉴 및 영역별 바로가기 |
 | GET /admin/designers | 디자이너 | 전공 필터·20건 단위 페이지 목록 |
 | GET /admin/designers/new | 디자이너 등록 | 이름·영문 이름·소개·전공 입력 |
@@ -61,12 +61,15 @@
 | POST /admin/guestbooks/{id}/delete | 방명록 삭제 | ADMIN 세션·CSRF 검증 후 soft delete |
 | GET /admin/committee-teams | 운영위원회 | 팀 목록·팀 등록 |
 | GET /admin/committee-teams/{id} | 운영위원회 팀 | 팀 이름 수정·팀원 CRUD·팀 삭제 |
-| GET /admin/users | 계정 | 활성 DESIGNER 계정 목록·KST 만료 시각 개별 수정 |
+| GET /admin/users | 계정 | 활성 DESIGNER 계정 목록·생성·비밀번호 재설정·soft delete·KST 만료 시각 관리 |
+| POST /admin/users | 계정 생성 | 로그인 ID·Designer·KST 만료 시각 입력, UUIDv4 비밀번호 1회 표시 |
+| POST /admin/users/{id}/reset-password | 비밀번호 재설정 | UUIDv4 재생성, BCrypt 저장, 1회 표시 |
+| POST /admin/users/{id}/delete | 계정 삭제 | soft delete |
 | POST /admin/users/{id}/expiration | 만료 수정 | DESIGNER 한 계정 만료 시각 변경 |
 | POST /admin/users/expiration | 일괄 만료 수정 | 활성 DESIGNER 전체 만료 시각 변경, ADMIN 제외 |
 | POST /admin/logout | 로그아웃 | 세션 종료, 로그인 화면 이동 |
 
-- 로그인 계정은 users에 등록된 ADMIN을 사용한다. 기본 계정을 자동 생성하지 않는다.
+- 로그인 계정은 users의 ADMIN 또는 활성 Designer에 연결된 DESIGNER를 사용한다. 기본 계정 자동 생성 없음
 - 관리자 계정은 DB에서 직접 관리하며 백오피스 메뉴·관리 페이지를 제공하지 않는다.
 - 세션은 서버 메모리에 저장되며 비활성 30분 후 만료된다. 서버 재기동 후에는 다시 로그인한다.
 - 세션 쿠키는 HttpOnly·SameSite=Lax를 사용한다.
@@ -76,7 +79,7 @@
 
 - `POST /admin/designers`: 등록. 성공 후 수정 화면으로 이동
 - `POST /admin/designers/{id}`: 기본 정보 수정
-- `POST /admin/designers/{id}/delete`: Designer 및 연락처·아이콘·연결 작품·작품 하위 데이터 soft delete
+- `POST /admin/designers/{id}/delete`: Designer 및 연락처·아이콘·연결 작품·작품 하위 데이터·연결 DESIGNER 계정 soft delete
 - 연락처 유형: EMAIL·PHONE·INSTAGRAM·ETC. URL은 선택 입력·최대 255자이며 빈 값은 NULL로 저장. http·https·mailto·tel 허용.
 - `POST /admin/designers/{id}/contacts`: 연락처 추가
 - `POST /admin/designers/{id}/contacts/{contactId}`: 연락처 수정
@@ -110,7 +113,7 @@
 - POST `/admin/projects`: 작품 등록
 - POST `/admin/projects/{id}`: 작품명·유형·본문·파일·태그 연결 수정
 - POST `/admin/projects/{id}/delete`: 작품·활성 파일·활성 태그 연결 soft delete
-- ADMIN 세션·CSRF 및 Service 쓰기 권한 검사 적용
+- ADMIN 또는 DESIGNER 세션·CSRF 및 Service의 소유자·쓰기 권한 검사 적용
 - 디자이너는 등록 시 지정. Entity의 연결은 updatable=false이며 수정 요청·화면에는 변경 기능 없음
 - 제목 최대 255자·본문 필수, 파일 URL·태그 이름 최대 255자
 - 이미지 선택 시 기존 업로드 API → 미리보기 → 작품 저장. 파일 유형 VIDEO는 YouTube 링크만 지원
@@ -165,7 +168,7 @@
 
 | 테이블 | 주요 컬럼 및 SQL 타입 | 관계·제약 |
 |---|---|---|
-| users | username varchar(255), password varchar(255), role varchar(32), expired_at timestamptz, designer_id uuid NULL | username 고유, designer_id → designers |
+| users | username varchar(255), password varchar(255), role varchar(32), expired_at timestamptz, designer_id uuid NULL | 활성 username 고유, 활성 DESIGNER의 designer_id 고유, designer_id → designers |
 | designers | name varchar(255), english_name varchar(64), description text, major_type varchar(255), views bigint DEFAULT 0 | 활성 행만 name + major_type 고유(partial unique index) |
 | designer_contacts | designer_id uuid, type varchar(255), content varchar(255), url varchar(255) NULL | designer_id → designers |
 | designer_icons | designer_id uuid, url varchar(255), type varchar(255) | designer_id → designers |
@@ -249,6 +252,21 @@
 - 작품 썸네일: 저장할 IMAGE URL 중 선택, 선택하지 않으면 NULL. 선택한 이미지를 제거할 때 썸네일도 해제 필요
 - 작품 이미지 최대 10개(썸네일 포함), YouTube 링크 최대 1개. 모든 업로드 이미지 개당 8MB 이하
 - 계정 탭은 ADMIN 전용. 활성 DESIGNER 계정의 목록과 개별·일괄 만료 시각 수정 지원. KST 입력을 UTC Instant로 저장하며 감사 필드 갱신
-- 계정 생성·비밀번호 재설정·삭제, DESIGNER 로그인·본인 데이터 접근 권한은 제공하지 않음
+- 계정 생성·비밀번호 재설정·soft delete는 ADMIN 전용. 로그인 ID는 직접 입력, 비밀번호는 UUIDv4 자동 생성·BCrypt 해시 저장
+- 비밀번호는 생성·재설정 POST 응답에서만 표시하며 캐시 금지. GET·세션·flash에는 제공하지 않음. 복사 버튼은 성공 후 비활성화하고 화면을 떠날 때 값 제거
 - users.designer_id는 nullable UUID·Designer FK. 조회 API는 인증 불필요
 - 스키마: V20261011_02__PROJECT_DESIGNER_USER_FIELDS.sql
+
+### DESIGNER 접근 권한
+
+- 공동 로그인: /admin/login. DESIGNER는 활성 계정·활성 Designer 연결·미만료 상태여야 로그인 및 세션 접근 가능
+- 메뉴·대시보드: 디자이너·작품만 표시. 계정·교수·방명록·운영위원회 URL 직접 접근은 403
+- 디자이너 목록은 본인 수정 화면으로 이동. 본인 영문 이름·소개·전공 수정 및 연락처 CRUD 지원
+- 한글 이름은 읽기 전용이며 변경 요청도 서버에서 거부. 프로필 아이콘 추가·교체·삭제 및 Designer 삭제는 ADMIN 전용
+- 작품 목록은 본인 데이터만 조회. 본인 작품 등록·조회·수정·삭제 및 작품 이미지 업로드 가능. 다른 Designer ID·Project ID를 위조한 요청은 거부
+- 공개 조회 API는 인증 없이 전체 활성 데이터를 조회하며 백오피스 접근 제한과 별개
+- 활성 DESIGNER 계정은 디자이너당 최대 1개, 계정 없는 Designer 허용. 만료되어도 연결은 유지되며 ADMIN이 만료 시각 수정 가능
+- 만료 일괄 수정은 만료된 계정을 포함한 활성 DESIGNER 전체에 적용. ADMIN·soft delete된 계정은 제외
+- 계정 soft delete 후 로그인 ID 및 Designer 연결 재사용 가능. Designer 삭제 시 연결된 활성 계정도 함께 soft delete
+- 활성 username·Designer 연결은 V20261011_03__DESIGNER_ACCOUNT_UNIQUENESS.sql의 partial unique index로 보장
+- 통합 테스트: 공동 로그인·메뉴 제한·ID 위조·한글 이름/프로필 변경 차단·본인 연락처/작품 CRUD·계정 비밀번호 1회 제공·BCrypt 저장·삭제 후 재생성·DB unique·동시 계정 생성·계정 cascade 삭제 검증
