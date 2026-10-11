@@ -25,6 +25,9 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.context.WebApplicationContext
 import java.time.Instant
 import java.util.UUID
+import org.springframework.security.crypto.password.PasswordEncoder
+import com.dc2026.exhibition.backoffice.application.account.DesignerAccountService
+import org.springframework.dao.DataIntegrityViolationException
 import kotlin.test.*
 
 @SpringBootTest
@@ -33,6 +36,8 @@ import kotlin.test.*
 class DesignerAccountIntegrationTests {
     @Autowired private lateinit var context: WebApplicationContext
     @Autowired private lateinit var jdbc: JdbcTemplate
+    @Autowired private lateinit var encoder: PasswordEncoder
+    @Autowired private lateinit var accounts: DesignerAccountService
     private lateinit var mvc: MockMvc
     private val actorId = UUID.randomUUID()
     private fun identity(id: UUID, role: UserRole = UserRole.ADMIN) = UsernamePasswordAuthenticationToken.authenticated(
@@ -83,7 +88,7 @@ class DesignerAccountIntegrationTests {
         val id = account()
         mvc.perform(get("/admin/users").with(anonymous())).andExpect(status().is3xxRedirection)
         mvc.perform(get("/admin/users").with(authentication(identity(id, UserRole.DESIGNER))))
-            .andExpect(status().isForbidden)
+            .andExpect(status().is3xxRedirection)
         mvc.perform(post("/admin/users/expiration").with(authentication(identity(actorId))))
             .andExpect(status().isForbidden)
         val invalid = mvc.perform(post("/admin/users/expiration").with(authentication(identity(actorId))).with(csrf())
@@ -94,5 +99,70 @@ class DesignerAccountIntegrationTests {
         val expired = mvc.perform(get("/admin/users").with(authentication(identity(id, UserRole.DESIGNER))))
             .andExpect(status().is3xxRedirection).andReturn()
         assertTrue(expired.response.redirectedUrl!!.endsWith("?expired"))
+    }
+
+    @Test fun `create reset and delete use one time UUID password hashed in DB and permit active identity reuse`() {
+        val designerId = UUID.randomUUID()
+        jdbc.update("insert into designers (id,name,description,major_type) values (?,?,?,'VISUAL')",
+            designerId, "account-$designerId", "intro")
+        val name = "account-${UUID.randomUUID()}"
+        fun create() = mvc.perform(post("/admin/users").with(authentication(identity(actorId))).with(csrf())
+            .param("username", name).param("designerId", designerId.toString()).param("expiredAt", "2030-01-01T00:00:00"))
+            .andExpect(status().isOk).andReturn()
+        val created = create()
+        val password = created.modelAndView!!.model["issuedPassword"] as String
+        assertEquals(4, UUID.fromString(password).version())
+        assertTrue(created.response.getHeader("Cache-Control")!!.contains("no-store"))
+        assertTrue(created.flashMap.isEmpty())
+        val id = jdbc.queryForObject("select id from users where username = ? and deleted_at is null", UUID::class.java, name)!!
+        fun hash() = jdbc.queryForObject("select password from users where id = ?", String::class.java, id)!!
+        assertTrue(encoder.matches(password, hash()))
+        assertNotEquals(password, hash())
+        assertFailsWith<DataIntegrityViolationException> {
+            jdbc.update("insert into users (id,username,password,role,expired_at,designer_id) values (?,?,?,'DESIGNER',now(),?)",
+                UUID.randomUUID(), "duplicate-$id", "unused", designerId)
+        }
+        assertFailsWith<DataIntegrityViolationException> {
+            jdbc.update("insert into users (id,username,password,role,expired_at) values (?,?,?,'ADMIN',now())",
+                UUID.randomUUID(), name, "unused")
+        }
+        val list = mvc.perform(get("/admin/users").with(authentication(identity(actorId))))
+            .andExpect(status().isOk).andReturn().response.contentAsString
+        assertFalse(list.contains(password))
+        assertFalse(list.contains(hash()))
+        assertNull(create().modelAndView!!.model["issuedPassword"])
+        val reset = mvc.perform(post("/admin/users/$id/reset-password").with(authentication(identity(actorId))).with(csrf()))
+            .andExpect(status().isOk).andReturn()
+        val newPassword = reset.modelAndView!!.model["issuedPassword"] as String
+        assertEquals(4, UUID.fromString(newPassword).version())
+        assertNotEquals(password, newPassword)
+        assertTrue(encoder.matches(newPassword, hash()))
+        assertFalse(encoder.matches(password, hash()))
+        mvc.perform(post("/admin/users/$id/delete").with(authentication(identity(actorId))).with(csrf()))
+            .andExpect(status().is3xxRedirection)
+        assertEquals(1, jdbc.queryForObject("select count(*) from users where id = ? and deleted_at is not null", Int::class.java, id))
+        assertNotNull(create().modelAndView!!.model["issuedPassword"])
+        assertEquals(2, jdbc.queryForObject("select count(*) from users where username = ?", Int::class.java, name))
+    }
+
+    @Test fun `concurrent account creation allows only one account for a Designer`() {
+        val id = UUID.randomUUID()
+        jdbc.update("insert into designers (id,name,description,major_type) values (?,?,?,'VISUAL')", id, "concurrent-$id", "intro")
+        val executor = java.util.concurrent.Executors.newFixedThreadPool(2)
+        val start = java.util.concurrent.CountDownLatch(1)
+        try {
+            val futures = (1..2).map { number -> executor.submit<Boolean> {
+                TestSecurityContextHolder.setAuthentication(identity(actorId))
+                try {
+                    start.await()
+                    accounts.create("concurrent-$id-$number", id, Instant.now().plusSeconds(86400))
+                    true
+                } catch (_: com.dc2026.exhibition.common.exception.BusinessException) { false }
+                finally { TestSecurityContextHolder.clearContext() }
+            } }
+            start.countDown()
+            assertEquals(1, futures.count { it.get(20, java.util.concurrent.TimeUnit.SECONDS) })
+            assertEquals(1, jdbc.queryForObject("select count(*) from users where designer_id = ? and deleted_at is null", Int::class.java, id))
+        } finally { executor.shutdownNow() }
     }
 }

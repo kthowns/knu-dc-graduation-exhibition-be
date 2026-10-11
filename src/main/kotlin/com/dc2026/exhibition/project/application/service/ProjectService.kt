@@ -21,10 +21,12 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.net.URI
 import java.util.UUID
+import com.dc2026.exhibition.auth.application.service.BackofficeAccess
 
 @Service
 @Transactional(readOnly = true)
-class ProjectService(private val repository: ProjectRepository, private val designers: DesignerRepository) {
+class ProjectService(private val repository: ProjectRepository, private val designers: DesignerRepository,
+                     private val access: BackofficeAccess) {
     fun getProjects(page: Int, size: Int, designerId: UUID?, type: ProjectType?): PageResponse<ProjectResponse> =
         PageResponse.of(repository.findResponses(pageable(page, size), designerId, type))
     fun getProject(id: UUID): ProjectDetailResponse {
@@ -43,8 +45,9 @@ class ProjectService(private val repository: ProjectRepository, private val desi
     }
     fun getDesignerOptions() = designers.findOptions()
 
-    @Transactional @PreAuthorize("hasRole('ADMIN')")
+    @Transactional @PreAuthorize("hasAnyRole('ADMIN','DESIGNER')")
     fun create(request: CreateProjectRequest, actorId: UUID): ProjectDetailResponse {
+        access.requireDesigner(request.designerId)
         validate(request.title, request.content)
         val files = normalizeFiles(request.files)
         val thumbnail = normalizeThumbnail(request.thumbnailUrl, files)
@@ -60,7 +63,7 @@ class ProjectService(private val repository: ProjectRepository, private val desi
         return getProject(requireNotNull(project.id))
     }
 
-    @Transactional @PreAuthorize("hasRole('ADMIN')")
+    @Transactional @PreAuthorize("hasAnyRole('ADMIN','DESIGNER')")
     fun update(id: UUID, request: UpdateProjectRequest, actorId: UUID): ProjectDetailResponse {
         validate(request.title, request.content)
         val files = normalizeFiles(request.files)
@@ -79,7 +82,7 @@ class ProjectService(private val repository: ProjectRepository, private val desi
         return getProject(id)
     }
 
-    @Transactional @PreAuthorize("hasRole('ADMIN')")
+    @Transactional @PreAuthorize("hasAnyRole('ADMIN','DESIGNER')")
     fun delete(id: UUID, actorId: UUID) {
         val project = activeProjectForUpdate(id)
         repository.findFiles(id).forEach { it.delete(actorId) }
@@ -90,6 +93,7 @@ class ProjectService(private val repository: ProjectRepository, private val desi
     // Use the same Designer -> Project lock order as cascading Designer deletion.
     private fun activeProjectForUpdate(id: UUID): Project {
         val observed = repository.findResponse(id) ?: notFound()
+        access.requireDesigner(observed.designer)
         designers.findActiveForUpdate(observed.designer) ?: notFound()
         return repository.findActiveForUpdate(id) ?: notFound()
     }

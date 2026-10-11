@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>관리자 로그인 · DC 2026</title>
+  <title>백오피스 로그인 · DC 2026</title>
   <link rel="stylesheet" th:href="@{/admin/assets/admin.css}">
 </head>
 <body class="login-body">
@@ -18,15 +18,15 @@
     <span class="intro-footer">GRADUATION EXHIBITION · BACKOFFICE</span>
   </section>
   <section class="login-panel" aria-labelledby="login-title">
-    <span class="badge">ADMIN ONLY</span>
-    <h2 id="login-title">관리자 로그인</h2>
-    <p class="muted">등록된 관리자 계정으로 로그인하세요.</p>
+    <span class="badge">ADMIN · DESIGNER</span>
+    <h2 id="login-title">백오피스 로그인</h2>
+    <p class="muted">등록된 관리자 또는 디자이너 계정으로 로그인하세요.</p>
     <p class="notice notice-error" role="alert" th:if="${param.error != null}">계정 또는 비밀번호를 확인해주세요.</p>
     <p class="notice" role="status" th:if="${param.logout != null}">로그아웃되었습니다.</p>
     <p class="notice notice-error" role="alert" th:if="${param.expired != null}">계정이 만료되었거나 더 이상 사용할 수 없습니다.</p>
     <form th:action="@{/admin/login}" method="post" class="login-form">
       <label for="username">계정</label>
-      <input id="username" name="username" autocomplete="username" maxlength="255" required autofocus placeholder="관리자 계정">
+      <input id="username" name="username" autocomplete="username" maxlength="255" required autofocus placeholder="로그인 ID">
       <label for="password">비밀번호</label>
       <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="비밀번호">
       <button class="button button-primary" type="submit">로그인</button>

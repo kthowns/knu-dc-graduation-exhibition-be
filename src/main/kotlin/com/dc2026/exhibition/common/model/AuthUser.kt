@@ -6,4 +6,5 @@ import java.util.UUID
 data class AuthUser(
     val id: UUID,
     val role: UserRole,
+    val designerId: UUID? = null,
 )

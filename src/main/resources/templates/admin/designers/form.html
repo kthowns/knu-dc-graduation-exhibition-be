@@ -6,7 +6,7 @@
   <section class="data-panel editor-panel"><h2>기본 정보</h2>
     <form class="editor-form" th:object="${form}" th:action="${designer == null} ? @{/admin/designers} : @{/admin/designers/{id}(id=${designer.id})}" method="post">
       <div class="notice notice-error" role="alert" th:if="${#fields.hasAnyErrors()}"><p th:each="err : ${#fields.allErrors()}" th:text="${err}"></p></div>
-      <label for="name">이름</label><input id="name" th:field="*{name}" required>
+      <label for="name">이름</label><input id="name" th:field="*{name}" required th:readonly="${isDesigner}">
       <label for="english-name">영문 이름</label><input id="english-name" th:field="*{englishName}" required maxlength="64">
       <label for="major">전공</label><select id="major" th:field="*{majorType}" required><option value="">전공 선택</option><option th:each="major : ${majorTypes}" th:value="${major}" th:text="${major.name() == 'VISUAL' ? '시각디자인' : '산업디자인'}"></option></select>
       <label for="description">소개</label><textarea id="description" th:field="*{description}" rows="6" required></textarea>
@@ -25,7 +25,7 @@
       <p th:if="${designer.contacts.isEmpty()}" class="muted">등록된 연락처가 없습니다.</p>
       <form class="contact-form" method="post" th:action="@{/admin/designers/{id}/contacts(id=${designer.id})}"><label class="sr-only" for="new-contact-type">연락처 종류</label><select id="new-contact-type" name="type"><option th:each="type : ${contactTypes}" th:value="${type}" th:text="${type}"></option></select><label class="sr-only" for="new-contact-content">새 연락처</label><input id="new-contact-content" name="content" placeholder="새 연락처 입력" required><label class="sr-only" for="new-contact-url">연락처 URL</label><input id="new-contact-url" name="url" maxlength="255" placeholder="URL · 선택"><button class="button">추가</button></form>
     </section>
-    <section class="data-panel editor-panel"><h2>프로필 이미지</h2><p class="muted">BLACK은 기본 이미지, HOVERED는 마우스를 올렸을 때 표시할 이미지입니다. JPEG·PNG·GIF, 최대 8MB.</p>
+    <section class="data-panel editor-panel" th:if="${isDesigner}"><h2>프로필 이미지</h2><p class="muted">프로필 이미지는 관리자가 수정합니다.</p><div class="image-grid"><article class="image-card" th:each="icon : ${designer.icons}"><h3 th:text="${icon.type}"></h3><img class="image-preview" th:src="${icon.url}" alt="프로필 이미지"></article></div></section><section class="data-panel editor-panel" th:unless="${isDesigner}"><h2>프로필 이미지</h2><p class="muted">BLACK은 기본 이미지, HOVERED는 마우스를 올렸을 때 표시할 이미지입니다. JPEG·PNG·GIF, 최대 8MB.</p>
       <div class="image-grid">
         <article class="image-card" th:each="icon : ${designer.icons}">
           <h3 th:text="${icon.type.name() == 'BLACK' ? '기본 이미지 (BLACK)' : '호버 이미지 (HOVERED)'}"></h3>
@@ -45,7 +45,7 @@
         </article>
       </div>
     </section>
-    <section class="data-panel editor-panel danger-panel"><h2>디자이너 삭제</h2><p>디자이너와 연락처·이미지 정보, 연결된 작품 및 하위 데이터가 함께 삭제됩니다.</p><form method="post" data-confirm="디자이너와 연결된 작품·하위 데이터를 모두 삭제할까요?" th:action="@{/admin/designers/{id}/delete(id=${designer.id})}"><button class="button button-danger">디자이너 삭제</button></form></section>
+    <section class="data-panel editor-panel danger-panel" th:unless="${isDesigner}"><h2>디자이너 삭제</h2><p>디자이너와 연락처·이미지 정보, 연결된 작품 및 하위 데이터가 함께 삭제됩니다.</p><form method="post" data-confirm="디자이너와 연결된 작품·하위 데이터를 모두 삭제할까요?" th:action="@{/admin/designers/{id}/delete(id=${designer.id})}"><button class="button button-danger">디자이너 삭제</button></form></section>
   </th:block>
   <script th:src="@{/admin/assets/designer.js}" defer></script>
 </main></body></html>

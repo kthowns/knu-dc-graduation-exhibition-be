@@ -22,9 +22,9 @@
   </aside>
   <div class="workspace">
     <header class="topbar">
-      <div><span class="muted">관리자</span><span class="breadcrumb-separator">/</span><span th:text="${pageTitle}">대시보드</span></div>
+      <div><span class="muted" th:text="${isDesigner == true ? '디자이너' : '관리자'}">관리자</span><span class="breadcrumb-separator">/</span><span th:text="${pageTitle}">대시보드</span></div>
       <div class="topbar-actions">
-        <span class="badge">ADMIN</span>
+        <span class="badge" th:text="${isDesigner == true ? 'DESIGNER' : 'ADMIN'}">ADMIN</span>
         <form th:action="@{/admin/logout}" method="post"><button class="button button-small" type="submit">로그아웃</button></form>
       </div>
     </header>

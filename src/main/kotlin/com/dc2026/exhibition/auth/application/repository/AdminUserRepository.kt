@@ -9,5 +9,5 @@ interface AdminUserRepository {
     fun findSessionState(id: UUID): UserSessionState?
 }
 
-data class AdminUserCredentials(val id: UUID, val password: String, val role: UserRole, val expiredAt: Instant)
-data class UserSessionState(val role: UserRole, val expiredAt: Instant)
+data class AdminUserCredentials(val id: UUID, val password: String, val role: UserRole, val expiredAt: Instant, val designerId: UUID?)
+data class UserSessionState(val role: UserRole, val expiredAt: Instant, val designerId: UUID?)

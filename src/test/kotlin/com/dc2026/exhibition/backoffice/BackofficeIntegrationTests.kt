@@ -81,6 +81,39 @@ class BackofficeIntegrationTests {
     }
 
     @Test
+    fun `DESIGNER logs in at shared page with linked active Designer and session expiration applies`() {
+        val id = UUID.randomUUID()
+        val name = "designer-${UUID.randomUUID()}"
+        val secret = UUID.randomUUID().toString()
+        val designerId = TransactionTemplate(transactions).execute {
+            val designer = com.dc2026.exhibition.designer.domain.entity.Designer("login-$id", "intro",
+                com.dc2026.exhibition.designer.domain.model.DesignerMajorType.VISUAL, "English Name")
+            em.persist(designer)
+            users.saveAndFlush(User(name, requireNotNull(encoder.encode(secret)), UserRole.DESIGNER,
+                Instant.now().plusSeconds(86400), designer.id))
+            designer.id!!
+        }!!
+        val client = client()
+        val loginResponse = post(client, "/admin/login", mapOf("username" to name, "password" to secret,
+            "_csrf" to csrf(get(client, "/admin/login"))))
+        assertEquals(302, loginResponse.statusCode())
+        assertTrue(loginResponse.headers().firstValue("Location").orElse("").endsWith("/admin"))
+        val dashboard = get(client, "/admin")
+        assertEquals(200, dashboard.statusCode())
+        assertTrue(dashboard.body().contains("DESIGNER"))
+        assertTrue(!dashboard.body().contains("/admin/users"))
+        assertEquals(200, get(client, "/admin/designers/$designerId").statusCode())
+        assertEquals(403, get(client, "/admin/users").statusCode())
+        TransactionTemplate(transactions).execute {
+            val accountId = em.createNativeQuery("select id from users where username = ?1", UUID::class.java)
+                .setParameter(1, name).singleResult as UUID
+            em.find(User::class.java, accountId).expiredAt = Instant.now().minusSeconds(1)
+        }
+        assertTrue(get(client, "/admin").headers().firstValue("Location").orElse("").endsWith("?expired"))
+        assertEquals(200, get(client, "/api/v1/designers").statusCode())
+    }
+
+    @Test
     fun `expired admin cannot log in and expiration revokes an existing session`() {
         val client = client()
         login(client)
@@ -102,7 +135,7 @@ class BackofficeIntegrationTests {
         val client = client()
         val loginPage = get(client, "/admin/login")
         assertEquals(200, loginPage.statusCode())
-        assertTrue(loginPage.body().contains("관리자 로그인"))
+        assertTrue(loginPage.body().contains("백오피스 로그인"))
         csrf(loginPage)
         for (path in listOf("/admin", "/admin/designers", "/admin/projects",
             "/admin/professors", "/admin/guestbooks", "/admin/committee-teams")) {

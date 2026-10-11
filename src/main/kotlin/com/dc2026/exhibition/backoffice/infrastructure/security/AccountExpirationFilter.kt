@@ -15,7 +15,8 @@ class AccountExpirationFilter(private val users: AdminUserRepository) : OncePerR
         val principal = authentication?.principal as? AuthUser
         if (principal != null && authentication.isAuthenticated) {
             val state = users.findSessionState(principal.id)
-            if (state == null || state.role != principal.role || !state.expiredAt.isAfter(Instant.now())) {
+            if (state == null || state.role != principal.role || state.designerId != principal.designerId ||
+                !state.expiredAt.isAfter(Instant.now())) {
                 request.getSession(false)?.invalidate()
                 SecurityContextHolder.clearContext()
                 response.sendRedirect(request.contextPath + "/admin/login?expired")

@@ -68,7 +68,7 @@
 }
 ```
 
-`users`에서 username이 일치하고 `deleted_at IS NULL`인 계정을 조회한다. 비밀번호는 BCrypt로 검증한다. ADMIN 역할과 expiredAt > 현재 시각을 확인한다. 회원가입, 토큰 갱신, 로그아웃 REST API는 없다.
+`users`에서 username이 일치하고 `deleted_at IS NULL`인 계정을 조회한다. 비밀번호는 BCrypt로 검증한다. ADMIN 역할과 expiredAt > 현재 시각을 확인한다. DESIGNER는 이 REST 로그인 대신 /admin/login에서 세션 인증한다. 회원가입, 토큰 갱신, 로그아웃 REST API는 없다.
 
 ## 3. 조회 API 경로
 

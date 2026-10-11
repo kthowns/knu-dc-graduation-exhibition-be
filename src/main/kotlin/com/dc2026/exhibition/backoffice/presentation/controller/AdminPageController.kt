@@ -6,17 +6,18 @@ import org.springframework.ui.Model
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.RequestMapping
+import com.dc2026.exhibition.auth.application.service.BackofficeAccess
 
 @Controller
 @RequestMapping("/admin")
-class AdminPageController {
+class AdminPageController(private val access: BackofficeAccess) {
     @ModelAttribute("sections")
-    fun sections() = AdminSection.entries.toList()
+    fun sections() = if (access.isDesigner()) listOf(AdminSection.DESIGNERS, AdminSection.PROJECTS) else AdminSection.entries.toList()
 
     @GetMapping("/login")
     fun login(authentication: Authentication?): String {
         if (authentication?.isAuthenticated == true &&
-            authentication.authorities.any { it.authority == "ROLE_ADMIN" }) return "redirect:/admin"
+            authentication.authorities.any { it.authority in setOf("ROLE_ADMIN", "ROLE_DESIGNER") }) return "redirect:/admin"
         return "admin/login"
     }
 
