@@ -1,6 +1,6 @@
 # 전시 API·백오피스 기능 현황
 
-> **최신화일**: 2026-10-11
+> **최신화일**: 2026-10-12
 > **기준**: 현재 Controller, Service, DTO 및 DB 스키마
 
 ## 1. 구성
@@ -31,15 +31,19 @@
 ### 이미지 저장
 
 - `POST /admin/uploads/images`: ADMIN 또는 DESIGNER 세션과 CSRF 토큰이 필요한 multipart 업로드. 파일 필드는 `file`
-- 성공: HTTP 201, `{"url":"/images/<UUID>.png"}`. 반환 URL을 DesignerIcon·ProjectFile·Professor 프로필 이미지 URL에 저장
+- 성공: 파일 저장과 DB 감사 기록 커밋 후 HTTP 201, `{"url":"/images/<UUID>.png"}`. 반환 URL을 DesignerIcon·ProjectFile·Professor 프로필 이미지 URL에 저장
 - JPEG·PNG·GIF 지원, 파일당 최대 8MB·2,500만 픽셀. 파일명·요청 Content-Type 대신 실제 이미지 형식 검증
 - `GET /images/**`, `HEAD /images/**`: 인증 없이 이미지 제공. Spring ResourceHandler 사용
 - 기본 저장 위치: `./uploads`. `storage.local.directory`로 변경 가능
 - 기본 URL 접두사: `/images`. `storage.local.public-base-url`에 공개 도메인을 설정하면 절대 URL 반환
-- 저장소 계약: `ImageStorage.store(ImageFile): StoredImage`. 로컬 경로·MultipartFile을 계약에 노출하지 않으며 저장소 구현이 공개 URL 반환
+- 저장소 계약: `ImageStorage.store(ImageFile): StoredImage`, `delete(StoredImage)`. 로컬 경로·MultipartFile을 계약에 노출하지 않으며 저장소 구현이 공개 URL 반환. delete는 업로드 실패 보상 처리용이며 REST 삭제 API 없음
 - 저장소 패키지: `backoffice/application/storage`, `backoffice/infrastructure/storage`
 - S3·R2 저장소 구현 및 브라우저 직접 업로드는 미구현
-- 업로드는 이미지 저장만 수행하며 DesignerIcon을 생성하지 않음. 파일의 자동 삭제·정리 기능 없음
+- 업로드 성공 감사: uploaded_files에 URL·실제 바이트 크기·검증된 MIME 형식·BaseEntity 감사 필드 기록. created_by·updated_by는 로그인한 User ID
+- 감사 기록은 별도 REQUIRES_NEW 트랜잭션으로 커밋을 완료한 후 반환. DB 저장·커밋 실패 시 저장 파일 삭제를 시도하고 HTTP 500·일반적인 재시도 메시지 반환
+- DB 기록 실패·파일 삭제 실패는 서버 ERROR 로그에 원인 기록. 저장 중 쓰기 실패도 부분 파일 삭제를 시도
+- 파일 시스템과 DB의 완전한 원자성은 보장하지 않음. 프로세스 종료·보상 삭제 실패 시 파일이 남을 수 있음
+- 업로드는 DesignerIcon을 생성하지 않음. 연결 상태·미연결 파일 정리 스케줄러·추가 업로드 제한·감사 조회 API 없음
 
 ### 관리 화면
 
@@ -169,6 +173,7 @@
 | 테이블 | 주요 컬럼 및 SQL 타입 | 관계·제약 |
 |---|---|---|
 | users | username varchar(255), password varchar(255), role varchar(32), expired_at timestamptz, designer_id uuid NULL | 활성 username 고유, 활성 DESIGNER의 designer_id 고유, designer_id → designers |
+| uploaded_files | url varchar(255), size_bytes bigint, content_type varchar(64) | size_bytes > 0, created_by NOT NULL, 업로드 성공 감사 기록 |
 | designers | name varchar(255), english_name varchar(64), description text, major_type varchar(255), views bigint DEFAULT 0 | 활성 행만 name + major_type 고유(partial unique index) |
 | designer_contacts | designer_id uuid, type varchar(255), content varchar(255), url varchar(255) NULL | designer_id → designers |
 | designer_icons | designer_id uuid, url varchar(255), type varchar(255) | designer_id → designers |
@@ -182,7 +187,7 @@
 | committee_teams | name varchar(255) | 활성 행만 name 고유 |
 | committees | committee_team_id uuid, name varchar(255), type varchar(255) | committee_team_id → committee_teams, 활성 팀 내 name 고유·활성 LEADER 최대 한 명 |
 
-모든 테이블은 id UUID PK 및 created_at·updated_at·deleted_at, created_by·updated_by·deleted_by를 가진다. SQL created_at·updated_at은 NOT NULL DEFAULT now()이고 삭제 시각과 감사 사용자 UUID는 nullable이다.
+모든 테이블은 id UUID PK 및 created_at·updated_at·deleted_at, created_by·updated_by·deleted_by를 가진다. SQL created_at·updated_at은 NOT NULL DEFAULT now()이고 삭제 시각과 감사 사용자 UUID는 nullable이다. uploaded_files의 created_by는 NOT NULL이다.
 
 ### 현재 계층 간 차이
 
@@ -236,7 +241,8 @@
 - 통합 테스트 환경: PostgreSQL 17 Testcontainers·실제 Flyway·Hibernate validate
 - 백오피스 통합 테스트: 로그인·로그아웃·CSRF·ADMIN 권한·화면 렌더링·JWT/세션 분리 검증
 - Designer 백오피스 통합 테스트: 기본 정보·연락처·이미지 CRUD, 전공 필터, 입력 검증·중복 오류·삭제 후 조회·권한 검증
-- 이미지 저장 테스트: 파일 형식·크기 검증, UUID 파일명·공개 URL·업로드 접근 제어·공개 이미지 조회 검증
+- 이미지 저장 테스트: 파일 형식·크기 검증, UUID 파일명·공개 URL·업로드 접근 제어·공개 이미지 조회·보상 삭제 경로 검증
+- 이미지 감사 테스트: PostgreSQL 감사 필드·실제 크기/형식·독립 커밋·커밋 단계 실패 시 DB 롤백/파일 삭제·HTTP 오류 정보 보호 검증
 - 방명록 통합 테스트: 익명 작성·null 작성자 감사 정보·기간 경계·입력 제한·공개 목록·삭제 포함 관리자 화면·HTML 이스케이프·ADMIN/CSRF·soft delete 행 보존 검증
 - 운영위원회 통합 테스트: 팀·팀원 CRUD·cascade soft delete·삭제 후 재생성·DB unique·팀장 교체·정렬·이름 제한·교차 팀 접근·ADMIN/CSRF·동시 팀장 생성 검증
 - QueryDSL projection 통합 테스트: 읽기 응답·자식 조합·삭제 필터·페이지 count·인증 정보 검증 및 Entity 비로딩 확인

@@ -20,6 +20,7 @@ import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication
 import org.springframework.mock.web.MockMultipartFile
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart
 import java.awt.image.BufferedImage
@@ -241,7 +242,8 @@ class BackofficeIntegrationTests {
         mvc.perform(multipart("/admin/uploads/images").file(file).with(user("admin").roles("ADMIN")))
             .andExpect(status().isForbidden)
         val response = mvc.perform(multipart("/admin/uploads/images").file(file)
-            .with(user("admin").roles("ADMIN")).with(csrf()))
+            .with(authentication(UsernamePasswordAuthenticationToken.authenticated(AuthUser(admin.id!!, UserRole.ADMIN),
+                null, listOf(SimpleGrantedAuthority("ROLE_ADMIN"))))).with(csrf()))
             .andExpect(status().isCreated).andReturn().response
         val url = JsonMapper.builder().build().readTree(response.contentAsString).get("url").stringValue()
         try {
