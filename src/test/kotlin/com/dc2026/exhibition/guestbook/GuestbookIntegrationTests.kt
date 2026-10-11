@@ -56,6 +56,7 @@ class GuestbookIntegrationTests {
     )
 
     @BeforeEach fun setup() {
+        com.dc2026.exhibition.support.persistSessionAdmin(context, actorId)
         clock.now = GuestbookWritingPeriod.startsAt
         mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
     }

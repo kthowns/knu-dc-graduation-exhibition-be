@@ -81,6 +81,23 @@ class BackofficeIntegrationTests {
     }
 
     @Test
+    fun `expired admin cannot log in and expiration revokes an existing session`() {
+        val client = client()
+        login(client)
+        TransactionTemplate(transactions).execute {
+            em.find(User::class.java, admin.id!!).expiredAt = Instant.now().minusSeconds(1)
+        }
+        val expired = get(client, "/admin")
+        assertEquals(302, expired.statusCode())
+        assertTrue(expired.headers().firstValue("Location").orElse("").endsWith("/admin/login?expired"))
+        assertEquals(302, get(client, "/admin/designers").statusCode())
+        assertEquals(200, get(client, "/api/v1/designers").statusCode())
+        val attempt = post(client, "/admin/login", mapOf("username" to admin.username,
+            "password" to password, "_csrf" to csrf(get(client, "/admin/login"))))
+        assertTrue(attempt.headers().firstValue("Location").orElse("").endsWith("/admin/login?error"))
+    }
+
+    @Test
     fun `login page renders CSRF token and anonymous management access redirects`() {
         val client = client()
         val loginPage = get(client, "/admin/login")
@@ -103,7 +120,7 @@ class BackofficeIntegrationTests {
         val dashboard = get(client, "/admin")
         assertEquals(200, dashboard.statusCode())
         assertTrue(dashboard.body().contains("운영 대시보드"))
-        assertTrue(!dashboard.body().contains("/admin/users"))
+        assertTrue(dashboard.body().contains("/admin/users"))
         assertTrue(!dashboard.body().contains("/admin/hashtags"))
         for (path in listOf("designers", "projects", "professors", "guestbooks", "committee-teams")) {
             val response = get(client, "/admin/$path")

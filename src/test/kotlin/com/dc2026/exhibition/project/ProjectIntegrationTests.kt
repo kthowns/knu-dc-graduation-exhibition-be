@@ -58,6 +58,7 @@ class ProjectIntegrationTests {
         AuthUser(actorId, UserRole.ADMIN), null, listOf(SimpleGrantedAuthority("ROLE_ADMIN"))
     )
     @BeforeEach fun setup() {
+        com.dc2026.exhibition.support.persistSessionAdmin(context, actorId)
         TestSecurityContextHolder.clearContext()
         mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
     }
@@ -66,7 +67,7 @@ class ProjectIntegrationTests {
         SecurityContextHolder.getContext().authentication = admin()
         return try { action() } finally { TestSecurityContextHolder.clearContext() }
     }
-    private fun owner() = asAdmin { designers.createDesigner(CreateDesignerRequest("owner-${UUID.randomUUID()}", "intro", DesignerMajorType.VISUAL)) }
+    private fun owner() = asAdmin { designers.createDesigner(CreateDesignerRequest("owner-${UUID.randomUUID()}", "intro", DesignerMajorType.VISUAL, "English Name")) }
     private fun request(ownerId: UUID, title: String = "project-${UUID.randomUUID()}", files: List<CreateProjectFileRequest> = emptyList(), tags: List<String> = emptyList()) =
         CreateProjectRequest(designerId = ownerId, title = title, type = ProjectType.VISUAL, content = "본문", files = files, hashtags = tags)
     private fun create(ownerId: UUID = owner().id, title: String = "project-${UUID.randomUUID()}", files: List<CreateProjectFileRequest> = emptyList(), tags: List<String> = emptyList()) =
@@ -102,6 +103,32 @@ class ProjectIntegrationTests {
         mvc.perform(post("$created/delete").with(authentication(admin())).with(csrf())).andExpect(status().is3xxRedirection)
         assertEquals(1, jdbc.queryForObject("select count(*) from projects where id = ? and deleted_at is not null", Int::class.java, id))
         mvc.perform(get("/api/v1/projects/$id")).andExpect(status().isNotFound)
+    }
+
+    @Test fun `thumbnail must be an image and media counts are limited on create and update`() {
+        val ownerId = owner().id
+        val images = (0 until 10).map { CreateProjectFileRequest(ProjectFileType.IMAGE, it, "/images/$it.png") }
+        val project = asAdmin { service.create(request(ownerId, "limits-${UUID.randomUUID()}", images, emptyList())
+            .copy(thumbnailUrl = images[0].url), actorId) }
+        assertEquals(images[0].url, project.thumbnailUrl)
+        assertEquals(images[0].url, service.getProjects(0, 20, ownerId, null).content.single().thumbnailUrl)
+        for (invalid in listOf(
+            images + CreateProjectFileRequest(ProjectFileType.IMAGE, 10, "/images/extra.png"),
+            listOf(video(0), CreateProjectFileRequest(ProjectFileType.VIDEO, 1, "https://youtu.be/abcdefghijk"))
+        )) {
+            assertFailsWith<BusinessException> { create(ownerId = ownerId, files = invalid) }
+            assertFailsWith<BusinessException> { update(project, invalid, emptyList()) }
+        }
+        assertFailsWith<BusinessException> {
+            asAdmin { service.update(project.id, UpdateProjectRequest(project.title, project.type, listOf(video()), "body",
+                thumbnailUrl = "https://www.youtube.com/watch?v=$videoId"), actorId) }
+        }
+        assertFailsWith<BusinessException> {
+            asAdmin { service.update(project.id, UpdateProjectRequest(project.title, project.type, images.drop(1), "body",
+                thumbnailUrl = images[0].url), actorId) }
+        }
+        update(project, images.drop(1), emptyList())
+        assertNull(service.getProject(project.id).thumbnailUrl)
     }
 
     @Test fun `file ordering replacement and tags preserve unchanged ids and soft deleted history`() {

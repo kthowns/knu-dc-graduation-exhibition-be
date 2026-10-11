@@ -51,7 +51,7 @@ class AdminDesignerController(private val designers: DesignerService) {
     @GetMapping("/{id}")
     fun edit(@PathVariable id: UUID, model: Model): String {
         val designer = designers.getDesigner(id)
-        model.addAttribute("form", DesignerForm(designer.name, designer.description, designer.majorType))
+        model.addAttribute("form", DesignerForm(designer.name, designer.description, designer.majorType, designer.englishName))
         return formPage(id, model)
     }
 
@@ -60,7 +60,7 @@ class AdminDesignerController(private val designers: DesignerService) {
                model: Model, redirect: RedirectAttributes): String {
         if (errors.hasErrors()) return formPage(null, model)
         val designer = try {
-            designers.createDesigner(CreateDesignerRequest(form.name, form.description, requireNotNull(form.majorType)))
+            designers.createDesigner(CreateDesignerRequest(form.name, form.description, requireNotNull(form.majorType), form.englishName))
         } catch (exception: BusinessException) {
             errors.reject("designer", exception.errorCode.message())
             return formPage(null, model)
@@ -74,7 +74,7 @@ class AdminDesignerController(private val designers: DesignerService) {
                errors: BindingResult, model: Model, redirect: RedirectAttributes): String {
         if (errors.hasErrors()) return formPage(id, model)
         try {
-            designers.updateDesigner(id, UpdateDesignerRequest(form.name, form.description, requireNotNull(form.majorType)))
+            designers.updateDesigner(id, UpdateDesignerRequest(form.name, form.description, requireNotNull(form.majorType), form.englishName))
         } catch (exception: BusinessException) {
             errors.reject("designer", exception.errorCode.message())
             return formPage(id, model)
@@ -174,7 +174,9 @@ data class DesignerForm(
     @field:NotBlank(message = "이름을 입력해주세요.")
     @field:Size(max = 255, message = "이름은 255자 이하로 입력해주세요.") var name: String = "",
     @field:NotBlank(message = "설명을 입력해주세요.") var description: String = "",
-    @field:NotNull(message = "전공을 선택해주세요.") var majorType: DesignerMajorType? = null
+    @field:NotNull(message = "전공을 선택해주세요.") var majorType: DesignerMajorType? = null,
+    @field:NotBlank(message = "영문 이름을 입력해주세요.")
+    @field:Size(max = 64, message = "영문 이름은 64자 이하로 입력해주세요.") var englishName: String = ""
 )
 
 data class DesignerContactForm(

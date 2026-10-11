@@ -114,6 +114,6 @@ class DesignerControllerTests {
     private fun designer(): DesignerResponse {
         val now = Instant.now()
         return DesignerResponse(UUID.randomUUID(), "홍길동", "소개", DesignerMajorType.VISUAL,
-            createdAt = now, updatedAt = now)
+            createdAt = now, updatedAt = now, englishName = "English Name")
     }
 }

@@ -19,7 +19,10 @@ class Designer(
 
     @Column(name = "major_type", nullable = false)
     @Enumerated(EnumType.STRING)
-    var majorType: DesignerMajorType
+    var majorType: DesignerMajorType,
+
+    @Column(name = "english_name", nullable = false, length = 64)
+    var englishName: String
 ) : BaseEntity() {
     @Column(name = "views", nullable = false)
     var views: Long = 0L

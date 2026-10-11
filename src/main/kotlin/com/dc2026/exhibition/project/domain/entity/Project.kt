@@ -34,4 +34,7 @@ class Project(
 
     @Column(name = "views", nullable = false)
     var views: Long = 0
+
+    @Column(name = "thumbnail_url")
+    var thumbnailUrl: String? = null
 }

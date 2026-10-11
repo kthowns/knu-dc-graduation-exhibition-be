@@ -32,10 +32,19 @@ class ImageStorageTests {
     }
 
     @Test
+    fun `image of exactly eight MiB is accepted`() {
+        val output = java.io.ByteArrayOutputStream()
+        javax.imageio.ImageIO.write(java.awt.image.BufferedImage(2, 2, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", output)
+        val bytes = output.toByteArray().copyOf(8 * 1024 * 1024)
+        val stored = service().upload(bytes)
+        assertContentEquals(bytes, Files.readAllBytes(directory.resolve(stored.url.substringAfterLast('/'))))
+    }
+
+    @Test
     fun `empty oversized and non image files are rejected without storing files`() {
         val service = service()
         assertFailsWith<IllegalArgumentException> { service.upload(byteArrayOf()) }
-        assertFailsWith<IllegalArgumentException> { service.upload(ByteArray(5 * 1024 * 1024 + 1)) }
+        assertFailsWith<IllegalArgumentException> { service.upload(ByteArray(8 * 1024 * 1024 + 1)) }
         assertFailsWith<IllegalArgumentException> { service.upload("<svg onload='alert(1)'></svg>".toByteArray()) }
         Files.list(directory).use { assertTrue(it.findAny().isEmpty) }
     }

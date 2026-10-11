@@ -47,7 +47,8 @@ class AdminProjectController(private val service: ProjectService) {
         val project = service.getProject(id)
         model.addAttribute("form", ProjectForm(title = project.title, type = project.type, content = project.content,
             hashtags = project.hashtags.joinToString(", ") { it.hashtagName },
-            files = project.files.map { ProjectFileForm(it.fileType, it.priority, it.url) }.toMutableList()))
+            files = project.files.map { ProjectFileForm(it.fileType, it.priority, it.url) }.toMutableList(),
+            thumbnailUrl = project.thumbnailUrl))
         return formPage(id, model)
     }
     @PostMapping
@@ -57,7 +58,7 @@ class AdminProjectController(private val service: ProjectService) {
         if (errors.hasErrors()) return formPage(null, model)
         val project = try {
             service.create(CreateProjectRequest(requireNotNull(form.designerId), form.title, requireNotNull(form.type),
-                files(form), form.content, tags(form)), actor.id)
+                files(form), form.content, tags(form), form.thumbnailUrl), actor.id)
         } catch (exception: BusinessException) {
             errors.reject("project", exception.errorCode.message())
             return formPage(null, model)
@@ -71,7 +72,7 @@ class AdminProjectController(private val service: ProjectService) {
         if (errors.hasErrors()) return formPage(id, model)
         try {
             service.update(id, UpdateProjectRequest(form.title, requireNotNull(form.type),
-                files(form), form.content, tags(form)), actor.id)
+                files(form), form.content, tags(form), form.thumbnailUrl), actor.id)
         } catch (exception: BusinessException) {
             errors.reject("project", exception.errorCode.message())
             return formPage(id, model)

@@ -9,6 +9,7 @@ import jakarta.persistence.Enumerated
 import jakarta.persistence.Table
 import jakarta.persistence.UniqueConstraint
 import java.time.Instant
+import java.util.UUID
 
 @Entity
 @Table(
@@ -32,6 +33,9 @@ class User(
     var role: UserRole,
 
     @Column(name = "expired_at", nullable = false)
-    var expiredAt: Instant
+    var expiredAt: Instant,
+
+    @Column(name = "designer_id")
+    var designerId: UUID? = null
 ) : BaseEntity() {
 }

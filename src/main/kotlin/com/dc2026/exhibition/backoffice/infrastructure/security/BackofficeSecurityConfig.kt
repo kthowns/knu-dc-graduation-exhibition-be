@@ -8,13 +8,15 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.annotation.web.invoke
 import org.springframework.security.config.http.SessionCreationPolicy
 import org.springframework.security.web.SecurityFilterChain
+import org.springframework.security.web.access.intercept.AuthorizationFilter
+import com.dc2026.exhibition.auth.application.repository.AdminUserRepository
 
 @Configuration
 class BackofficeSecurityConfig {
     @Bean
     @Order(1)
     fun backofficeSecurityFilterChain(
-        http: HttpSecurity, adminAuthenticationProvider: AdminAuthenticationProvider
+        http: HttpSecurity, adminAuthenticationProvider: AdminAuthenticationProvider, users: AdminUserRepository
     ): SecurityFilterChain {
         http {
             securityMatcher("/admin", "/admin/**")
@@ -38,6 +40,7 @@ class BackofficeSecurityConfig {
                 deleteCookies("JSESSIONID")
             }
         }
+        http.addFilterBefore(AccountExpirationFilter(users), AuthorizationFilter::class.java)
         // CSRF protection and session fixation protection use Spring Security defaults.
         return http.build()
     }

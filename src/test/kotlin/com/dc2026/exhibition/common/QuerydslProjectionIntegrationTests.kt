@@ -57,7 +57,7 @@ class QuerydslProjectionIntegrationTests {
     @AfterEach fun clearAuthentication() = TestSecurityContextHolder.clearContext()
 
     @Test fun `designer public reads project children without loading managed entities`() {
-        val designer = Designer(UUID.randomUUID().toString(), "description", DesignerMajorType.INDUSTRIAL)
+        val designer = Designer(UUID.randomUUID().toString(), "description", DesignerMajorType.INDUSTRIAL, "English Name")
         em.persist(designer)
         em.persist(DesignerContact(designer, DesignerContactType.EMAIL, "projection@example.com"))
         em.persist(DesignerIcon(designer, "/images/test.png", DesignerIconType.BLACK))

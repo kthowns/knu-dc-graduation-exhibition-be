@@ -27,5 +27,5 @@ class AdminImageUploadController(
 
     @ExceptionHandler(MaxUploadSizeExceededException::class)
     @ResponseStatus(HttpStatus.PAYLOAD_TOO_LARGE)
-    fun tooLarge() = mapOf("message" to "이미지는 5MB 이하로 업로드해주세요.")
+    fun tooLarge() = mapOf("message" to "이미지는 8MB 이하로 업로드해주세요.")
 }

@@ -17,7 +17,9 @@ data class CreateDesignerRequest(
     @field:NotBlank(message = "설명을 입력해주세요.")
     val description: String,
     @field:NotNull(message = "세부 전공을 입력해주세요.")
-    val majorType: DesignerMajorType
+    val majorType: DesignerMajorType,
+    @field:NotBlank(message = "영문 이름을 입력해주세요.")
+    @field:Size(max = 64, message = "영문 이름은 64자 이하로 입력해주세요.") val englishName: String
 )
 
 data class UpdateDesignerRequest(
@@ -26,7 +28,9 @@ data class UpdateDesignerRequest(
     @field:NotBlank(message = "설명을 입력해주세요.")
     val description: String,
     @field:NotNull(message = "세부 전공을 입력해주세요.")
-    val majorType: DesignerMajorType
+    val majorType: DesignerMajorType,
+    @field:NotBlank(message = "영문 이름을 입력해주세요.")
+    @field:Size(max = 64, message = "영문 이름은 64자 이하로 입력해주세요.") val englishName: String
 )
 
 data class CreateDesignerContactRequest(
@@ -67,11 +71,12 @@ data class DesignerResponse(
     val contacts: List<DesignerContactResponse> = emptyList(),
     val icons: List<DesignerIconResponse> = emptyList(),
     val createdAt: Instant,
-    val updatedAt: Instant
+    val updatedAt: Instant,
+    val englishName: String
 ) {
     constructor(id: UUID, name: String, description: String, majorType: DesignerMajorType,
-                createdAt: Instant, updatedAt: Instant) :
-        this(id, name, description, majorType, emptyList(), emptyList(), createdAt, updatedAt)
+                createdAt: Instant, updatedAt: Instant, englishName: String) :
+        this(id, name, description, majorType, emptyList(), emptyList(), createdAt, updatedAt, englishName)
 }
 
 data class DesignerContactResponse(

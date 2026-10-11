@@ -75,6 +75,20 @@ class DesignerServiceIntegrationTests {
     }
 
     @Test
+    fun `English name is required up to sixty four characters and returned by projection`() {
+        for (value in listOf("", " ", "x".repeat(65))) {
+            assertFailsWith<BusinessException> {
+                service.createDesigner(CreateDesignerRequest("english-$value", "intro", DesignerMajorType.VISUAL, value))
+            }
+        }
+        val created = service.createDesigner(CreateDesignerRequest("english", "intro", DesignerMajorType.VISUAL, "x".repeat(64)))
+        em.clear()
+        assertEquals("x".repeat(64), service.getDesigner(created.id).englishName)
+        service.updateDesigner(created.id, UpdateDesignerRequest("english", "intro", DesignerMajorType.VISUAL, "Updated Name"))
+        assertEquals("Updated Name", service.getDesigner(created.id).englishName)
+    }
+
+    @Test
     fun `ETC contact URL is persisted projected updated and cleared`() {
         val designer = designer("links")
         val contact = service.createDesignerContact(designer.id!!,
@@ -96,14 +110,14 @@ class DesignerServiceIntegrationTests {
 
     @Test
     fun `create update and list return persisted audited data and children`() {
-        val created = service.createDesigner(CreateDesignerRequest("홍길동", "소개", DesignerMajorType.VISUAL))
+        val created = service.createDesigner(CreateDesignerRequest("홍길동", "소개", DesignerMajorType.VISUAL, "English Name"))
         assertNotNull(created.createdAt)
         assertEquals(actor, em.find(Designer::class.java, created.id).createdBy)
         val contact = service.createDesignerContact(created.id, CreateDesignerContactRequest(DesignerContactType.EMAIL, "old@example.com"))
         val icon = service.createDesignerIcon(created.id, CreateDesignerIconRequest("https://example.com/icon.png", DesignerIconType.BLACK))
         service.updateDesignerContact(created.id, contact.id, UpdateDesignerContactRequest(DesignerContactType.PHONE, "01012345678"))
         service.updateDesignerIcon(created.id, icon.id, UpdateDesignerIconRequest("https://example.com/hover.png", DesignerIconType.HOVERED))
-        val updated = service.updateDesigner(created.id, UpdateDesignerRequest("수정", "새 소개", DesignerMajorType.INDUSTRIAL))
+        val updated = service.updateDesigner(created.id, UpdateDesignerRequest("수정", "새 소개", DesignerMajorType.INDUSTRIAL, "English Name"))
         assertEquals("수정", updated.name)
         assertEquals(DesignerContactType.PHONE, updated.contacts.single().type)
         assertEquals(DesignerIconType.HOVERED, updated.icons.single().type)
@@ -219,7 +233,7 @@ class DesignerServiceIntegrationTests {
             service.createDesignerContact(designer.id!!, CreateDesignerContactRequest(DesignerContactType.EMAIL, "a@example.com"))
         }.errorCode)
         assertEquals(CommonErrorCode.RESOURCE_NOT_FOUND, assertFailsWith<BusinessException> {
-            service.updateDesigner(designer.id!!, UpdateDesignerRequest("new", "new", DesignerMajorType.VISUAL))
+            service.updateDesigner(designer.id!!, UpdateDesignerRequest("new", "new", DesignerMajorType.VISUAL, "English Name"))
         }.errorCode)
     }
 
@@ -227,7 +241,7 @@ class DesignerServiceIntegrationTests {
     fun `duplicate active name and major is rejected`() {
         designer("duplicate")
         assertEquals(DesignerErrorCode.DUPLICATE_DESIGNER, assertFailsWith<BusinessException> {
-            service.createDesigner(CreateDesignerRequest("duplicate", "intro", DesignerMajorType.VISUAL))
+            service.createDesigner(CreateDesignerRequest("duplicate", "intro", DesignerMajorType.VISUAL, "English Name"))
         }.errorCode)
     }
 
@@ -235,10 +249,10 @@ class DesignerServiceIntegrationTests {
     fun `soft deleted designer name and major can be recreated while retaining deleted rows`() {
         val original = designer("recreated")
         service.deleteDesigner(original.id!!, actor)
-        val replacement = service.createDesigner(CreateDesignerRequest("recreated", "intro", DesignerMajorType.VISUAL))
+        val replacement = service.createDesigner(CreateDesignerRequest("recreated", "intro", DesignerMajorType.VISUAL, "English Name"))
         assertNotEquals(original.id, replacement.id)
         service.deleteDesigner(replacement.id, actor)
-        val latest = service.createDesigner(CreateDesignerRequest("recreated", "latest", DesignerMajorType.VISUAL))
+        val latest = service.createDesigner(CreateDesignerRequest("recreated", "latest", DesignerMajorType.VISUAL, "English Name"))
         em.clear()
         assertNotNull(em.find(Designer::class.java, original.id).deletedAt)
         assertNotNull(em.find(Designer::class.java, replacement.id).deletedAt)
@@ -251,7 +265,7 @@ class DesignerServiceIntegrationTests {
         val deleted = designer("renamed")
         service.deleteDesigner(deleted.id!!, actor)
         val active = designer("other name")
-        val request = UpdateDesignerRequest("renamed", "updated", DesignerMajorType.VISUAL)
+        val request = UpdateDesignerRequest("renamed", "updated", DesignerMajorType.VISUAL, "English Name")
         assertEquals("renamed", service.updateDesigner(active.id!!, request).name)
         assertEquals("renamed", service.updateDesigner(active.id!!, request).name)
     }
@@ -288,7 +302,7 @@ class DesignerServiceIntegrationTests {
                 service.getDesigners(page, size, null)
             }.errorCode)
         }
-        val fields = validator.validate(CreateDesignerRequest(" ", "", DesignerMajorType.VISUAL))
+        val fields = validator.validate(CreateDesignerRequest(" ", "", DesignerMajorType.VISUAL, "English Name"))
             .map { it.propertyPath.toString() }.toSet()
         assertEquals(setOf("name", "description"), fields)
     }
@@ -306,7 +320,7 @@ class DesignerServiceIntegrationTests {
         }
     }
 
-    private fun designer(name: String) = persist(Designer(name, "intro", DesignerMajorType.VISUAL))
+    private fun designer(name: String) = persist(Designer(name, "intro", DesignerMajorType.VISUAL, "English Name"))
     private fun <T : BaseEntity> persist(entity: T): T {
         em.persist(entity)
         em.flush()
