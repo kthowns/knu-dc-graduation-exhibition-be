@@ -103,6 +103,9 @@ class BackofficeIntegrationTests {
         assertEquals(200, dashboard.statusCode())
         assertTrue(dashboard.body().contains("DESIGNER"))
         assertTrue(!dashboard.body().contains("/admin/users"))
+        assertTrue(Regex("<dt>디자이너 수</dt>\\s*<dd>1</dd>").containsMatchIn(dashboard.body()))
+        assertTrue(Regex("<dt>작품 수</dt>\\s*<dd>0</dd>").containsMatchIn(dashboard.body()))
+        assertTrue(!dashboard.body().contains("디자이너 계정 수"))
         assertEquals(200, get(client, "/admin/designers/$designerId").statusCode())
         assertEquals(403, get(client, "/admin/users").statusCode())
         TransactionTemplate(transactions).execute {
@@ -156,6 +159,9 @@ class BackofficeIntegrationTests {
         assertTrue(dashboard.body().contains("운영 대시보드"))
         assertTrue(dashboard.body().contains("/admin/users"))
         assertTrue(!dashboard.body().contains("/admin/hashtags"))
+        for (label in listOf("디자이너 수", "작품 수", "교수 수", "방명록 수", "팀 수", "팀원 수", "디자이너 계정 수")) {
+            assertTrue(Regex("<dt>$label</dt>\\s*<dd>[0-9,]+</dd>").containsMatchIn(dashboard.body()), label)
+        }
         for (path in listOf("designers", "projects", "professors", "guestbooks", "committee-teams")) {
             val response = get(client, "/admin/$path")
             assertEquals(200, response.statusCode(), path)

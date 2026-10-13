@@ -81,6 +81,9 @@ nav a.active { background: #284d47; color: #d4f1e8; font-weight: 650; box-shadow
 .module-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .module-card { display: block; background: white; border: 1px solid var(--line); border-radius: 10px; padding: 23px; transition: border-color .15s, transform .15s; }
 .module-card:hover { border-color: #8ebfae; transform: translateY(-2px); }
+.module-statistics { display: flex; flex-wrap: wrap; gap: 24px; margin: 18px 0; }
+.module-statistics dt { color: var(--muted); font-size: 12px; }
+.module-statistics dd { margin: 4px 0 0; font-size: 28px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .module-card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
 .module-symbol { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: #edf5f1; color: var(--accent); font-size: 22px; }
 .module-card p { color: var(--muted); font-size: 12px; min-height: 39px; }
