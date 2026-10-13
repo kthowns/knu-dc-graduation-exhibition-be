@@ -16,6 +16,12 @@
       <a class="module-card" th:each="entry : ${sections}" th:href="@{/admin/{path}(path=${entry.path})}">
         <div class="module-card-top"><span class="module-symbol" aria-hidden="true">↗</span></div>
         <h3 th:text="${entry.title}">디자이너</h3><p th:text="${entry.description}">관리 설명</p>
+        <dl class="module-statistics">
+          <div th:each="stat : ${statistics[entry.path]}">
+            <dt th:text="${stat.label}">디자이너 수</dt>
+            <dd th:text="${#numbers.formatInteger(stat.count, 1, 'COMMA')}">0</dd>
+          </div>
+        </dl>
         <span class="module-link">관리 화면 보기 <span aria-hidden="true">→</span></span>
       </a>
     </div>
