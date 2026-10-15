@@ -122,11 +122,14 @@ class ProjectService(private val repository: ProjectRepository, private val desi
     }
 
     private fun validate(title: String, content: String) {
-        if (title.isBlank() || title.length > 255 || content.isBlank()) badRequest()
+        if (title.isBlank() || title.length > 255 || content.isBlank() || content.length > 500) badRequest()
     }
-    private fun normalizeTags(tags: List<String>): List<String> = tags.map {
-        it.trim().removePrefix("#").also { name -> if (name.isBlank() || name.length > 255) badRequest() }
-    }.distinct()
+    private fun normalizeTags(tags: List<String>): List<String> {
+        if (tags.size > 3) badRequest()
+        return tags.map {
+            it.trim().removePrefix("#").also { name -> if (name.isBlank() || name.length > 10) badRequest() }
+        }.distinct()
+    }
     private fun normalizeFiles(files: List<CreateProjectFileRequest>): List<CreateProjectFileRequest> {
         if (files.count { it.fileType == ProjectFileType.IMAGE } > 10 ||
             files.count { it.fileType == ProjectFileType.VIDEO } > 1) badRequest()

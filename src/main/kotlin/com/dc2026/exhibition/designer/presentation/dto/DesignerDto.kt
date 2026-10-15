@@ -15,7 +15,7 @@ data class CreateDesignerRequest(
     @field:NotBlank(message = "이름을 입력해주세요.")
     val name: String,
     @field:NotBlank(message = "설명을 입력해주세요.")
-    val description: String,
+    @field:Size(max = 300, message = "소개는 300자 이하로 입력해주세요.") val description: String,
     @field:NotNull(message = "세부 전공을 입력해주세요.")
     val majorType: DesignerMajorType,
     @field:NotBlank(message = "영문 이름을 입력해주세요.")
@@ -26,7 +26,7 @@ data class UpdateDesignerRequest(
     @field:NotBlank(message = "이름을 입력해주세요.")
     val name: String,
     @field:NotBlank(message = "설명을 입력해주세요.")
-    val description: String,
+    @field:Size(max = 300, message = "소개는 300자 이하로 입력해주세요.") val description: String,
     @field:NotNull(message = "세부 전공을 입력해주세요.")
     val majorType: DesignerMajorType,
     @field:NotBlank(message = "영문 이름을 입력해주세요.")

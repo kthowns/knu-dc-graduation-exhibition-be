@@ -12,6 +12,15 @@ if (projectForm) {
   const saveStatus = document.querySelector('#project-save-status');
   const designerSelect = projectForm.querySelector('#designer');
   const thumbnail = projectForm.querySelector('#thumbnail');
+  const hashtags = projectForm.querySelector('#hashtags');
+  function validateHashtags() {
+    const tags = hashtags.value.split(',').map(tag => tag.trim()).filter(Boolean)
+      .map(tag => tag.startsWith('#') ? tag.slice(1) : tag);
+    hashtags.setCustomValidity(tags.length > 3 || tags.some(tag => !tag.length || tag.length > 10)
+      ? '해시태그는 최대 3개, 각 10자 이내로 입력해주세요.' : '');
+  }
+  hashtags.addEventListener('input', validateHashtags);
+  validateHashtags();
 
   function fileCount(type) {
     return list.querySelectorAll(`.project-file-row[data-file-type="${type}"]`).length;

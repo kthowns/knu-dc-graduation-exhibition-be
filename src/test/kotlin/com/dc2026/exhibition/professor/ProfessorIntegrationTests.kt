@@ -6,6 +6,7 @@ import com.dc2026.exhibition.common.model.AuthUser
 import com.dc2026.exhibition.professor.application.service.ProfessorService
 import com.dc2026.exhibition.professor.domain.model.ProfessorContactType
 import com.dc2026.exhibition.professor.presentation.dto.*
+import com.dc2026.exhibition.professor.domain.model.ProfessorMajorType
 import com.dc2026.exhibition.support.PostgreSqlTestConfiguration
 import jakarta.persistence.EntityManager
 import org.hibernate.Session
@@ -61,14 +62,54 @@ class ProfessorIntegrationTests {
         return try { action() } finally { TestSecurityContextHolder.clearContext() }
     }
     private fun create(campus: String = UUID.randomUUID().toString()) =
-        asAdmin { service.create(CreateProfessorRequest("교수-${UUID.randomUUID()}", campus, "연구실")) }
+        asAdmin { service.create(CreateProfessorRequest("교수-${UUID.randomUUID()}", campus, "연구실", majorType = ProfessorMajorType.VISUAL)) }
     private fun mutate(path: String, vararg fields: Pair<String, String>) = mvc.perform(
         post(path).with(authentication(admin())).with(csrf()).apply { fields.forEach { param(it.first, it.second) } }
     ).andExpect(status().is3xxRedirection).andReturn()
 
+    @Test fun `major types are persisted projected and editable with legacy unassigned support`() {
+        for (major in ProfessorMajorType.entries) {
+            val campus = UUID.randomUUID().toString()
+            val professor = asAdmin { service.create(CreateProfessorRequest("교수", campus, "연구실", majorType = major)) }
+            assertEquals(major, service.getProfessor(professor.id).majorType)
+            assertEquals(major, service.getProfessors(0, 20, campus).content.single().majorType)
+            val json = mvc.perform(get("/api/v1/professors/${professor.id}"))
+                .andExpect(status().isOk).andReturn().response.contentAsString
+            assertTrue(json.contains("\"majorType\":\"${major.name}\""))
+            val listing = mvc.perform(get("/api/v1/professors").param("campus", campus))
+                .andExpect(status().isOk).andReturn().response.contentAsString
+            assertTrue(listing.contains("\"majorType\":\"${major.name}\""))
+            asAdmin { service.update(professor.id, UpdateProfessorRequest("교수", campus, "연구실", majorType = ProfessorMajorType.DS)) }
+            assertEquals(ProfessorMajorType.DS, service.getProfessor(professor.id).majorType)
+        }
+        val legacy = create()
+        jdbc.update("update professors set major_type = null where id = ?", legacy.id)
+        assertNull(service.getProfessor(legacy.id).majorType)
+        val page = mvc.perform(get("/admin/professors").param("campus", legacy.campus).with(authentication(admin())))
+            .andExpect(status().isOk).andReturn().response.contentAsString
+        assertTrue(page.contains("미지정"))
+        asAdmin { service.update(legacy.id, UpdateProfessorRequest(legacy.name, legacy.campus, legacy.labAddress, majorType = ProfessorMajorType.INDUSTRY)) }
+        assertEquals(ProfessorMajorType.INDUSTRY, service.getProfessor(legacy.id).majorType)
+    }
+
+    @Test fun `missing and invalid major selections cannot be saved`() {
+        val professor = create()
+        assertFailsWith<BusinessException> { asAdmin { service.create(CreateProfessorRequest("교수", "캠퍼스", "연구실")) } }
+        assertFailsWith<BusinessException> { asAdmin { service.update(professor.id, UpdateProfessorRequest(professor.name, professor.campus, professor.labAddress)) } }
+        for (path in listOf("/admin/professors", "/admin/professors/${professor.id}")) {
+            for (major in listOf("", "UNKNOWN")) {
+                val page = mvc.perform(post(path).with(authentication(admin())).with(csrf())
+                    .param("name", professor.name).param("campus", professor.campus).param("labAddress", professor.labAddress)
+                    .param("majorType", major)).andExpect(status().isOk).andReturn().response.contentAsString
+                assertTrue(page.contains("notice-error"))
+            }
+        }
+        assertEquals(ProfessorMajorType.VISUAL, service.getProfessor(professor.id).majorType)
+    }
+
     @Test fun `admin professor and all contact types CRUD renders and cascade delete preserves rows`() {
         mvc.perform(get("/admin/professors/new").with(authentication(admin()))).andExpect(status().isOk)
-        val created = mutate("/admin/professors", "name" to "<교수>", "campus" to "대구", "labAddress" to "연구실")
+        val created = mutate("/admin/professors", "name" to "<교수>", "campus" to "대구", "labAddress" to "연구실", "majorType" to "VISUAL")
         val path = created.response.redirectedUrl!!
         val id = UUID.fromString(path.substringAfterLast('/'))
         for (type in ProfessorContactType.entries) {
@@ -82,9 +123,10 @@ class ProfessorIntegrationTests {
         val page = mvc.perform(get(path).with(authentication(admin()))).andExpect(status().isOk).andReturn().response.contentAsString
         assertTrue(page.contains("&lt;교수&gt;"))
         assertTrue(page.contains("professor@example.com"))
-        mutate(path, "name" to "수정 교수", "campus" to "상주", "labAddress" to "수정 연구실")
+        mutate(path, "name" to "수정 교수", "campus" to "상주", "labAddress" to "수정 연구실", "majorType" to "DS")
         assertEquals("상주", service.getProfessor(id).campus)
         assertEquals("수정 연구실", service.getProfessor(id).labAddress)
+        assertEquals(ProfessorMajorType.DS, service.getProfessor(id).majorType)
         mutate("$path/contacts/${contact.id}/delete")
         val firstDeletion = jdbc.queryForObject("select deleted_at from professor_contacts where id = ?", java.sql.Timestamp::class.java, contact.id)
         assertEquals(2, service.getContacts(id).size)
@@ -147,7 +189,7 @@ class ProfessorIntegrationTests {
         }
         assertTrue(service.getContacts(professor.id).isEmpty())
         val maximum = "가".repeat(255)
-        val valid = asAdmin { service.create(CreateProfessorRequest(maximum, maximum, maximum)) }
+        val valid = asAdmin { service.create(CreateProfessorRequest(maximum, maximum, maximum, majorType = ProfessorMajorType.VISUAL)) }
         asAdmin { service.createContact(valid.id, CreateProfessorContactRequest(ProfessorContactType.INSTAGRAM, maximum)) }
         for ((field, value) in listOf("page" to "-1", "page" to "abc", "size" to "0", "size" to "101")) {
             mvc.perform(get("/api/v1/professors").param(field, value)).andExpect(status().isBadRequest)
@@ -179,7 +221,7 @@ class ProfessorIntegrationTests {
     @Test fun `deleted professor permits recreation and rejects further child mutation`() {
         val professor = create()
         asAdmin { service.delete(professor.id, actorId) }
-        val recreated = asAdmin { service.create(CreateProfessorRequest(professor.name, professor.campus, professor.labAddress)) }
+        val recreated = asAdmin { service.create(CreateProfessorRequest(professor.name, professor.campus, professor.labAddress, majorType = ProfessorMajorType.VISUAL)) }
         assertNotEquals(professor.id, recreated.id)
         assertFailsWith<BusinessException> {
             asAdmin { service.createContact(professor.id, CreateProfessorContactRequest(ProfessorContactType.EMAIL, "blocked@example.com")) }

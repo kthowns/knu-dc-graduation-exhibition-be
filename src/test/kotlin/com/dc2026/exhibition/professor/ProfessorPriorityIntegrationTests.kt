@@ -4,6 +4,7 @@ import com.dc2026.exhibition.auth.domain.model.UserRole
 import com.dc2026.exhibition.common.model.AuthUser
 import com.dc2026.exhibition.professor.application.service.ProfessorService
 import com.dc2026.exhibition.professor.presentation.dto.CreateProfessorRequest
+import com.dc2026.exhibition.professor.domain.model.ProfessorMajorType
 import com.dc2026.exhibition.professor.presentation.dto.ProfessorResponse
 import com.dc2026.exhibition.professor.presentation.dto.UpdateProfessorRequest
 import com.dc2026.exhibition.common.exception.BusinessException
@@ -64,7 +65,7 @@ class ProfessorPriorityIntegrationTests {
         SecurityContextHolder.getContext().authentication = admin()
         return try { action() } finally { TestSecurityContextHolder.clearContext() }
     }
-    private fun create(campus: String) = asAdmin { service.create(CreateProfessorRequest("교수-${UUID.randomUUID()}", campus, "연구실")) }
+    private fun create(campus: String) = asAdmin { service.create(CreateProfessorRequest("교수-${UUID.randomUUID()}", campus, "연구실", majorType = ProfessorMajorType.VISUAL)) }
 
     @Test fun `new professors append automatically and arrows swap without duplicate priorities`() {
         val campus = UUID.randomUUID().toString()
@@ -139,7 +140,7 @@ class ProfessorPriorityIntegrationTests {
         try {
             val created = mvc.perform(post("/admin/professors").with(authentication(admin())).with(csrf())
                 .param("name", "이미지 교수").param("campus", UUID.randomUUID().toString()).param("labAddress", "연구실")
-                .param("profileImageUrl", url)).andExpect(status().is3xxRedirection).andReturn().response.redirectedUrl!!
+                .param("majorType", "VISUAL").param("profileImageUrl", url)).andExpect(status().is3xxRedirection).andReturn().response.redirectedUrl!!
             val id = UUID.fromString(created.substringAfterLast('/'))
             val professor = service.getProfessor(id)
             assertEquals(url, professor.profileImageUrl)
@@ -148,12 +149,12 @@ class ProfessorPriorityIntegrationTests {
             assertTrue(html.contains("profile-preview"))
             val json = mvc.perform(get("/api/v1/professors/$id")).andExpect(status().isOk).andReturn().response.contentAsString
             assertTrue(json.contains(url))
-            asAdmin { service.update(id, UpdateProfessorRequest(professor.name, professor.campus, professor.labAddress, "https://images.example.com/replaced.png")) }
+            asAdmin { service.update(id, UpdateProfessorRequest(professor.name, professor.campus, professor.labAddress, "https://images.example.com/replaced.png", ProfessorMajorType.VISUAL)) }
             assertEquals("https://images.example.com/replaced.png", service.getProfessor(id).profileImageUrl)
             assertFailsWith<BusinessException> {
-                asAdmin { service.update(id, UpdateProfessorRequest(professor.name, professor.campus, professor.labAddress, "javascript:alert(1)")) }
+                asAdmin { service.update(id, UpdateProfessorRequest(professor.name, professor.campus, professor.labAddress, "javascript:alert(1)", ProfessorMajorType.VISUAL)) }
             }
-            asAdmin { service.update(id, UpdateProfessorRequest(professor.name, professor.campus, professor.labAddress, "")) }
+            asAdmin { service.update(id, UpdateProfessorRequest(professor.name, professor.campus, professor.labAddress, "", ProfessorMajorType.VISUAL)) }
             assertNull(service.getProfessor(id).profileImageUrl)
             assertEquals(professor.priority, service.getProfessor(id).priority)
         } finally { Files.deleteIfExists(Path.of("uploads", url.substringAfterLast('/'))) }

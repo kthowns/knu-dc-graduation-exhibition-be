@@ -33,9 +33,10 @@ class ProfessorService(private val repository: ProfessorRepository) {
     @Transactional @PreAuthorize("hasRole('ADMIN')")
     fun create(request: CreateProfessorRequest): ProfessorResponse {
         validate(request.name, request.campus, request.labAddress)
+        val majorType = request.majorType ?: badRequest()
         val imageUrl = normalizeImageUrl(request.profileImageUrl)
         repository.lockOrder()
-        val professor = repository.saveAndFlush(Professor(request.name, request.campus, request.labAddress, repository.nextPriority(), imageUrl))
+        val professor = repository.saveAndFlush(Professor(request.name, request.campus, request.labAddress, repository.nextPriority(), imageUrl, majorType))
         return repository.findResponse(requireNotNull(professor.id)) ?: notFound()
     }
 
@@ -43,11 +44,13 @@ class ProfessorService(private val repository: ProfessorRepository) {
     fun update(id: UUID, request: UpdateProfessorRequest): ProfessorResponse {
         val professor = activeForUpdate(id)
         validate(request.name, request.campus, request.labAddress)
+        val majorType = request.majorType ?: badRequest()
         val imageUrl = normalizeImageUrl(request.profileImageUrl)
         professor.name = request.name
         professor.campus = request.campus
         professor.labAddress = request.labAddress
         professor.profileImageUrl = imageUrl
+        professor.majorType = majorType
         repository.flush()
         return repository.findResponse(id) ?: notFound()
     }

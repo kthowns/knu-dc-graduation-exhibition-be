@@ -18,8 +18,8 @@ data class CreateProjectRequest(
     @field:NotBlank @field:Size(max = 255) val title: String,
     val type: ProjectType,
     @field:Valid val files: List<CreateProjectFileRequest>,
-    @field:NotBlank val content: String,
-    val hashtags: List<String> = emptyList(),
+    @field:NotBlank @field:Size(max = 500) val content: String,
+    @field:Size(max = 3) val hashtags: List<String> = emptyList(),
     @field:Size(max = 255) val thumbnailUrl: String? = null
 )
 
@@ -27,8 +27,8 @@ data class UpdateProjectRequest(
     @field:NotBlank @field:Size(max = 255) val title: String,
     val type: ProjectType,
     @field:Valid val files: List<CreateProjectFileRequest>,
-    @field:NotBlank val content: String,
-    val hashtags: List<String> = emptyList(),
+    @field:NotBlank @field:Size(max = 500) val content: String,
+    @field:Size(max = 3) val hashtags: List<String> = emptyList(),
     @field:Size(max = 255) val thumbnailUrl: String? = null
 )
 
@@ -45,8 +45,8 @@ data class UpdateProjectFileRequest(
 )
 
 data class UpdateProjectFilesPriorityRequest(@field:NotEmpty val fileIds: List<UUID>)
-data class CreateHashtagRequest(@field:NotBlank @field:Size(max = 255) val name: String)
-data class UpdateHashtagRequest(@field:NotBlank @field:Size(max = 255) val name: String)
+data class CreateHashtagRequest(@field:NotBlank @field:Size(max = 10) val name: String)
+data class UpdateHashtagRequest(@field:NotBlank @field:Size(max = 10) val name: String)
 
 data class ProjectResponse(
     val id: UUID,
