@@ -100,11 +100,16 @@ class ProfessorIntegrationTests {
             for (major in listOf("", "UNKNOWN")) {
                 val page = mvc.perform(post(path).with(authentication(admin())).with(csrf())
                     .param("name", professor.name).param("campus", professor.campus).param("labAddress", professor.labAddress)
+                    .param("profileImageUrl", "/images/retained.png")
                     .param("majorType", major)).andExpect(status().isOk).andReturn().response.contentAsString
                 assertTrue(page.contains("notice-error"))
+                assertTrue(page.contains(professor.name))
+                assertTrue(page.contains(professor.campus))
+                assertTrue(page.contains("/images/retained.png"))
             }
         }
         assertEquals(ProfessorMajorType.VISUAL, service.getProfessor(professor.id).majorType)
+        assertNull(service.getProfessor(professor.id).profileImageUrl)
     }
 
     @Test fun `admin professor and all contact types CRUD renders and cascade delete preserves rows`() {

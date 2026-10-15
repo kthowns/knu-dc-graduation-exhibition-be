@@ -28,6 +28,8 @@ class AdminProfessorController(private val service: ProfessorService) {
     @ModelAttribute("activeSection") fun activeSection() = "professors"
     @ModelAttribute("contactTypes") fun contactTypes() = ProfessorContactType.entries
     @ModelAttribute("majorTypes") fun majorTypes() = ProfessorMajorType.entries
+    // Bind into an existing form so enum conversion errors keep a non-null target.
+    @ModelAttribute("form") fun professorForm() = ProfessorForm()
 
     @GetMapping
     fun list(@RequestParam(defaultValue = "0") page: Int,
