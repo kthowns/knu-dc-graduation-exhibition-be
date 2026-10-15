@@ -4,6 +4,9 @@ import com.dc2026.exhibition.common.entity.BaseEntity
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.Table
+import jakarta.persistence.Enumerated
+import jakarta.persistence.EnumType
+import com.dc2026.exhibition.professor.domain.model.ProfessorMajorType
 
 @Entity
 @Table(name = "professors")
@@ -20,5 +23,8 @@ class Professor(
     var priority: Long = 1L,
     @Column(name = "profile_image_url")
     var profileImageUrl: String? = null,
+    @Enumerated(EnumType.STRING)
+    @Column(name = "major_type", length = 16)
+    var majorType: ProfessorMajorType? = null,
 ) : BaseEntity() {
 }

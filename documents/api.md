@@ -140,6 +140,7 @@
 - 신규 교수 priority는 활성 목록의 마지막 값 + 1로 자동 지정하며 관리자 목록의 ↑·↓ 버튼으로 변경
 - 연락처 정렬: createdAt DESC → id DESC
 - 목록·단건에 활성 연락처 포함. 연락처 없는 교수는 빈 배열 반환
+- 목록·단건의 `majorType`: `VISUAL`, `INDUSTRY`, `DS`. 기존 전공 미지정 데이터는 null
 - 잘못된 UUID·페이지·캠퍼스 길이: 400 COMMON_0002. 없는 교수·삭제된 교수: 404 COMMON_0004
 - 공개 CRUD REST API 없음. ADMIN Thymeleaf에서 기본 정보와 연락처 관리
 - 이름·캠퍼스·연구실 주소·연락처 값은 필수·최대 255자
@@ -207,7 +208,7 @@
 
 ## 5. 응답 DTO 필드
 
-소스는 각 도메인의 presentation/dto 파일이다. 공개 응답 DTO 필드는 ProjectFileResponse.embedUrl·ProfessorResponse.profileImageUrl·DesignerContactResponse.url·ProjectResponse.thumbnailUrl·ProjectDetailResponse.thumbnailUrl을 제외하면 non-null이다. 모든 조회 응답은 실제 값을 반환한다.
+소스는 각 도메인의 presentation/dto 파일이다. 공개 응답 DTO 필드는 ProjectFileResponse.embedUrl·ProfessorResponse.profileImageUrl·ProfessorResponse.majorType·DesignerContactResponse.url·ProjectResponse.thumbnailUrl·ProjectDetailResponse.thumbnailUrl을 제외하면 non-null이다. 모든 조회 응답은 실제 값을 반환한다.
 
 | DTO | 필드 |
 |---|---|
@@ -219,7 +220,7 @@
 | `ProjectFileResponse` | `id: UUID`, `fileType: ProjectFileType`, `priority: Int`, `url: String`, `embedUrl: String?`, `createdAt: Instant` |
 | `ProjectHashtagResponse` | `id: UUID`, `hashtagId: UUID`, `hashtagName: String`, `createdAt: Instant` |
 | `HashtagResponse` | `id: UUID`, `name: String`, `createdAt: Instant` |
-| `ProfessorResponse` | `id: UUID`, `name: String`, `campus: String`, `labAddress: String`, `contacts: List<ProfessorContactResponse> = emptyList()`, `createdAt: Instant`, `priority: Long`, `profileImageUrl: String?` |
+| `ProfessorResponse` | `id: UUID`, `name: String`, `campus: String`, `labAddress: String`, `contacts: List<ProfessorContactResponse> = emptyList()`, `createdAt: Instant`, `priority: Long`, `profileImageUrl: String?`, `majorType: ProfessorMajorType?` |
 | `ProfessorContactResponse` | `id: UUID`, `professorId: UUID`, `contactType: ProfessorContactType`, `contactValue: String`, `createdAt: Instant` |
 | `GuestbookResponse` | `id: UUID`, `authorName: String`, `content: String`, `createdAt: Instant` |
 | `CommitteeTeamResponse` | `id: UUID`, `name: String`, `members: List<CommitteeMemberResponse> = emptyList()`, `createdAt: Instant` |

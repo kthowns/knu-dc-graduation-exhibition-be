@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
 import jakarta.validation.constraints.Min
+import jakarta.validation.constraints.AssertTrue
 import java.util.UUID
 
 data class ProjectForm(
@@ -14,11 +15,19 @@ data class ProjectForm(
     @field:NotBlank(message = "작품명을 입력해주세요.")
     @field:Size(max = 255, message = "작품명은 255자 이하로 입력해주세요.") var title: String = "",
     @field:NotNull(message = "작품 유형을 선택해주세요.") var type: ProjectType? = null,
-    @field:NotBlank(message = "본문을 입력해주세요.") var content: String = "",
+    @field:NotBlank(message = "본문을 입력해주세요.")
+    @field:Size(max = 500, message = "작품 설명은 500자 이하로 입력해주세요.") var content: String = "",
     var hashtags: String = "",
     @field:Valid var files: MutableList<ProjectFileForm> = mutableListOf(),
     @field:Size(max = 255) var thumbnailUrl: String? = null
-)
+) {
+    @get:AssertTrue(message = "해시태그는 최대 3개, 각 10자 이내로 입력해주세요.")
+    val isHashtagsValid: Boolean
+        get() {
+            val tags = hashtags.split(',').map { it.trim() }.filter { it.isNotBlank() }
+            return tags.size <= 3 && tags.all { it.removePrefix("#").length in 1..10 }
+        }
+}
 
 data class ProjectFileForm(
     @field:NotNull(message = "파일 유형을 선택해주세요.") var fileType: ProjectFileType? = null,

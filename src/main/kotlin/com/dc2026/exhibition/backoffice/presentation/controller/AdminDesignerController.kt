@@ -184,7 +184,8 @@ class AdminDesignerController(private val designers: DesignerService, private va
 data class DesignerForm(
     @field:NotBlank(message = "이름을 입력해주세요.")
     @field:Size(max = 255, message = "이름은 255자 이하로 입력해주세요.") var name: String = "",
-    @field:NotBlank(message = "설명을 입력해주세요.") var description: String = "",
+    @field:NotBlank(message = "설명을 입력해주세요.")
+    @field:Size(max = 300, message = "소개는 300자 이하로 입력해주세요.") var description: String = "",
     @field:NotNull(message = "전공을 선택해주세요.") var majorType: DesignerMajorType? = null,
     @field:NotBlank(message = "영문 이름을 입력해주세요.")
     @field:Size(max = 64, message = "영문 이름은 64자 이하로 입력해주세요.") var englishName: String = ""

@@ -44,6 +44,7 @@ class DesignerService(
     @Transactional
     @PreAuthorize("hasRole('ADMIN')")
     fun createDesigner(request: CreateDesignerRequest): DesignerResponse {
+        validateDescription(request.description)
         validateEnglishName(request.englishName)
         checkDuplicate(request.name, request.majorType)
         val designer = persistDesigner { repository.saveAndFlush(Designer(request.name, request.description, request.majorType, request.englishName)) }
@@ -54,6 +55,7 @@ class DesignerService(
     @PreAuthorize("hasAnyRole('ADMIN','DESIGNER')")
     fun updateDesigner(designerId: UUID, request: UpdateDesignerRequest): DesignerResponse {
         access.requireDesigner(designerId)
+        validateDescription(request.description)
         validateEnglishName(request.englishName)
         val designer = activeDesigner(designerId, lock = true)
         if (access.isDesigner() && request.name != designer.name) access.denied()
@@ -172,6 +174,10 @@ class DesignerService(
     private fun DesignerContact.toResponse() = DesignerContactResponse(
         requireNotNull(id), requireNotNull(designer.id), type, content, requireNotNull(createdAt), url
     )
+
+    private fun validateDescription(value: String) {
+        if (value.isBlank() || value.length > 300) throw BusinessException(CommonErrorCode.BAD_REQUEST)
+    }
 
     private fun validateEnglishName(value: String) {
         if (value.isBlank() || value.length > 64) throw BusinessException(CommonErrorCode.BAD_REQUEST)

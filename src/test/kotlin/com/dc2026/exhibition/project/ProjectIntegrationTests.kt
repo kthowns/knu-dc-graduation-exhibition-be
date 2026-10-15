@@ -132,14 +132,14 @@ class ProjectIntegrationTests {
     }
 
     @Test fun `file ordering replacement and tags preserve unchanged ids and soft deleted history`() {
-        val project = create(files = listOf(image(1), video(0)), tags = listOf("#tag-${UUID.randomUUID()}", " shared "))
+        val project = create(files = listOf(image(1), video(0)), tags = listOf("#t${UUID.randomUUID().toString().take(8)}", " shared "))
         assertEquals(listOf(ProjectFileType.VIDEO, ProjectFileType.IMAGE), project.files.map { it.fileType })
         assertEquals("https://www.youtube.com/watch?v=$videoId", project.files.first().url)
         assertEquals("https://www.youtube.com/embed/$videoId", project.files.first().embedUrl)
         val same = update(project, listOf(video(0), image(1)), project.hashtags.map { it.hashtagName })
         assertEquals(project.files.map { it.id }, same.files.map { it.id })
         assertEquals(project.hashtags.map { it.id }, same.hashtags.map { it.id })
-        val changed = update(project, listOf(image(0), video(1)), listOf("new-${UUID.randomUUID()}"))
+        val changed = update(project, listOf(image(0), video(1)), listOf("n${UUID.randomUUID().toString().take(8)}"))
         assertEquals(listOf(ProjectFileType.IMAGE, ProjectFileType.VIDEO), changed.files.map { it.fileType })
         for (file in project.files) assertEquals(1, jdbc.queryForObject("select count(*) from project_files where id = ? and deleted_at is not null", Int::class.java, file.id))
         for (tag in project.hashtags) assertEquals(1, jdbc.queryForObject("select count(*) from project_hashtags where id = ? and deleted_at is not null", Int::class.java, tag.id))
@@ -175,7 +175,7 @@ class ProjectIntegrationTests {
 
     @Test @Transactional fun `public filters pagination details tags and files use DTO projection without Entity loading`() {
         val owner = owner()
-        val first = create(owner.id, files = listOf(video(), image()), tags = listOf("filter-${UUID.randomUUID()}"))
+        val first = create(owner.id, files = listOf(video(), image()), tags = listOf("filter-${UUID.randomUUID().toString().take(3)}"))
         val second = create(owner.id)
         jdbc.update("update projects set created_at = '2020-01-01T00:00:00Z' where id = ?", first.id)
         jdbc.update("update projects set created_at = '2021-01-01T00:00:00Z' where id = ?", second.id)
@@ -219,9 +219,47 @@ class ProjectIntegrationTests {
         assertEquals("본문", service.getProject(project.id).content)
     }
 
+    @Test fun `content and hashtag limits apply on create and update`() {
+        val ownerId = owner().id
+        val tags = listOf("#" + "가".repeat(10), "디자인", "전시")
+        val valid = request(ownerId, tags = tags).copy(content = "가".repeat(500))
+        val project = asAdmin { service.create(valid, actorId) }
+        assertEquals(500, project.content.length)
+        assertEquals(3, project.hashtags.size)
+        assertTrue(project.hashtags.any { it.hashtagName == "가".repeat(10) })
+        asAdmin { service.update(project.id, UpdateProjectRequest(project.title, project.type,
+            emptyList(), valid.content, tags), actorId) }
+        for (invalid in listOf(valid.copy(content = "가".repeat(501)),
+            valid.copy(hashtags = listOf("가".repeat(11))),
+            valid.copy(hashtags = listOf("하나", "둘", "셋", "넷")))) {
+            assertFailsWith<BusinessException> { asAdmin { service.create(invalid.copy(title = UUID.randomUUID().toString()), actorId) } }
+            assertFailsWith<BusinessException> { asAdmin { service.update(project.id,
+                UpdateProjectRequest(project.title, project.type, emptyList(), invalid.content, invalid.hashtags), actorId) } }
+        }
+        assertEquals(valid.content, service.getProject(project.id).content)
+        assertEquals(3, service.getProject(project.id).hashtags.size)
+    }
+
+    @Test fun `backoffice rejects overlong content and invalid hashtags without saving`() {
+        val ownerId = owner().id
+        for ((content, tags, message) in listOf(
+            Triple("가".repeat(501), "전시", "작품 설명은 500자 이하"),
+            Triple("본문", "가".repeat(11), "해시태그는 최대 3개"),
+            Triple("본문", "하나, 둘, 셋, 넷", "해시태그는 최대 3개")
+        )) {
+            val title = "invalid-${UUID.randomUUID()}"
+            val page = mvc.perform(post("/admin/projects").with(authentication(admin())).with(csrf())
+                .param("designerId", ownerId.toString()).param("title", title).param("type", "VISUAL")
+                .param("content", content).param("hashtags", tags))
+                .andExpect(status().isOk).andReturn().response.contentAsString
+            assertTrue(page.contains(message))
+            assertEquals(0, jdbc.queryForObject("select count(*) from projects where title = ?", Int::class.java, title))
+        }
+    }
+
     @Test fun `shared hashtag creation is safe across concurrent projects with different designers`() {
         val owners = listOf(owner(), owner())
-        val tag = "shared-${UUID.randomUUID()}"
+        val tag = "s${UUID.randomUUID().toString().take(8)}"
         val ready = CountDownLatch(2)
         val start = CountDownLatch(1)
         val pool = Executors.newFixedThreadPool(2)
@@ -248,7 +286,7 @@ class ProjectIntegrationTests {
             val creation = pool.submit {
                 ready.countDown()
                 check(start.await(10, TimeUnit.SECONDS))
-                try { create(owner.id, files = listOf(video()), tags = listOf("race-${UUID.randomUUID()}")) }
+                try { create(owner.id, files = listOf(video()), tags = listOf("r${UUID.randomUUID().toString().take(8)}")) }
                 catch (exception: BusinessException) { assertEquals(com.dc2026.exhibition.common.exception.CommonErrorCode.RESOURCE_NOT_FOUND, exception.errorCode) }
             }
             val deletion = pool.submit {

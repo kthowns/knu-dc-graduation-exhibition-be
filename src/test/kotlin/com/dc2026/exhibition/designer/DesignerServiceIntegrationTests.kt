@@ -89,6 +89,22 @@ class DesignerServiceIntegrationTests {
     }
 
     @Test
+    fun `description accepts three hundred characters and rejects overflow on create and update`() {
+        val request = CreateDesignerRequest("description-limit", "가".repeat(300), DesignerMajorType.VISUAL, "English Name")
+        assertTrue(validator.validate(request).isEmpty())
+        val created = service.createDesigner(request)
+        service.updateDesigner(created.id, UpdateDesignerRequest(request.name, request.description, request.majorType, request.englishName))
+        assertEquals(request.description, service.getDesigner(created.id).description)
+        val invalid = request.copy(description = "가".repeat(301))
+        assertTrue(validator.validate(invalid).any { it.propertyPath.toString() == "description" })
+        assertFailsWith<BusinessException> { service.createDesigner(invalid.copy(name = "overflow")) }
+        val update = UpdateDesignerRequest(request.name, invalid.description, request.majorType, request.englishName)
+        assertTrue(validator.validate(update).any { it.propertyPath.toString() == "description" })
+        assertFailsWith<BusinessException> { service.updateDesigner(created.id, update) }
+        assertEquals(request.description, service.getDesigner(created.id).description)
+    }
+
+    @Test
     fun `ETC contact URL is persisted projected updated and cleared`() {
         val designer = designer("links")
         val contact = service.createDesignerContact(designer.id!!,

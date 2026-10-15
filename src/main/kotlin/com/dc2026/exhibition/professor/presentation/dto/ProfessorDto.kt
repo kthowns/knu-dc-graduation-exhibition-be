@@ -1,6 +1,7 @@
 package com.dc2026.exhibition.professor.presentation.dto
 
 import com.dc2026.exhibition.professor.domain.model.ProfessorContactType
+import com.dc2026.exhibition.professor.domain.model.ProfessorMajorType
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
@@ -17,7 +18,8 @@ data class CreateProfessorRequest(
     @field:NotBlank(message = "연구실 주소를 입력해주세요.")
     @field:Size(max = 255, message = "연구실 주소는 255자 이하로 입력해주세요.")
     val labAddress: String,
-    @field:Size(max = 255) val profileImageUrl: String? = null
+    @field:Size(max = 255) val profileImageUrl: String? = null,
+    @field:NotNull(message = "전공을 선택해주세요.") val majorType: ProfessorMajorType? = null
 )
 
 data class UpdateProfessorRequest(
@@ -30,7 +32,8 @@ data class UpdateProfessorRequest(
     @field:NotBlank(message = "연구실 주소를 입력해주세요.")
     @field:Size(max = 255, message = "연구실 주소는 255자 이하로 입력해주세요.")
     val labAddress: String,
-    @field:Size(max = 255) val profileImageUrl: String? = null
+    @field:Size(max = 255) val profileImageUrl: String? = null,
+    @field:NotNull(message = "전공을 선택해주세요.") val majorType: ProfessorMajorType? = null
 )
 
 data class CreateProfessorContactRequest(
@@ -57,10 +60,11 @@ data class ProfessorResponse(
     val contacts: List<ProfessorContactResponse> = emptyList(),
     val createdAt: Instant,
     val priority: Long,
-    val profileImageUrl: String?
+    val profileImageUrl: String?,
+    val majorType: ProfessorMajorType?
 ) {
-    constructor(id: UUID, name: String, campus: String, labAddress: String, createdAt: Instant, priority: Long, profileImageUrl: String?) :
-        this(id, name, campus, labAddress, emptyList(), createdAt, priority, profileImageUrl)
+    constructor(id: UUID, name: String, campus: String, labAddress: String, createdAt: Instant, priority: Long, profileImageUrl: String?, majorType: ProfessorMajorType?) :
+        this(id, name, campus, labAddress, emptyList(), createdAt, priority, profileImageUrl, majorType)
 }
 
 data class ProfessorContactResponse(
