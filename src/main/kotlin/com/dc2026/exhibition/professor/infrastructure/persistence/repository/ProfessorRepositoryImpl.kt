@@ -26,7 +26,7 @@ class ProfessorRepositoryImpl(
     private val contacts: ProfessorContactJpaRepository
 ) : ProfessorRepository {
     private val professorProjection = Projections.constructor(ProfessorResponse::class.java,
-        professor.id, professor.name, professor.campus, professor.labAddress, professor.createdAt, professor.priority, professor.profileImageUrl, professor.majorType)
+        professor.id, professor.name, professor.campus, professor.labAddress, professor.createdAt, professor.priority, professor.profileImageUrl, professor.primaryMajor, professor.secondaryMajor)
     private val contactProjection = Projections.constructor(ProfessorContactResponse::class.java,
         professorContact.id, professorContact.professor.id, professorContact.type, professorContact.value, professorContact.createdAt)
 

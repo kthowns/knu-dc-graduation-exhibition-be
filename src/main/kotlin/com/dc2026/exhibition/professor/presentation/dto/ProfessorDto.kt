@@ -1,7 +1,6 @@
 package com.dc2026.exhibition.professor.presentation.dto
 
 import com.dc2026.exhibition.professor.domain.model.ProfessorContactType
-import com.dc2026.exhibition.professor.domain.model.ProfessorMajorType
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
@@ -19,7 +18,9 @@ data class CreateProfessorRequest(
     @field:Size(max = 255, message = "연구실 주소는 255자 이하로 입력해주세요.")
     val labAddress: String,
     @field:Size(max = 255) val profileImageUrl: String? = null,
-    @field:NotNull(message = "전공을 선택해주세요.") val majorType: ProfessorMajorType? = null
+    @field:NotBlank
+    @field:Size(max = 64) val primaryMajor: String? = null,
+    @field:Size(max = 64) val secondaryMajor: String? = null
 )
 
 data class UpdateProfessorRequest(
@@ -33,7 +34,9 @@ data class UpdateProfessorRequest(
     @field:Size(max = 255, message = "연구실 주소는 255자 이하로 입력해주세요.")
     val labAddress: String,
     @field:Size(max = 255) val profileImageUrl: String? = null,
-    @field:NotNull(message = "전공을 선택해주세요.") val majorType: ProfessorMajorType? = null
+    @field:NotBlank
+    @field:Size(max = 64) val primaryMajor: String? = null,
+    @field:Size(max = 64) val secondaryMajor: String? = null
 )
 
 data class CreateProfessorContactRequest(
@@ -61,10 +64,11 @@ data class ProfessorResponse(
     val createdAt: Instant,
     val priority: Long,
     val profileImageUrl: String?,
-    val majorType: ProfessorMajorType?
+    val primaryMajor: String?,
+    val secondaryMajor: String?
 ) {
-    constructor(id: UUID, name: String, campus: String, labAddress: String, createdAt: Instant, priority: Long, profileImageUrl: String?, majorType: ProfessorMajorType?) :
-        this(id, name, campus, labAddress, emptyList(), createdAt, priority, profileImageUrl, majorType)
+    constructor(id: UUID, name: String, campus: String, labAddress: String, createdAt: Instant, priority: Long, profileImageUrl: String?, primaryMajor: String?, secondaryMajor: String?) :
+        this(id, name, campus, labAddress, emptyList(), createdAt, priority, profileImageUrl, primaryMajor, secondaryMajor)
 }
 
 data class ProfessorContactResponse(

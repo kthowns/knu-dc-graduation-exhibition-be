@@ -1,37 +1,56 @@
+// 최신화일: 2026-10-26
+// 기준: src/main/resources/db/migration/core의 전체 마이그레이션 적용 결과
+// PostgreSQL partial unique index와 CHECK는 Note에 명시한다.
+// 조건부 unique를 무조건 unique로 표현하지 않으며, Note는 SQL 제약을 생성하지 않는다.
+// 문자열 길이·NULL·기본값은 DB 기준이며 Service 입력 규칙과는 별개다.
+// 감사 사용자 UUID(created_by, updated_by, deleted_by)에는 FK가 없다.
+
 // ==========================================
 // 1. 디자이너 & 작품 (Designer & Work)
 // ==========================================
 
 Table designers {
+  Note: 'UNIQUE INDEX uk_designers_name_major_type ON (name, major_type) WHERE deleted_at IS NULL'
+
   id uuid [pk]
-  name varchar [not null, note: '이름']
+  name varchar(255) [not null, note: '이름']
   english_name varchar(64) [not null, default: '', note: '영문 이름']
   description text [not null, note: '소개글']
-  major_type varchar [not null, note: '전공 심화 유형']
+  major_type varchar(255) [not null, note: '전공 심화 유형']
+  views bigint [not null, default: 0]
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, default: `now()`]
   deleted_at timestamptz [note: 'Soft delete']
+  created_by uuid
+  updated_by uuid
+  deleted_by uuid
 }
 
 Table designer_contacts {
   id uuid [pk]
   designer_id uuid [not null, ref: > designers.id]
-  type varchar [not null, note: '연락처 유형']
-  content varchar [not null, note: '연락처 본문']
+  type varchar(255) [not null, note: '연락처 유형']
+  content varchar(255) [not null, note: '연락처 본문']
   url varchar(255) [note: '선택 연락처 URL']
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, default: `now()`]
   deleted_at timestamptz [note: 'Soft delete']
+  created_by uuid
+  updated_by uuid
+  deleted_by uuid
 }
 
 Table designer_icons {
   id uuid [pk]
   designer_id uuid [not null, ref: > designers.id]
-  url varchar [not null, note: '파일 URL']
-  type varchar [not null, note: '아이콘 유형']
+  url varchar(255) [not null, note: '파일 URL']
+  type varchar(255) [not null, note: '아이콘 유형']
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, default: `now()`]
   deleted_at timestamptz [note: 'Soft delete']
+  created_by uuid
+  updated_by uuid
+  deleted_by uuid
 }
 
 // ==========================================
@@ -39,42 +58,65 @@ Table designer_icons {
 // ==========================================
 
 Table projects {
+  Note: 'UNIQUE INDEX uk_projects_title ON (title) WHERE deleted_at IS NULL; views는 DB 기본값 없음'
+
   id uuid [pk]
   designer_id uuid [not null, ref: > designers.id]
-  type varchar [not null, note: '유형']
+  title varchar(255) [not null, note: '작품명']
+  views bigint [not null]
+  type varchar(255) [not null, note: '유형']
   content text [not null, note: '본문']
   thumbnail_url varchar(255) [note: '작품 이미지 중 선택']
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, default: `now()`]
   deleted_at timestamptz [note: 'Soft delete']
+  created_by uuid
+  updated_by uuid
+  deleted_by uuid
 }
 
 Table project_hashtags {
+  Note: 'UNIQUE INDEX uk_project_hashtags_project_id_hashtag_id ON (project_id, hashtag_id) WHERE deleted_at IS NULL'
+
   id uuid [pk]
   project_id uuid [not null, ref: > projects.id]
   hashtag_id uuid [not null, ref: > hashtags.id]
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, default: `now()`]
   deleted_at timestamptz [note: 'Soft delete']
+  created_by uuid
+  updated_by uuid
+  deleted_by uuid
 }
 
 Table project_files {
+  Note: 'UNIQUE INDEX uk_project_files_project_id_priority ON (project_id, priority) WHERE deleted_at IS NULL; UNIQUE INDEX uk_project_files_project_id_url ON (project_id, url) WHERE deleted_at IS NULL'
+
   id uuid [pk]
   project_id uuid [not null, ref: > projects.id]
-  file_type varchar [not null, note: '파일 유형']
-  priority int [not null, default: 0, note: '우선순위']
-  url varchar [not null, note: '파일 URL']
+  file_type varchar(255) [not null, note: '파일 유형']
+  priority integer [not null, default: 0, note: '우선순위']
+  url varchar(255) [not null, note: '파일 URL']
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, default: `now()`]
   deleted_at timestamptz [note: 'Soft delete']
+  created_by uuid
+  updated_by uuid
+  deleted_by uuid
 }
 
 Table hashtags {
+  Note: 'UNIQUE INDEX uk_hashtags_name ON (name) WHERE deleted_at IS NULL'
+
   id uuid [pk]
-  name varchar [not null, note: '이름']
+  usage_count bigint [not null, default: 0]
+  name varchar(255) [not null, note: '이름']
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, default: `now()`]
   deleted_at timestamptz [note: 'Soft delete']
+  created_by uuid
+  updated_by uuid
+  deleted_by uuid
 }
 
 // ==========================================
@@ -82,54 +124,80 @@ Table hashtags {
 // ==========================================
 
 Table professors {
+  Note: 'UNIQUE INDEX uk_professors_active_priority ON (priority) WHERE deleted_at IS NULL; CHECK ck_professors_positive_priority: priority > 0; primary_major는 기존 미지정 보존을 위해 NULL 허용, 등록·수정 시 필수'
+
   id uuid [pk]
-  name varchar [not null, note: '이름']
-  campus varchar [not null, note: '캠퍼스']
-  lab_address varchar [not null, note: '연구실 주소']
+  name varchar(255) [not null, note: '이름']
+  campus varchar(255) [not null, note: '캠퍼스']
+  lab_address varchar(255) [not null, note: '연구실 주소']
+  priority bigint [not null, note: 'CHECK (priority > 0)']
+  profile_image_url varchar(255)
+  primary_major varchar(64) [note: '주전공, 기존 미지정은 NULL']
+  secondary_major varchar(64) [note: '부전공, 선택 입력']
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, default: `now()`]
   deleted_at timestamptz [note: 'Soft delete']
+  created_by uuid
+  updated_by uuid
+  deleted_by uuid
 }
 
 Table professor_contacts {
   id uuid [pk]
   professor_id uuid [not null, ref: > professors.id]
-  contact_type varchar [not null, note: '연락처 유형']
-  contact_value varchar [not null, note: '연락처 본문']
+  type varchar(255) [not null, note: '연락처 유형']
+  value varchar(255) [not null, note: '연락처 본문']
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, default: `now()`]
   deleted_at timestamptz [note: 'Soft delete']
+  created_by uuid
+  updated_by uuid
+  deleted_by uuid
 }
 
 Table guestbooks {
   id uuid [pk]
-  author_name varchar [not null, note: '작성자 이름']
+  author_name varchar(255) [not null, note: '작성자 이름']
   content text [not null, note: '본문']
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, default: `now()`]
   deleted_at timestamptz [note: 'Soft delete']
+  created_by uuid
+  updated_by uuid
+  deleted_by uuid
 }
 
 Table committee_teams {
+  Note: 'UNIQUE INDEX uk_committee_teams_name ON (name) WHERE deleted_at IS NULL'
+
   id uuid [pk]
-  name varchar [not null, note: '이름']
+  name varchar(255) [not null, note: '이름']
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, default: `now()`]
   deleted_at timestamptz [note: 'Soft delete']
+  created_by uuid
+  updated_by uuid
+  deleted_by uuid
 }
 
 Table committees {
+  Note: 'UNIQUE INDEX uk_committees_committee_team_id_name ON (committee_team_id, name) WHERE deleted_at IS NULL; UNIQUE INDEX uk_committees_active_leader ON (committee_team_id) WHERE deleted_at IS NULL AND type = LEADER'
+
   id uuid [pk]
   committee_team_id uuid [not null, ref: > committee_teams.id]
-  name varchar [not null, note: '멤버 이름']
-  type varchar [not null, note: '멤버 구분 (팀장, 팀원)']
+  name varchar(255) [not null, note: '멤버 이름']
+  type varchar(255) [not null, note: '멤버 구분 (팀장, 팀원)']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+  deleted_at timestamptz [note: 'Soft delete']
+  created_by uuid
+  updated_by uuid
+  deleted_by uuid
 }
 
-Table admin_keys {
-  id uuid [pk]
-  key varchar [not null]
-}
 Table users {
+  Note: 'UNIQUE INDEX uk_users_username ON (username) WHERE deleted_at IS NULL; UNIQUE INDEX uk_users_designer_id ON (designer_id) WHERE deleted_at IS NULL AND role = DESIGNER; INDEX idx_users_designer_id ON (designer_id)'
+
   id uuid [pk]
   username varchar(255) [not null, note: '활성 행만 unique']
   password varchar(255) [not null]
@@ -139,9 +207,14 @@ Table users {
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, default: `now()`]
   deleted_at timestamptz
+  created_by uuid
+  updated_by uuid
+  deleted_by uuid
 }
 
 Table uploaded_files {
+  Note: 'CHECK (size_bytes > 0); created_by는 NOT NULL이며 감사 사용자 UUID에는 FK 없음'
+
   id uuid [pk]
   url varchar(255) [not null]
   size_bytes bigint [not null, note: '실제 바이트 크기, 양수']

@@ -1,6 +1,6 @@
 # 전시 API·백오피스 기능 현황
 
-> **최신화일**: 2026-10-14
+> **최신화일**: 2026-10-26
 > **기준**: 현재 Controller, Service, DTO 및 DB 스키마
 
 ## 1. 구성
@@ -12,8 +12,8 @@
 - Designer 백오피스: 목록·등록·수정·삭제, 연락처 관리, 기본·호버 이미지 업로드·미리보기·저장
 - 방명록 백오피스: 삭제된 글을 포함한 목록 조회와 soft delete
 - 운영위원회 백오피스: 활성 팀·팀원 조회 및 ADMIN CRUD
-- 교수 백오피스: 목록·등록·수정·삭제, 전공(VISUAL·INDUSTRY·DS) 선택, 캠퍼스 필터·↑↓ 표시 순서·프로필 이미지 및 연락처 CRUD
-- 교수 등록·수정 시 전공 필수. 기존 데이터는 전공 미지정(null)으로 유지하며 관리 화면에서 선택하여 저장
+- 교수 백오피스: 목록·등록·수정·삭제, 주전공·부전공 자유 입력, 캠퍼스 필터·↑↓ 표시 순서·프로필 이미지 및 연락처 CRUD
+- 교수 등록·수정 시 주전공 필수·부전공 선택, 각각 최대 64자. 빈 부전공은 null로 저장한다. 기존 전공 미지정 데이터는 주전공 null을 유지하며 관리 화면에서 입력하여 저장
 - 작품 백오피스: 목록·등록·수정·삭제, 이미지 업로드·YouTube 영상·파일 순서·태그 연결 관리
 - 해시태그는 작품 편집에서 관리하며 별도 관리자 메뉴·페이지 없음
 
@@ -60,7 +60,7 @@
 | GET /admin/projects/new | 작품 등록 | 디자이너·작품명·유형·본문·파일·태그 입력 |
 | GET /admin/projects/{id} | 작품 수정 | 작품 정보·파일·태그 수정, 디자이너는 읽기 전용 |
 | GET /admin/professors | 교수 | 캠퍼스 필터·20건 단위 목록·↑↓ 순서 변경 |
-| GET /admin/professors/new | 교수 등록 | 이름·캠퍼스·연구실 주소 입력 |
+| GET /admin/professors/new | 교수 등록 | 이름·캠퍼스·연구실 주소·주전공·부전공 입력, 선택 프로필 이미지 업로드 |
 | GET /admin/professors/{id} | 교수 수정 | 기본 정보·연락처 CRUD·교수 삭제 |
 | GET /admin/guestbooks | 방명록 | 삭제 포함 목록·20건 페이지·KST 작성일·삭제 상태 |
 | POST /admin/guestbooks/{id}/delete | 방명록 삭제 | ADMIN 세션·CSRF 검증 후 soft delete |
@@ -170,7 +170,7 @@
 
 소스: [초기 Flyway 스키마](../src/main/resources/db/migration/core/V20261003_01__CREATE_PUBLIC_SCHEMA_INIT.sql), [BaseEntity.kt](../src/main/kotlin/com/dc2026/exhibition/common/entity/BaseEntity.kt)
 
-아래는 DB 스키마 필드다. API 필드와 별개이며 스키마 제약과 API 오류 처리는 각 계층의 구현을 따른다. 공통 감사 필드·교수 프로필 이미지 URL·디자이너 연락처 URL·작품 썸네일 URL·User designer_id를 제외한 필드는 모두 NOT NULL이다.
+아래는 모든 core Flyway 마이그레이션을 적용한 DB 스키마 필드다. API 필드와 별개이며 스키마 제약과 API 오류 처리는 각 계층의 구현을 따른다. 공통 감사 필드·교수 프로필 이미지 URL·교수 전공·디자이너 연락처 URL·작품 썸네일 URL·User designer_id를 제외한 필드는 모두 NOT NULL이다.
 
 | 테이블 | 주요 컬럼 및 SQL 타입 | 관계·제약 |
 |---|---|---|
@@ -183,7 +183,7 @@
 | project_files | project_id uuid, file_type varchar(255), priority integer DEFAULT 0, url varchar(255) | project_id → projects, 활성 프로젝트별 priority·url 각각 고유 |
 | hashtags | name varchar(255), usage_count bigint DEFAULT 0 | 활성 name 고유 |
 | project_hashtags | project_id uuid, hashtag_id uuid | projects·hashtags 참조, 활성 hashtag_id + project_id 고유 |
-| professors | name varchar(255), campus varchar(255), lab_address varchar(255), priority bigint, profile_image_url varchar(255) NULL | priority > 0, 활성 priority 고유 |
+| professors | name varchar(255), campus varchar(255), lab_address varchar(255), priority bigint, profile_image_url varchar(255) NULL, primary_major varchar(64) NULL, secondary_major varchar(64) NULL | priority > 0, 활성 priority 고유, 기존 주전공 미지정 보존을 위해 DB 전공 컬럼은 nullable |
 | professor_contacts | professor_id uuid, type varchar(255), value varchar(255) | professor_id → professors |
 | guestbooks | author_name varchar(255), content text | 방명록 |
 | committee_teams | name varchar(255) | 활성 행만 name 고유 |
@@ -214,6 +214,7 @@
 - ProfessorService: 교수·연락처 CRUD. 변경 시 부모 교수 findActiveForUpdate 잠금, 삭제는 같은 트랜잭션에서 연락처까지 soft delete
 - 교수 순서: `V20261010_01__PROFESSOR_PRIORITY.sql`로 기존 행 초기화·NOT NULL·양수 CHECK·활성 unique index 적용
 - 교수 프로필 이미지: `V20261010_02__PROFESSOR_PROFILE_IMAGE.sql`로 nullable URL 컬럼 추가, 기존 데이터 NULL 유지
+- 교수 전공: `V20261026_01__PROFESSOR_TEXT_MAJORS.sql`로 주전공·부전공 varchar(64) 컬럼 추가 후 기존 Enum 값을 주전공에 변환하고 major_type·CHECK 제거. [데이터 변환·배포 절차](professor-text-majors.md) 참고
 - 디자이너 연락처: `V20261011_01__DESIGNER_CONTACT_URL.sql`로 nullable URL 컬럼 추가, 기존 데이터 NULL 유지
 - 교수 등록·순서 변경은 트랜잭션 advisory lock으로 직렬화. 순서 교환은 양수 임시 슬롯을 사용해 즉시 unique 검사 충돌 방지
 - ProjectService: 작품 CRUD·파일 순서·태그 연결 관리. 읽기는 QueryDSL DTO projection, 저장 시 파일·태그 차이만 반영
