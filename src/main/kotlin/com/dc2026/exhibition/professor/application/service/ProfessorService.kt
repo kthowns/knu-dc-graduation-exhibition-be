@@ -33,10 +33,12 @@ class ProfessorService(private val repository: ProfessorRepository) {
     @Transactional @PreAuthorize("hasRole('ADMIN')")
     fun create(request: CreateProfessorRequest): ProfessorResponse {
         validate(request.name, request.campus, request.labAddress)
-        val majorType = request.majorType ?: badRequest()
+        val primaryMajor = request.primaryMajor
+        if (primaryMajor.isNullOrBlank() || primaryMajor.length > 64 || (request.secondaryMajor?.length ?: 0) > 64) badRequest()
+        val secondaryMajor = request.secondaryMajor?.takeIf { it.isNotBlank() }
         val imageUrl = normalizeImageUrl(request.profileImageUrl)
         repository.lockOrder()
-        val professor = repository.saveAndFlush(Professor(request.name, request.campus, request.labAddress, repository.nextPriority(), imageUrl, majorType))
+        val professor = repository.saveAndFlush(Professor(request.name, request.campus, request.labAddress, repository.nextPriority(), imageUrl, primaryMajor, secondaryMajor))
         return repository.findResponse(requireNotNull(professor.id)) ?: notFound()
     }
 
@@ -44,13 +46,16 @@ class ProfessorService(private val repository: ProfessorRepository) {
     fun update(id: UUID, request: UpdateProfessorRequest): ProfessorResponse {
         val professor = activeForUpdate(id)
         validate(request.name, request.campus, request.labAddress)
-        val majorType = request.majorType ?: badRequest()
+        val primaryMajor = request.primaryMajor
+        if (primaryMajor.isNullOrBlank() || primaryMajor.length > 64 || (request.secondaryMajor?.length ?: 0) > 64) badRequest()
+        val secondaryMajor = request.secondaryMajor?.takeIf { it.isNotBlank() }
         val imageUrl = normalizeImageUrl(request.profileImageUrl)
         professor.name = request.name
         professor.campus = request.campus
         professor.labAddress = request.labAddress
         professor.profileImageUrl = imageUrl
-        professor.majorType = majorType
+        professor.primaryMajor = primaryMajor
+        professor.secondaryMajor = secondaryMajor
         repository.flush()
         return repository.findResponse(id) ?: notFound()
     }
