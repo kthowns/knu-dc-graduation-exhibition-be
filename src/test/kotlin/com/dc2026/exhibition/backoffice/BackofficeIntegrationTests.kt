@@ -252,6 +252,7 @@ class BackofficeIntegrationTests {
                 null, listOf(SimpleGrantedAuthority("ROLE_ADMIN"))))).with(csrf()))
             .andExpect(status().isCreated).andReturn().response
         val url = JsonMapper.builder().build().readTree(response.contentAsString).get("url").stringValue()
+        assertTrue(url.startsWith("/api/images/"))
         try {
             val image = mvc.perform(mockGet(url)).andExpect(status().isOk).andReturn().response
             kotlin.test.assertContentEquals(output.toByteArray(), image.contentAsByteArray)

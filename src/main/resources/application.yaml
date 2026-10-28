@@ -23,7 +23,7 @@ spring:
 storage:
   local:
     directory: ./uploads
-    public-base-url: /images
+    public-base-url: /api/images
 server:
   servlet:
     session:

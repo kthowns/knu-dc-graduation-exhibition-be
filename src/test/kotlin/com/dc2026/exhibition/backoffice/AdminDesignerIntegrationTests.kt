@@ -79,12 +79,12 @@ class AdminDesignerIntegrationTests {
         assertEquals(1, designers.getDesigner(id).contacts.size)
         for (type in listOf("BLACK", "HOVERED")) {
             mvc.perform(post("$created/icons").with(authentication(actor)).with(csrf())
-                .param("type", type).param("url", "/images/$type.png")).andExpect(status().is3xxRedirection)
+                .param("type", type).param("url", "/api/images/$type.png")).andExpect(status().is3xxRedirection)
         }
         val icon = designers.getDesigner(id).icons.first()
         mvc.perform(post("$created/icons/${icon.id}").with(authentication(actor)).with(csrf())
-            .param("type", icon.type.name).param("url", "/images/replaced.png")).andExpect(status().is3xxRedirection)
-        assertTrue(designers.getDesigner(id).icons.any { it.url == "/images/replaced.png" })
+            .param("type", icon.type.name).param("url", "/api/images/replaced.png")).andExpect(status().is3xxRedirection)
+        assertTrue(designers.getDesigner(id).icons.any { it.url == "/api/images/replaced.png" })
         mvc.perform(post("$created/icons").with(authentication(actor)).with(csrf())
             .param("type", "BLACK").param("url", "javascript:alert(1)"))
             .andExpect(status().is3xxRedirection)

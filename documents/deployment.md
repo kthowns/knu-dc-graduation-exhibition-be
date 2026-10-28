@@ -39,7 +39,9 @@
 - 배포 사용자: 비밀번호 없는 sudo·배포 경로 쓰기 권한, 로그인 shell은 bash
 - 외부 네트워크: `dc-exhibition-be-net` 생성
 - Nginx: 같은 네트워크 연결, upstream `dc-exhibition-api:8080`
-- Nginx: `/images/` 요청도 API로 전달
+- Nginx: `/api/images/` 요청도 API로 전달
+- 이미지 경로 전환: `/images/`는 FE로 전달하고 `/api/images/`는 경로를 유지하여 API로 전달. 배포 전 Nginx 라우팅을 반영
+- Flyway `V20261028_01`이 기존 로컬 이미지 URL을 `/api/images/`로 변경. 실제 업로드 파일 위치는 유지
 - 서버 GHCR 로그인: 배포 스크립트에서 자동 실행
 - main 브랜치 보호: `Test` 필수 검사 등록
 

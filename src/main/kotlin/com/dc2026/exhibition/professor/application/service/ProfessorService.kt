@@ -116,7 +116,7 @@ class ProfessorService(private val repository: ProfessorRepository) {
         val url = value?.trim()?.takeIf { it.isNotBlank() } ?: return null
         if (url.length > 255) badRequest()
         val uri = try { URI(url) } catch (_: Exception) { badRequest() }
-        if (!(url.startsWith("/images/") && !url.contains("..")) &&
+        if (!(url.startsWith("/api/images/") && !url.contains("..")) &&
             !(uri.scheme in setOf("http", "https") && uri.host != null && uri.userInfo == null)) badRequest()
         return url
     }

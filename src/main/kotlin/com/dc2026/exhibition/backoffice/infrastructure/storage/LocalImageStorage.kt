@@ -19,7 +19,7 @@ import org.slf4j.LoggerFactory
 @ConfigurationProperties("storage.local")
 data class LocalStorageProperties(
     val directory: String = "./uploads",
-    val publicBaseUrl: String = "/images"
+    val publicBaseUrl: String = "/api/images"
 )
 
 @Component
@@ -58,6 +58,6 @@ class LocalImageStorage(private val properties: LocalStorageProperties) : ImageS
 class LocalImageResourceConfig(private val properties: LocalStorageProperties) : WebMvcConfigurer {
     override fun addResourceHandlers(registry: ResourceHandlerRegistry) {
         val location = Path.of(properties.directory).toAbsolutePath().normalize().toUri().toString().trimEnd('/') + "/"
-        registry.addResourceHandler("/images/**").addResourceLocations(location)
+        registry.addResourceHandler("/api/images/**").addResourceLocations(location)
     }
 }
