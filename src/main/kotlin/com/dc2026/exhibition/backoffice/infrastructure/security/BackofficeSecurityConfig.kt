@@ -25,7 +25,7 @@ class BackofficeSecurityConfig {
             authorizeHttpRequests {
                 authorize("/admin/login", permitAll)
                 authorize("/admin/assets/**", permitAll)
-                documentationPaths.forEach { authorize(it, hasAnyRole("ADMIN", "DESIGNER")) }
+                documentationPaths.forEach { authorize(it, hasRole("ADMIN")) }
                 authorize("/admin", hasAnyRole("ADMIN", "DESIGNER"))
                 authorize("/admin/", hasAnyRole("ADMIN", "DESIGNER"))
                 authorize("/admin/designers/new", hasRole("ADMIN"))

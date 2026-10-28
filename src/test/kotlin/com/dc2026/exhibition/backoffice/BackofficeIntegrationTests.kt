@@ -107,7 +107,11 @@ class BackofficeIntegrationTests {
         assertTrue(Regex("<dt>작품 수</dt>\\s*<dd>0</dd>").containsMatchIn(dashboard.body()))
         assertTrue(!dashboard.body().contains("디자이너 계정 수"))
         assertEquals(200, get(client, "/admin/designers/$designerId").statusCode())
-        assertEquals(200, get(client, "/api/api-spec").statusCode())
+        for (path in listOf("/api/my-docs", "/api/swagger-ui/index.html", "/api/swagger-ui/swagger-ui.css",
+            "/api/swagger-ui/swagger-ui-bundle.js", "/api/swagger-ui/swagger-initializer.js",
+            "/api/api-spec", "/api/api-spec/swagger-config", "/api/api-spec.yaml")) {
+            assertEquals(403, get(client, path).statusCode(), path)
+        }
         assertEquals(403, get(client, "/admin/users").statusCode())
         TransactionTemplate(transactions).execute {
             val accountId = em.createNativeQuery("select id from users where username = ?1", UUID::class.java)

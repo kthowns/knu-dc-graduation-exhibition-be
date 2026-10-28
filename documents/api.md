@@ -13,7 +13,7 @@
 
 ### Swagger / OpenAPI
 
-- `/admin/login`에서 ADMIN 또는 DESIGNER 계정으로 로그인한 뒤 `/api/my-docs`로 접속한다.
+- `/admin/login`에서 ADMIN 계정으로 로그인한 뒤 `/api/my-docs`로 접속한다. DESIGNER는 문서에 접근할 수 없다.
 - OpenAPI JSON: `/api/api-spec`, YAML: `/api/api-spec.yaml`.
 - UI와 명세·설정·정적 리소스 모두 백오피스 세션으로 보호하며 JWT 헤더만으로는 접근할 수 없다. 계정 만료와 로그아웃 시 접근 권한도 해제된다.
 - 문서에는 `/api/v1/**`만 포함한다. 백오피스 HTML 화면과 Actuator는 제외한다.

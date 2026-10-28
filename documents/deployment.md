@@ -41,7 +41,7 @@
 - 외부 네트워크: `dc-exhibition-be-net` 생성
 - Nginx: 같은 네트워크 연결, upstream `dc-exhibition-api:8080`
 - Nginx: `/api/my-docs`, `/api/swagger-ui/`, `/api/api-spec`, `/api/api-spec/`, `/api/api-spec.yaml`을 경로를 유지하여 API로 전달. 기존 `/admin/` 라우팅도 유지
-- API 문서는 ADMIN·DESIGNER 백오피스 세션이 필요. `.env`의 `API_DOCS_ENABLED=false`로 UI·명세 비활성화 가능
+- API 문서는 ADMIN 백오피스 세션만 허용. `.env`의 `API_DOCS_ENABLED=false`로 UI·명세 비활성화 가능
 - Nginx: `/api/images/` 요청도 API로 전달
 - 이미지 경로 전환: `/images/`는 FE로 전달하고 `/api/images/`는 경로를 유지하여 API로 전달. 배포 전 Nginx 라우팅을 반영
 - Flyway `V20261028_01`이 기존 로컬 이미지 URL을 `/api/images/`로 변경. 실제 업로드 파일 위치는 유지
