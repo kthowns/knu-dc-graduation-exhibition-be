@@ -88,6 +88,49 @@ class QuerydslProjectionIntegrationTests {
         assertEquals(0, em.unwrap(Session::class.java).statistics.entityCount)
     }
 
+    @Test fun `designer summaries page designers with all active icons and retain empty icon lists`() {
+        val existingCount = requireNotNull(designers.getDesignerSummaries(0, 1, DesignerMajorType.INDUSTRIAL).totalElements)
+        val first = Designer("summary-first", "private description", DesignerMajorType.INDUSTRIAL, "First English")
+        val second = Designer("summary-second", "description", DesignerMajorType.INDUSTRIAL, "Second English")
+        val deleted = Designer("summary-deleted", "description", DesignerMajorType.INDUSTRIAL, "Deleted").apply { delete(actor) }
+        val otherMajor = Designer("summary-visual", "description", DesignerMajorType.VISUAL, "Visual")
+        listOf(first, second, deleted, otherMajor).forEach(em::persist)
+        val black = DesignerIcon(first, "/api/images/black.png", DesignerIconType.BLACK)
+        val hovered = DesignerIcon(first, "/api/images/hovered.png", DesignerIconType.HOVERED)
+        val deletedIcon = DesignerIcon(second, "/api/images/deleted.png", DesignerIconType.BLACK).apply { delete(actor) }
+        listOf(black, hovered, deletedIcon).forEach(em::persist)
+        em.persist(DesignerContact(first, DesignerContactType.EMAIL, "private@example.com"))
+        em.flush()
+        // Fix ordering explicitly so the pagination assertions do not depend on clock resolution.
+        em.createNativeQuery("UPDATE designers SET created_at = :time WHERE id = :id")
+            .setParameter("time", Instant.parse("2000-01-01T00:00:00Z")).setParameter("id", first.id).executeUpdate()
+        em.createNativeQuery("UPDATE designers SET created_at = :time WHERE id = :id")
+            .setParameter("time", Instant.parse("2000-01-02T00:00:00Z")).setParameter("id", second.id).executeUpdate()
+        em.clear()
+
+        val page = designers.getDesignerSummaries(0, 1, DesignerMajorType.INDUSTRIAL)
+        val summary = page.content.single()
+        assertEquals(first.id, summary.id)
+        assertEquals(first.name, summary.name)
+        assertEquals("First English", summary.englishName)
+        assertEquals(DesignerMajorType.INDUSTRIAL, summary.majorType)
+        assertEquals(setOf(black.id, hovered.id), summary.icons.map { it.id }.toSet())
+        assertEquals(existingCount + 2, page.totalElements)
+        assertTrue(page.hasNext)
+        val next = designers.getDesignerSummaries(1, 1, DesignerMajorType.INDUSTRIAL)
+        assertEquals(second.id, next.content.single().id)
+        assertTrue(next.content.single().icons.isEmpty())
+        assertEquals(existingCount > 0, next.hasNext)
+        assertTrue(designers.getDesignerSummaries((existingCount + 2).toInt(), 1, DesignerMajorType.INDUSTRIAL).content.isEmpty())
+        assertEquals(0, em.unwrap(Session::class.java).statistics.entityCount)
+
+        // Backoffice still receives its full response, including contact counts.
+        val admin = designers.getDesigners(0, 1, DesignerMajorType.INDUSTRIAL).content.single()
+        assertEquals(first.id, admin.id)
+        assertEquals("private description", admin.description)
+        assertEquals("private@example.com", admin.contacts.single().content)
+    }
+
     @Test fun `guestbook public and admin projections preserve counts and deleted visibility`() {
         val active = Guestbook("active", "public")
         val deleted = Guestbook("deleted", "admin only").apply { delete(actor) }
