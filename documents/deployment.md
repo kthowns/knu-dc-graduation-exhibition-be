@@ -37,7 +37,7 @@
 
 - Docker·Compose(`up --wait` 지원), bash, tar 설치
 - 배포 사용자: 비밀번호 없는 sudo·배포 경로 쓰기 권한, 로그인 shell은 bash
-- 외부 네트워크: `dc-exhibition-net` 생성
+- 외부 네트워크: `dc-exhibition-be-net` 생성
 - Nginx: 같은 네트워크 연결, upstream `dc-exhibition-api:8080`
 - Nginx: `/images/` 요청도 API로 전달
 - 서버 GHCR 로그인: 배포 스크립트에서 자동 실행
@@ -53,7 +53,7 @@ compose pull dc-exhibition-api
 compose up -d --wait --wait-timeout 300
 ```
 
-- API·DB: `dc-exhibition-net`만 사용, 호스트 포트 미공개
+- API·DB: `dc-exhibition-be-net`만 사용, 호스트 포트 미공개
 - 이미지: `WORK_DIRECTORY/uploads/`를 API의 `/app/uploads`에 연결
 - 업로드 디렉토리: 배포 스크립트에서 생성, 앱 UID·GID `10001`에 쓰기 권한 부여
 - ERROR 로그: `WORK_DIRECTORY/logs/`를 `/app/logs`에 연결, 배포 스크립트에서 앱 UID·GID `10001` 소유·0700 권한으로 생성

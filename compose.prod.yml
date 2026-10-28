@@ -18,7 +18,7 @@ services:
       retries: 20
       start_period: 30s
     networks:
-      - dc-exhibition-net
+      - dc-exhibition-be-net
 
   dc-exhibition-api:
     image: "${REGISTRY}/${REPOSITORY}/${IMAGE_NAME}:latest"
@@ -42,12 +42,12 @@ services:
         condition: service_healthy
     stop_grace_period: 30s
     networks:
-      - dc-exhibition-net
+      - dc-exhibition-be-net
 
 volumes:
   postgres-data:
 
 networks:
-  dc-exhibition-net:
+  dc-exhibition-be-net:
     external: true
-    name: dc-exhibition-net
+    name: dc-exhibition-be-net
