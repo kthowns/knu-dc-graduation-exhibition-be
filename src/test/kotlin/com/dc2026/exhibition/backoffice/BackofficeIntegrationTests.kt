@@ -107,6 +107,11 @@ class BackofficeIntegrationTests {
         assertTrue(Regex("<dt>작품 수</dt>\\s*<dd>0</dd>").containsMatchIn(dashboard.body()))
         assertTrue(!dashboard.body().contains("디자이너 계정 수"))
         assertEquals(200, get(client, "/admin/designers/$designerId").statusCode())
+        for (path in listOf("/api/my-docs", "/api/swagger-ui/index.html", "/api/swagger-ui/swagger-ui.css",
+            "/api/swagger-ui/swagger-ui-bundle.js", "/api/swagger-ui/swagger-initializer.js",
+            "/api/api-spec", "/api/api-spec/swagger-config", "/api/api-spec.yaml")) {
+            assertEquals(403, get(client, path).statusCode(), path)
+        }
         assertEquals(403, get(client, "/admin/users").statusCode())
         TransactionTemplate(transactions).execute {
             val accountId = em.createNativeQuery("select id from users where username = ?1", UUID::class.java)
@@ -224,6 +229,57 @@ class BackofficeIntegrationTests {
         assertEquals(200, jwtLogin.statusCode())
         val issued = JsonMapper.builder().build().readTree(jwtLogin.body()).get("data").get("accessToken").stringValue()
         assertTrue(jwt.validateToken(issued))
+    }
+
+    @Test
+    fun `documentation requires backoffice session and serves UI resources and only public API schemas`() {
+        val client = client()
+        val paths = listOf("/api/my-docs", "/api/swagger-ui/index.html", "/api/swagger-ui/swagger-ui.css",
+            "/api/swagger-ui/swagger-ui-bundle.js", "/api/swagger-ui/swagger-initializer.js",
+            "/api/api-spec", "/api/api-spec/swagger-config", "/api/api-spec.yaml")
+        val token = jwt.generateAccessToken(admin.id!!, UserRole.ADMIN)
+        for (path in paths) {
+            val anonymous = get(client, path)
+            assertEquals(302, anonymous.statusCode(), path)
+            assertTrue(anonymous.headers().firstValue("Location").orElse("").endsWith("/admin/login"), path)
+            val request = HttpRequest.newBuilder(uri(path)).header("Authorization", "Bearer $token").GET().build()
+            assertEquals(302, client.send(request, HttpResponse.BodyHandlers.ofString()).statusCode(), path)
+        }
+        login(client)
+        val entry = get(client, "/api/my-docs")
+        assertEquals(302, entry.statusCode())
+        assertTrue(entry.headers().firstValue("Location").orElse("").contains("/api/swagger-ui/index.html"))
+        paths.filter { it != "/api/my-docs" }.forEach { assertEquals(200, get(client, it).statusCode(), it) }
+
+        val mapper = JsonMapper.builder().build()
+        val spec = mapper.readTree(get(client, "/api/api-spec").body())
+        val documentedPaths = spec.get("paths").propertyNames().asSequence().toList()
+        assertTrue(documentedPaths.isNotEmpty())
+        assertTrue(documentedPaths.all { it.startsWith("/api/v1/") })
+        assertNotNull(spec.get("paths").get("/api/v1/designers"))
+        assertNotNull(spec.get("components").get("schemas").get("DesignerSummaryResponse"))
+        val config = mapper.readTree(get(client, "/api/api-spec/swagger-config").body())
+        assertEquals("/api/api-spec", config.get("url").stringValue())
+        assertTrue(get(client, "/api/swagger-ui/swagger-initializer.js").body().contains("/api/api-spec/swagger-config"))
+
+        post(client, "/admin/logout", mapOf("_csrf" to csrf(get(client, "/admin"))))
+        assertEquals(302, get(client, "/api/api-spec").statusCode())
+    }
+
+    @Test
+    fun `documentation revokes expired sessions and rejects unsupported roles`() {
+        val client = client()
+        login(client)
+        TransactionTemplate(transactions).execute {
+            em.find(User::class.java, admin.id!!).expiredAt = Instant.now().minusSeconds(1)
+        }
+        val expired = get(client, "/api/api-spec")
+        assertEquals(302, expired.statusCode())
+        assertTrue(expired.headers().firstValue("Location").orElse("").endsWith("/admin/login?expired"))
+        val mvc = MockMvcBuilders.webAppContextSetup(context)
+            .apply<DefaultMockMvcBuilder>(springSecurity()).build()
+        mvc.perform(mockGet("/api/api-spec").with(user("viewer").roles("USER")))
+            .andExpect(status().isForbidden)
     }
 
     @Test

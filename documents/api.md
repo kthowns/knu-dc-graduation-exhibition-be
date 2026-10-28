@@ -1,6 +1,6 @@
 # 전시 REST API 명세서
 
-> **최신화일**: 2026-10-26
+> **최신화일**: 2026-10-29
 > **Base URL**: `/api/v1`
 > **기준**: 현재 Controller, DTO 및 Service 구현
 
@@ -10,6 +10,16 @@
 - 로그인은 `POST /api/v1/auth/login`에서 JWT accessToken을 발급한다.
 - 방명록은 익명 작성 POST를 제공한다. 그 외 전시 데이터 생성·수정·삭제 REST 엔드포인트는 없다.
 - 경로 ID는 UUID, 날짜 응답은 Instant다.
+
+### Swagger / OpenAPI
+
+- `/admin/login`에서 ADMIN 계정으로 로그인한 뒤 `/api/my-docs`로 접속한다. DESIGNER는 문서에 접근할 수 없다.
+- OpenAPI JSON: `/api/api-spec`, YAML: `/api/api-spec.yaml`.
+- UI와 명세·설정·정적 리소스 모두 백오피스 세션으로 보호하며 JWT 헤더만으로는 접근할 수 없다. 계정 만료와 로그아웃 시 접근 권한도 해제된다.
+- 문서에는 `/api/v1/**`만 포함한다. 백오피스 HTML 화면과 Actuator는 제외한다.
+- 문서 로그인 세션은 API 호출의 JWT 인증을 대체하지 않는다. Swagger의 Authorize에서 JWT를 선택적으로 지정할 수 있으며 공개 API는 토큰 없이 호출할 수 있다.
+- Try it out은 실제 서버로 요청한다. 운영 서버에서 방명록 작성 시 운영 데이터가 생성된다.
+- `API_DOCS_ENABLED=false`로 UI와 명세를 모두 비활성화할 수 있다. 기본값은 true다.
 
 ### 응답
 

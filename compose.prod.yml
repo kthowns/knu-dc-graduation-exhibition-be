@@ -29,6 +29,7 @@ services:
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      API_DOCS_ENABLED: ${API_DOCS_ENABLED:-true}
       LOGGING_FILE_PATH: /app/logs
       DB_HOST: dc-exhibition-db
       DB_PORT: '5432'
