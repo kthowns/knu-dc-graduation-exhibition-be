@@ -33,6 +33,29 @@ class DesignerRepositoryImpl(
         designer.id, designer.name, designer.majorType)).from(designer).where(designer.deletedAt.isNull)
         .orderBy(designer.name.asc(), designer.id.asc()).fetch()
 
+    override fun findSummaries(pageable: Pageable, majorType: DesignerMajorType?): PageImpl<DesignerSummaryResponse> {
+        val predicate = designer.deletedAt.isNull.and(majorType?.let(designer.majorType::eq))
+        // Apply pagination to designers before joining their one-to-many icons.
+        val ids = query.select(designer.id).from(designer).where(predicate)
+            .orderBy(designer.createdAt.asc(), designer.id.asc())
+            .offset(pageable.offset).limit(pageable.pageSize.toLong()).fetch()
+        val total = query.select(designer.count()).from(designer).where(predicate).fetchOne() ?: 0L
+        if (ids.isEmpty()) return PageImpl(emptyList(), pageable, total)
+
+        val summaryProjection = Projections.constructor(DesignerSummaryResponse::class.java,
+            designer.id, designer.name, designer.englishName, designer.majorType)
+        val nullableIconProjection = iconProjection.skipNulls()
+        val rows = query.select(summaryProjection, nullableIconProjection).from(designer)
+            .leftJoin(designerIcon).on(designerIcon.designer.id.eq(designer.id), designerIcon.deletedAt.isNull)
+            .where(designer.id.`in`(ids), designer.deletedAt.isNull)
+            .orderBy(designer.createdAt.asc(), designer.id.asc(), designerIcon.createdAt.asc(), designerIcon.id.asc())
+            .fetch()
+        val content = rows.groupBy { requireNotNull(it.get(summaryProjection)) }.map { (summary, children) ->
+            summary.copy(icons = children.mapNotNull { it.get(nullableIconProjection) })
+        }
+        return PageImpl(content, pageable, total)
+    }
+
     override fun findResponses(pageable: Pageable, majorType: DesignerMajorType?): PageImpl<DesignerResponse> {
         val predicate = designer.deletedAt.isNull.and(majorType?.let(designer.majorType::eq))
         val rows = query.select(designerProjection).from(designer).where(predicate)

@@ -63,6 +63,17 @@ data class UpdateDesignerIconRequest(
     val type: DesignerIconType
 )
 
+data class DesignerSummaryResponse(
+    val id: UUID,
+    val name: String,
+    val englishName: String,
+    val majorType: DesignerMajorType,
+    val icons: List<DesignerIconResponse> = emptyList()
+) {
+    constructor(id: UUID, name: String, englishName: String, majorType: DesignerMajorType) :
+        this(id, name, englishName, majorType, emptyList())
+}
+
 data class DesignerResponse(
     val id: UUID,
     val name: String,

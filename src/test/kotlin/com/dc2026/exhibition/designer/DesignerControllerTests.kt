@@ -11,6 +11,7 @@ import com.dc2026.exhibition.designer.domain.model.DesignerMajorType
 import com.dc2026.exhibition.designer.presentation.controller.DesignerController
 import com.dc2026.exhibition.designer.presentation.dto.DesignerContactResponse
 import com.dc2026.exhibition.designer.presentation.dto.DesignerIconResponse
+import com.dc2026.exhibition.designer.presentation.dto.DesignerSummaryResponse
 import com.dc2026.exhibition.designer.presentation.dto.DesignerResponse
 import com.dc2026.exhibition.designer.presentation.exception.DesignerRequestExceptionHandler
 import org.junit.jupiter.api.BeforeEach
@@ -36,27 +37,36 @@ class DesignerControllerTests {
 
     @Test
     fun `list returns page data with default pagination`() {
-        val response = designer()
-        `when`(service.getDesigners(0, 20, null)).thenReturn(PageResponse(
+        val detail = designer()
+        val response = DesignerSummaryResponse(detail.id, detail.name, detail.englishName, detail.majorType, detail.icons)
+        `when`(service.getDesignerSummaries(0, 20, null)).thenReturn(PageResponse(
             content = listOf(response), totalPages = 1, size = 20,
             totalElements = 1L, page = 0, hasNext = false
         ))
         mvc.perform(get("/api/v1/designers"))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.data.content[0].id").value(response.id.toString()))
+            .andExpect(jsonPath("$.data.content[0].name").value(response.name))
+            .andExpect(jsonPath("$.data.content[0].englishName").value(response.englishName))
+            .andExpect(jsonPath("$.data.content[0].majorType").value(response.majorType.name))
+            .andExpect(jsonPath("$.data.content[0].icons").isArray)
+            .andExpect(jsonPath("$.data.content[0].contacts").doesNotExist())
+            .andExpect(jsonPath("$.data.content[0].description").doesNotExist())
+            .andExpect(jsonPath("$.data.content[0].createdAt").doesNotExist())
+            .andExpect(jsonPath("$.data.content[0].updatedAt").doesNotExist())
             .andExpect(jsonPath("$.data.page").value(0))
-        verify(service).getDesigners(0, 20, null)
+        verify(service).getDesignerSummaries(0, 20, null)
     }
 
     @Test
     fun `list forwards page size and major filter`() {
-        `when`(service.getDesigners(1, 10, DesignerMajorType.INDUSTRIAL)).thenReturn(PageResponse(
+        `when`(service.getDesignerSummaries(1, 10, DesignerMajorType.INDUSTRIAL)).thenReturn(PageResponse(
             content = emptyList(), totalPages = 1, size = 10,
             totalElements = 0L, page = 1, hasNext = false
         ))
         mvc.perform(get("/api/v1/designers").param("page", "1").param("size", "10").param("majorType", "INDUSTRIAL"))
             .andExpect(status().isOk)
-        verify(service).getDesigners(1, 10, DesignerMajorType.INDUSTRIAL)
+        verify(service).getDesignerSummaries(1, 10, DesignerMajorType.INDUSTRIAL)
     }
 
     @Test

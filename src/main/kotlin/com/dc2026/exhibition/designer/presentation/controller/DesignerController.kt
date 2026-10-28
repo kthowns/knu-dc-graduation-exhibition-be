@@ -7,6 +7,7 @@ import com.dc2026.exhibition.designer.domain.model.DesignerMajorType
 import com.dc2026.exhibition.designer.presentation.dto.DesignerContactResponse
 import com.dc2026.exhibition.designer.presentation.dto.DesignerIconResponse
 import com.dc2026.exhibition.designer.presentation.dto.DesignerResponse
+import com.dc2026.exhibition.designer.presentation.dto.DesignerSummaryResponse
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -26,8 +27,8 @@ class DesignerController(
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int,
         @RequestParam(required = false) majorType: DesignerMajorType?
-    ): ResponseEntity<ApiResponse<PageResponse<DesignerResponse>>> {
-        return ApiResponse.ok(data = designerService.getDesigners(page, size, majorType))
+    ): ResponseEntity<ApiResponse<PageResponse<DesignerSummaryResponse>>> {
+        return ApiResponse.ok(data = designerService.getDesignerSummaries(page, size, majorType))
     }
 
     @GetMapping("/{designerId}")

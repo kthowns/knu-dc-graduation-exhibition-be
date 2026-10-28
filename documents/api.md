@@ -80,7 +80,7 @@
 
 | Method | 경로 | Query | 응답 data 타입 |
 |---|---|---|---|
-| GET | `/designers` | `page=0`, `size=20`, `majorType: DesignerMajorType?` | `PageResponse<DesignerResponse>` |
+| GET | `/designers` | `page=0`, `size=20`, `majorType: DesignerMajorType?` | `PageResponse<DesignerSummaryResponse>` |
 | GET | `/designers/{designerId}` | 없음 | `DesignerResponse` |
 | GET | `/designers/{designerId}/contacts` | 없음 | `List<DesignerContactResponse>` |
 | GET | `/designers/{designerId}/icons` | 없음 | `List<DesignerIconResponse>` |
@@ -215,6 +215,7 @@
 
 | DTO | 필드 |
 |---|---|
+| `DesignerSummaryResponse` | `id: UUID`, `name: String`, `englishName: String`, `majorType: DesignerMajorType`, `icons: List<DesignerIconResponse> = emptyList()` |
 | `DesignerResponse` | `id: UUID`, `name: String`, `description: String`, `majorType: DesignerMajorType`, `contacts: List<DesignerContactResponse> = emptyList()`, `icons: List<DesignerIconResponse> = emptyList()`, `createdAt: Instant`, `updatedAt: Instant`, `englishName: String` |
 | `DesignerContactResponse` | `id: UUID`, `designerId: UUID`, `type: DesignerContactType`, `content: String`, `createdAt: Instant`, `url: String?` |
 | `DesignerIconResponse` | `id: UUID`, `designerId: UUID`, `url: String`, `type: DesignerIconType`, `createdAt: Instant` |
