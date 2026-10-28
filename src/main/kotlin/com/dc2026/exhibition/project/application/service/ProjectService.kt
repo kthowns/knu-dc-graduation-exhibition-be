@@ -138,7 +138,7 @@ class ProjectService(private val repository: ProjectRepository, private val desi
             val url = if (it.fileType == ProjectFileType.VIDEO) YouTubeVideo.parse(it.url).url else {
                 val value = it.url.trim()
                 val uri = try { URI(value) } catch (_: Exception) { badRequest() }
-                if (!(value.startsWith("/images/") && !value.contains("..")) &&
+                if (!(value.startsWith("/api/images/") && !value.contains("..")) &&
                     !(uri.scheme in setOf("https", "http") && uri.host != null && uri.userInfo == null)) badRequest()
                 value
             }

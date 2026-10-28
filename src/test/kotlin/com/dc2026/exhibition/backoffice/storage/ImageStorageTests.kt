@@ -58,7 +58,7 @@ class ImageStorageTests {
     @Test fun `audit failure attempts deletion and preserves failure when deletion also fails`() {
         val storage = mock(ImageStorage::class.java)
         val audits = mock(ImageUploadAuditService::class.java)
-        val stored = StoredImage("/images/test.png")
+        val stored = StoredImage("/api/images/test.png")
         val original = IllegalStateException("audit failed")
         val cleanup = IllegalStateException("delete failed")
         val bytes = ByteArrayOutputStream().also { ImageIO.write(BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB), "png", it) }.toByteArray()

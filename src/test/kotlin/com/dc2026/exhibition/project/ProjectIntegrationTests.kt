@@ -75,7 +75,7 @@ class ProjectIntegrationTests {
     private fun update(project: ProjectDetailResponse, files: List<CreateProjectFileRequest>, tags: List<String>) =
         asAdmin { service.update(project.id, UpdateProjectRequest(title = project.title, type = project.type, content = "수정 본문", files = files, hashtags = tags), actorId) }
     private fun video(priority: Int = 0) = CreateProjectFileRequest(ProjectFileType.VIDEO, priority, "https://youtu.be/$videoId")
-    private fun image(priority: Int = 1) = CreateProjectFileRequest(ProjectFileType.IMAGE, priority, "/images/project.png")
+    private fun image(priority: Int = 1) = CreateProjectFileRequest(ProjectFileType.IMAGE, priority, "/api/images/project.png")
 
     @Test fun `admin CRUD renders YouTube iframe and never exposes a designer update control`() {
         val owner = owner()
@@ -107,13 +107,13 @@ class ProjectIntegrationTests {
 
     @Test fun `thumbnail must be an image and media counts are limited on create and update`() {
         val ownerId = owner().id
-        val images = (0 until 10).map { CreateProjectFileRequest(ProjectFileType.IMAGE, it, "/images/$it.png") }
+        val images = (0 until 10).map { CreateProjectFileRequest(ProjectFileType.IMAGE, it, "/api/images/$it.png") }
         val project = asAdmin { service.create(request(ownerId, "limits-${UUID.randomUUID()}", images, emptyList())
             .copy(thumbnailUrl = images[0].url), actorId) }
         assertEquals(images[0].url, project.thumbnailUrl)
         assertEquals(images[0].url, service.getProjects(0, 20, ownerId, null).content.single().thumbnailUrl)
         for (invalid in listOf(
-            images + CreateProjectFileRequest(ProjectFileType.IMAGE, 10, "/images/extra.png"),
+            images + CreateProjectFileRequest(ProjectFileType.IMAGE, 10, "/api/images/extra.png"),
             listOf(video(0), CreateProjectFileRequest(ProjectFileType.VIDEO, 1, "https://youtu.be/abcdefghijk"))
         )) {
             assertFailsWith<BusinessException> { create(ownerId = ownerId, files = invalid) }

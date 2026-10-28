@@ -32,11 +32,11 @@
 ### 이미지 저장
 
 - `POST /admin/uploads/images`: ADMIN 또는 DESIGNER 세션과 CSRF 토큰이 필요한 multipart 업로드. 파일 필드는 `file`
-- 성공: 파일 저장과 DB 감사 기록 커밋 후 HTTP 201, `{"url":"/images/<UUID>.png"}`. 반환 URL을 DesignerIcon·ProjectFile·Professor 프로필 이미지 URL에 저장
+- 성공: 파일 저장과 DB 감사 기록 커밋 후 HTTP 201, `{"url":"/api/images/<UUID>.png"}`. 반환 URL을 DesignerIcon·ProjectFile·Professor 프로필 이미지 URL에 저장
 - JPEG·PNG·GIF 지원, 파일당 최대 8MB·2,500만 픽셀. 파일명·요청 Content-Type 대신 실제 이미지 형식 검증
-- `GET /images/**`, `HEAD /images/**`: 인증 없이 이미지 제공. Spring ResourceHandler 사용
+- `GET /api/images/**`, `HEAD /api/images/**`: 인증 없이 이미지 제공. Spring ResourceHandler 사용
 - 기본 저장 위치: `./uploads`. `storage.local.directory`로 변경 가능
-- 기본 URL 접두사: `/images`. `storage.local.public-base-url`에 공개 도메인을 설정하면 절대 URL 반환
+- 기본 URL 접두사: `/api/images`. `storage.local.public-base-url`에 공개 도메인을 설정하면 절대 URL 반환
 - 저장소 계약: `ImageStorage.store(ImageFile): StoredImage`, `delete(StoredImage)`. 로컬 경로·MultipartFile을 계약에 노출하지 않으며 저장소 구현이 공개 URL 반환. delete는 업로드 실패 보상 처리용이며 REST 삭제 API 없음
 - 저장소 패키지: `backoffice/application/storage`, `backoffice/infrastructure/storage`
 - S3·R2 저장소 구현 및 브라우저 직접 업로드는 미구현

@@ -39,8 +39,8 @@ class SecurityConfig(
             sessionManagement { sessionCreationPolicy = SessionCreationPolicy.STATELESS }
             authorizeHttpRequests {
                 authorize("/api/v1/**", permitAll)
-                authorize(org.springframework.http.HttpMethod.GET, "/images/**", permitAll)
-                authorize(org.springframework.http.HttpMethod.HEAD, "/images/**", permitAll)
+                authorize(org.springframework.http.HttpMethod.GET, "/api/images/**", permitAll)
+                authorize(org.springframework.http.HttpMethod.HEAD, "/api/images/**", permitAll)
                 authorize(anyRequest, authenticated)
             }
             addFilterBefore<UsernamePasswordAuthenticationFilter>(jwtAuthenticationFilter())
