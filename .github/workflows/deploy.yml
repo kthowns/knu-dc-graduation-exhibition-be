@@ -50,10 +50,13 @@ jobs:
       - name: Create environment file
         env:
           ENV_FILE: ${{ secrets.ENV_FILE }}
+          IMAGE_NAME: ${{ secrets.IMAGE_NAME }}
         run: |
           : "${ENV_FILE:?ENV_FILE secret is required}"
+          : "${IMAGE_NAME:?IMAGE_NAME secret is required}"
           umask 077
           printf '%s\n' "$ENV_FILE" > .env
+          printf '\nREGISTRY=%s\nREPOSITORY=%s\nIMAGE_NAME=%s\n' "$REGISTRY" "$REPOSITORY" "$IMAGE_NAME" >> .env
 
       - name: Upload Compose and environment files
         uses: appleboy/scp-action@v1
@@ -70,9 +73,6 @@ jobs:
         uses: appleboy/ssh-action@v1
         env:
           WORK_DIRECTORY: ${{ secrets.WORK_DIRECTORY }}
-          REGISTRY: ${{ env.REGISTRY }}
-          REPOSITORY: ${{ env.REPOSITORY }}
-          IMAGE_NAME: ${{ secrets.IMAGE_NAME }}
           GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
           GHCR_PAT: ${{ secrets.GHCR_PAT }}
         with:
@@ -80,5 +80,5 @@ jobs:
           port: ${{ secrets.SSH_PORT || '22' }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
-          envs: WORK_DIRECTORY,REGISTRY,REPOSITORY,IMAGE_NAME,GHCR_USERNAME,GHCR_PAT
+          envs: WORK_DIRECTORY,GHCR_USERNAME,GHCR_PAT
           script_path: scripts/deploy.sh

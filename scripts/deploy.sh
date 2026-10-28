@@ -11,12 +11,11 @@ sudo -n chmod 0755 ./uploads
 sudo -n chmod 0700 ./logs
 
 compose() {
-  sudo -n --preserve-env=REGISTRY,REPOSITORY,IMAGE_NAME \
-    docker compose --env-file .env -f compose.prod.yml "$@"
+  sudo -n docker compose --env-file .env -f compose.prod.yml "$@"
 }
 
 printf '%s' "${GHCR_PAT:?GHCR_PAT is required}" \
-  | sudo -n docker login "$REGISTRY" --username "${GHCR_USERNAME:?GHCR_USERNAME is required}" --password-stdin
+  | sudo -n docker login ghcr.io --username "${GHCR_USERNAME:?GHCR_USERNAME is required}" --password-stdin
 
 compose pull dc-exhibition-api
 compose up -d --wait --wait-timeout 300
