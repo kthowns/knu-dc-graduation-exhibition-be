@@ -34,6 +34,7 @@ services:
       - "8080:8080"
     environment:
       SPRING_PROFILES_ACTIVE: local
+      API_DOCS_ENABLED: ${API_DOCS_ENABLED:-true}
       LOGGING_FILE_PATH: /app/logs
       SPRING_DATASOURCE_URL: jdbc:postgresql://dc-exhibition-db:5432/${POSTGRES_DB:?POSTGRES_DB is required}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:?POSTGRES_USER is required}

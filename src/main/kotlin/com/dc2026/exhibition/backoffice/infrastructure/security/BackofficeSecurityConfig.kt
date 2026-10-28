@@ -19,12 +19,13 @@ class BackofficeSecurityConfig {
         http: HttpSecurity, adminAuthenticationProvider: AdminAuthenticationProvider, users: AdminUserRepository
     ): SecurityFilterChain {
         http {
-            securityMatcher("/admin", "/admin/**")
+            securityMatcher("/admin", "/admin/**", *documentationPaths)
             authenticationManager = ProviderManager(adminAuthenticationProvider)
             sessionManagement { sessionCreationPolicy = SessionCreationPolicy.IF_REQUIRED }
             authorizeHttpRequests {
                 authorize("/admin/login", permitAll)
                 authorize("/admin/assets/**", permitAll)
+                documentationPaths.forEach { authorize(it, hasAnyRole("ADMIN", "DESIGNER")) }
                 authorize("/admin", hasAnyRole("ADMIN", "DESIGNER"))
                 authorize("/admin/", hasAnyRole("ADMIN", "DESIGNER"))
                 authorize("/admin/designers/new", hasRole("ADMIN"))
@@ -55,4 +56,9 @@ class BackofficeSecurityConfig {
         // CSRF protection and session fixation protection use Spring Security defaults.
         return http.build()
     }
+
+    private val documentationPaths = arrayOf(
+        "/api/my-docs", "/api/swagger-ui/**",
+        "/api/api-spec", "/api/api-spec/**", "/api/api-spec.yaml"
+    )
 }

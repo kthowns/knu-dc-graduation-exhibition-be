@@ -6,6 +6,7 @@
 - 실행: `./scripts/run-local.sh`
 - API: `http://localhost:8080`, PostgreSQL: `localhost:5432`
 - 백오피스: `http://localhost:8080/admin/login`, users의 ADMIN 또는 DESIGNER 계정으로 로그인
+- Swagger: 백오피스 로그인 후 `http://localhost:8080/api/my-docs`. OpenAPI JSON은 `/api/api-spec`
 - 이미지: 프로젝트의 `uploads/`를 API의 `/app/uploads`에 연결
 - DB·JWT 값은 `.env`에서 읽음. 빈 필수값이 있으면 실행 중단
 - 이미지 빌드는 스크립트에서 처리, 로컬 네트워크는 Compose 기본 네트워크 사용
@@ -39,6 +40,8 @@
 - 배포 사용자: 비밀번호 없는 sudo·배포 경로 쓰기 권한, 로그인 shell은 bash
 - 외부 네트워크: `dc-exhibition-be-net` 생성
 - Nginx: 같은 네트워크 연결, upstream `dc-exhibition-api:8080`
+- Nginx: `/api/my-docs`, `/api/swagger-ui/`, `/api/api-spec`, `/api/api-spec/`, `/api/api-spec.yaml`을 경로를 유지하여 API로 전달. 기존 `/admin/` 라우팅도 유지
+- API 문서는 ADMIN·DESIGNER 백오피스 세션이 필요. `.env`의 `API_DOCS_ENABLED=false`로 UI·명세 비활성화 가능
 - Nginx: `/api/images/` 요청도 API로 전달
 - 이미지 경로 전환: `/images/`는 FE로 전달하고 `/api/images/`는 경로를 유지하여 API로 전달. 배포 전 Nginx 라우팅을 반영
 - Flyway `V20261028_01`이 기존 로컬 이미지 URL을 `/api/images/`로 변경. 실제 업로드 파일 위치는 유지
