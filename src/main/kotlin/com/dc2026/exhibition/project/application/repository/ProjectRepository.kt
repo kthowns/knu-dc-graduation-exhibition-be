@@ -9,6 +9,7 @@ import java.util.UUID
 
 interface ProjectRepository {
     fun findResponses(pageable: Pageable, designerId: UUID?, type: ProjectType?): Page<ProjectSummaryResponse>
+    fun findSummariesByDesignerId(designerId: UUID): List<ProjectSummaryResponse>
     fun findResponse(id: UUID): ProjectResponse?
     fun findFileResponses(id: UUID): List<ProjectFileResponse>
     fun findHashtagResponses(id: UUID): List<ProjectHashtagResponse>

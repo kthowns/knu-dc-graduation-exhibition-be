@@ -6,7 +6,7 @@ import com.dc2026.exhibition.designer.application.service.DesignerService
 import com.dc2026.exhibition.designer.domain.model.DesignerMajorType
 import com.dc2026.exhibition.designer.presentation.dto.DesignerContactResponse
 import com.dc2026.exhibition.designer.presentation.dto.DesignerIconResponse
-import com.dc2026.exhibition.designer.presentation.dto.DesignerResponse
+import com.dc2026.exhibition.designer.presentation.dto.DesignerDetailResponse
 import com.dc2026.exhibition.designer.presentation.dto.DesignerSummaryResponse
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
@@ -36,7 +36,7 @@ class DesignerController(
     @GetMapping("/{designerId}")
     fun getDesigner(
         @PathVariable designerId: UUID
-    ): ResponseEntity<ApiResponse<DesignerResponse>> {
+    ): ResponseEntity<ApiResponse<DesignerDetailResponse>> {
         return ApiResponse.ok(data = designerService.getDesigner(designerId))
     }
 

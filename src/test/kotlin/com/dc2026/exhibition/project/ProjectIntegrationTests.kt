@@ -254,6 +254,9 @@ class ProjectIntegrationTests {
         assertEquals("English Name", all.content[0].designerEnglishName)
         assertEquals("/api/images/booth.png", all.content[1].boothImageUrl)
         assertEquals(3L, all.totalElements)
+        val designerDetail = designers.getDesigner(owner.id)
+        assertEquals(listOf(a.id, b.id, c.id), designerDetail.projects.map { it.id })
+        assertEquals("English Name", designerDetail.projects.first().designerEnglishName)
 
         val descending = service.getProjects(0, 20, owner.id, null, "title,desc")
         assertEquals(listOf(c.title, b.title, a.title), descending.content.map { it.title })

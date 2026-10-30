@@ -13,6 +13,7 @@ import com.dc2026.exhibition.designer.presentation.dto.DesignerContactResponse
 import com.dc2026.exhibition.designer.presentation.dto.DesignerIconResponse
 import com.dc2026.exhibition.designer.presentation.dto.DesignerSummaryResponse
 import com.dc2026.exhibition.designer.presentation.dto.DesignerResponse
+import com.dc2026.exhibition.designer.presentation.dto.DesignerDetailResponse
 import com.dc2026.exhibition.designer.presentation.exception.DesignerRequestExceptionHandler
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -84,13 +85,16 @@ class DesignerControllerTests {
 
     @Test
     fun `single designer returns data and 200`() {
-        val response = designer()
+        val base = designer()
+        val response = DesignerDetailResponse(base.id, base.name, base.description, base.majorType,
+            base.contacts, base.icons, base.createdAt, base.updatedAt, base.englishName)
         `when`(service.getDesigner(response.id)).thenReturn(response)
         mvc.perform(get("/api/v1/designers/${response.id}"))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.data.id").value(response.id.toString()))
             .andExpect(jsonPath("$.data.contacts").isArray)
             .andExpect(jsonPath("$.data.icons").isArray)
+            .andExpect(jsonPath("$.data.projects").isArray)
         verify(service).getDesigner(response.id)
     }
 

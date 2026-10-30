@@ -11,6 +11,7 @@ import com.dc2026.exhibition.designer.domain.exception.DesignerErrorCode
 import com.dc2026.exhibition.designer.domain.model.DesignerMajorType
 import com.dc2026.exhibition.designer.presentation.dto.*
 import com.dc2026.exhibition.project.application.service.DesignerProjectDeletion
+import com.dc2026.exhibition.project.application.service.DesignerProjectQuery
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
@@ -28,7 +29,8 @@ class DesignerService(
     private val repository: DesignerRepository,
     private val projectDeletion: DesignerProjectDeletion,
     private val accountDeletion: DesignerAccountDeletion,
-    private val access: BackofficeAccess
+    private val access: BackofficeAccess,
+    private val designerProjects: DesignerProjectQuery
 ) {
     fun getDesignerSummaries(
         page: Int, size: Int, majorType: DesignerMajorType?, keyword: String? = null, sort: String = "name,asc"
@@ -52,8 +54,13 @@ class DesignerService(
         ))
     }
 
-    fun getDesigner(designerId: UUID): DesignerResponse {
-        return repository.findResponse(designerId) ?: notFound()
+    fun getDesigner(designerId: UUID): DesignerDetailResponse {
+        val designer = repository.findResponse(designerId) ?: notFound()
+        return DesignerDetailResponse(
+            designer.id, designer.name, designer.description, designer.majorType, designer.contacts,
+            designer.icons, designer.createdAt, designer.updatedAt, designer.englishName,
+            designerProjects.findProjectSummaries(designerId)
+        )
     }
 
     @Transactional

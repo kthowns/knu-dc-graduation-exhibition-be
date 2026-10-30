@@ -3,6 +3,7 @@ package com.dc2026.exhibition.designer.presentation.dto
 import com.dc2026.exhibition.designer.domain.model.DesignerContactType
 import com.dc2026.exhibition.designer.domain.model.DesignerIconType
 import com.dc2026.exhibition.designer.domain.model.DesignerMajorType
+import com.dc2026.exhibition.project.presentation.dto.ProjectSummaryResponse
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
@@ -89,6 +90,19 @@ data class DesignerResponse(
                 createdAt: Instant, updatedAt: Instant, englishName: String) :
         this(id, name, description, majorType, emptyList(), emptyList(), createdAt, updatedAt, englishName)
 }
+
+data class DesignerDetailResponse(
+    val id: UUID,
+    val name: String,
+    val description: String,
+    val majorType: DesignerMajorType,
+    val contacts: List<DesignerContactResponse> = emptyList(),
+    val icons: List<DesignerIconResponse> = emptyList(),
+    val createdAt: Instant,
+    val updatedAt: Instant,
+    val englishName: String,
+    val projects: List<ProjectSummaryResponse> = emptyList()
+)
 
 data class DesignerContactResponse(
     val id: UUID,
