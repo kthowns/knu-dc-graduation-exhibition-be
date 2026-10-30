@@ -83,6 +83,7 @@ class ProjectIntegrationTests {
         val created = mvc.perform(post("/admin/projects").with(authentication(admin())).with(csrf())
             .param("designerId", owner.id.toString()).param("title", "<작품-${UUID.randomUUID()}>")
             .param("type", "VISUAL").param("content", "본문").param("hashtags", "공유, #전시")
+            .param("boothImageUrl", "/api/images/admin-booth.png")
             .param("files[0].fileType", "VIDEO").param("files[0].priority", "0").param("files[0].url", "https://youtu.be/$videoId"))
             .andExpect(status().is3xxRedirection).andReturn().response.redirectedUrl!!
         val id = UUID.fromString(created.substringAfterLast('/'))
@@ -90,13 +91,17 @@ class ProjectIntegrationTests {
         assertTrue(page.contains("https://www.youtube.com/embed/$videoId"))
         assertTrue(page.contains("&lt;작품-"))
         assertTrue(!page.contains("name=\"designerId\""))
+        assertTrue(page.contains("value=\"/api/images/admin-booth.png\""))
+        assertEquals("/api/images/admin-booth.png", service.getProject(id).boothImageUrl)
         val other = owner()
         mvc.perform(post(created).with(authentication(admin())).with(csrf()).param("designerId", other.id.toString())
-            .param("title", "수정-${UUID.randomUUID()}").param("type", "DS").param("content", "수정 본문"))
+            .param("title", "수정-${UUID.randomUUID()}").param("type", "DS").param("content", "수정 본문")
+            .param("boothImageUrl", "/api/images/updated-booth.png"))
             .andExpect(status().is3xxRedirection)
         val edited = service.getProject(id)
         assertEquals(owner.id, edited.designer.id)
         assertEquals(ProjectType.DS, edited.type)
+        assertEquals("/api/images/updated-booth.png", edited.boothImageUrl)
         assertTrue(edited.files.isEmpty())
         mvc.perform(get("/admin/projects").with(authentication(admin()))).andExpect(status().isOk)
         mvc.perform(get("/api/v1/projects/$id")).andExpect(status().isOk)
@@ -129,6 +134,46 @@ class ProjectIntegrationTests {
         }
         update(project, images.drop(1), emptyList())
         assertNull(service.getProject(project.id).thumbnailUrl)
+    }
+
+    @Test fun `booth image is stored independently and returned by project list and detail`() {
+        val ownerId = owner().id
+        val boothUrl = "/api/images/booth.png"
+        val created = asAdmin {
+            service.create(request(ownerId, "booth-${UUID.randomUUID()}").copy(boothImageUrl = " $boothUrl "), actorId)
+        }
+        assertEquals(boothUrl, created.boothImageUrl)
+        assertNull(created.thumbnailUrl)
+        assertEquals(boothUrl, service.getProjects(0, 20, ownerId, null).content.single().boothImageUrl)
+
+        val updatedUrl = "https://images.example.com/booth.png"
+        val updated = asAdmin {
+            service.update(created.id, UpdateProjectRequest(
+                created.title, created.type, emptyList(), created.content,
+                thumbnailUrl = created.thumbnailUrl, boothImageUrl = updatedUrl
+            ), actorId)
+        }
+        assertEquals(updatedUrl, updated.boothImageUrl)
+        assertEquals(created.thumbnailUrl, updated.thumbnailUrl)
+        assertEquals(updatedUrl, service.getProjects(0, 20, ownerId, null).content.single().boothImageUrl)
+
+        val cleared = asAdmin {
+            service.update(created.id, UpdateProjectRequest(
+                updated.title, updated.type, emptyList(), updated.content,
+                thumbnailUrl = updated.thumbnailUrl, boothImageUrl = "  "
+            ), actorId)
+        }
+        assertNull(cleared.boothImageUrl)
+        assertNull(service.getProjects(0, 20, ownerId, null).content.single().boothImageUrl)
+    }
+
+    @Test fun `booth image only accepts local image paths or safe HTTP URLs`() {
+        val ownerId = owner().id
+        for (invalid in listOf("javascript:alert(1)", "/api/images/../secret.png", "https://user:pass@example.com/image.png")) {
+            assertFailsWith<BusinessException> {
+                asAdmin { service.create(request(ownerId, "invalid-booth-${UUID.randomUUID()}").copy(boothImageUrl = invalid), actorId) }
+            }
+        }
     }
 
     @Test fun `file ordering replacement and tags preserve unchanged ids and soft deleted history`() {
