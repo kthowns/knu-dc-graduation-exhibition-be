@@ -33,7 +33,8 @@ class ProjectService(private val repository: ProjectRepository, private val desi
         val project = repository.findResponse(id) ?: notFound()
         val designer = designers.findResponse(project.designer) ?: notFound()
         return ProjectDetailResponse(project.id, project.title, designer, project.type, project.content, project.views,
-            repository.findHashtagResponses(id), repository.findFileResponses(id), project.createdAt, project.thumbnailUrl)
+            repository.findHashtagResponses(id), repository.findFileResponses(id), project.createdAt,
+            project.thumbnailUrl, project.boothImageUrl)
     }
     fun getFiles(id: UUID): List<ProjectFileResponse> {
         if (repository.findResponse(id) == null) notFound()
@@ -51,11 +52,13 @@ class ProjectService(private val repository: ProjectRepository, private val desi
         validate(request.title, request.content)
         val files = normalizeFiles(request.files)
         val thumbnail = normalizeThumbnail(request.thumbnailUrl, files)
+        val boothImage = normalizeStandaloneImageUrl(request.boothImageUrl)
         val tags = normalizeTags(request.hashtags)
         val designer = designers.findActiveForUpdate(request.designerId) ?: notFound()
         checkTitle(request.title)
         val project = persist { repository.saveAndFlush(Project(designer, request.title, request.type, request.content).apply {
             thumbnailUrl = thumbnail
+            boothImageUrl = boothImage
         }) }
         synchronizeFiles(project, files, actorId)
         synchronizeTags(project, tags, actorId)
@@ -68,6 +71,7 @@ class ProjectService(private val repository: ProjectRepository, private val desi
         validate(request.title, request.content)
         val files = normalizeFiles(request.files)
         val thumbnail = normalizeThumbnail(request.thumbnailUrl, files)
+        val boothImage = normalizeStandaloneImageUrl(request.boothImageUrl)
         val tags = normalizeTags(request.hashtags)
         val project = activeProjectForUpdate(id)
         checkTitle(request.title, id)
@@ -75,6 +79,7 @@ class ProjectService(private val repository: ProjectRepository, private val desi
         project.type = request.type
         project.content = request.content
         project.thumbnailUrl = thumbnail
+        project.boothImageUrl = boothImage
         persist { repository.flush() }
         synchronizeFiles(project, files, actorId)
         synchronizeTags(project, tags, actorId)
@@ -151,6 +156,15 @@ class ProjectService(private val repository: ProjectRepository, private val desi
     private fun normalizeThumbnail(value: String?, files: List<CreateProjectFileRequest>): String? {
         val url = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         if (files.none { it.fileType == ProjectFileType.IMAGE && it.url == url }) badRequest()
+        return url
+    }
+
+    private fun normalizeStandaloneImageUrl(value: String?): String? {
+        val url = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        if (url.length > 255) badRequest()
+        val uri = try { URI(url) } catch (_: Exception) { badRequest() }
+        if (!(url.startsWith("/api/images/") && !url.contains("..")) &&
+            !(uri.scheme in setOf("https", "http") && uri.host != null && uri.userInfo == null)) badRequest()
         return url
     }
 
