@@ -8,7 +8,7 @@ import org.springframework.data.domain.Pageable
 import java.util.UUID
 
 interface ProjectRepository {
-    fun findResponses(pageable: Pageable, designerId: UUID?, type: ProjectType?): Page<ProjectResponse>
+    fun findResponses(pageable: Pageable, designerId: UUID?, type: ProjectType?): Page<ProjectSummaryResponse>
     fun findResponse(id: UUID): ProjectResponse?
     fun findFileResponses(id: UUID): List<ProjectFileResponse>
     fun findHashtagResponses(id: UUID): List<ProjectHashtagResponse>

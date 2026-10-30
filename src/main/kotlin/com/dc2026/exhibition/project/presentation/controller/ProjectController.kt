@@ -5,7 +5,7 @@ import com.dc2026.exhibition.common.dto.PageResponse
 import com.dc2026.exhibition.project.domain.model.ProjectType
 import com.dc2026.exhibition.project.presentation.dto.ProjectDetailResponse
 import com.dc2026.exhibition.project.presentation.dto.ProjectFileResponse
-import com.dc2026.exhibition.project.presentation.dto.ProjectResponse
+import com.dc2026.exhibition.project.presentation.dto.ProjectSummaryResponse
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -24,9 +24,10 @@ class ProjectController(private val service: ProjectService) {
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int,
         @RequestParam(required = false) designerId: UUID?,
-        @RequestParam(required = false) type: ProjectType?
-    ): ResponseEntity<ApiResponse<PageResponse<ProjectResponse>>> {
-        return ApiResponse.ok(data = service.getProjects(page, size, designerId, type))
+        @RequestParam(required = false) type: ProjectType?,
+        @RequestParam(defaultValue = "title,asc") sort: String
+    ): ResponseEntity<ApiResponse<PageResponse<ProjectSummaryResponse>>> {
+        return ApiResponse.ok(data = service.getProjects(page, size, designerId, type, sort))
     }
 
     @GetMapping("/{projectId}")

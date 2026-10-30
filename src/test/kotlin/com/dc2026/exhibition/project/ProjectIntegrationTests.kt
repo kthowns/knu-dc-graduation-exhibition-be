@@ -220,8 +220,8 @@ class ProjectIntegrationTests {
 
     @Test @Transactional fun `public filters pagination details tags and files use DTO projection without Entity loading`() {
         val owner = owner()
-        val first = create(owner.id, files = listOf(video(), image()), tags = listOf("filter-${UUID.randomUUID().toString().take(3)}"))
-        val second = create(owner.id)
+        val first = create(owner.id, "z-${UUID.randomUUID()}", files = listOf(video(), image()), tags = listOf("filter-${UUID.randomUUID().toString().take(3)}"))
+        val second = create(owner.id, "a-${UUID.randomUUID()}")
         jdbc.update("update projects set created_at = '2020-01-01T00:00:00Z' where id = ?", first.id)
         jdbc.update("update projects set created_at = '2021-01-01T00:00:00Z' where id = ?", second.id)
         em.clear()
@@ -238,6 +238,34 @@ class ProjectIntegrationTests {
         val json = mvc.perform(get("/api/v1/projects/${first.id}/files")).andExpect(status().isOk).andReturn().response.contentAsString
         assertTrue(json.contains("https://www.youtube.com/embed/$videoId"))
         mvc.perform(get("/api/v1/hashtags").param("keyword", "filter-")).andExpect(status().isOk)
+    }
+
+    @Test fun `project list returns summary DTO and filters type with stable title sorting`() {
+        val owner = owner()
+        val a = create(owner.id, "summary-a-${UUID.randomUUID()}")
+        val b = asAdmin { service.create(request(owner.id, "summary-b-${UUID.randomUUID()}").copy(type = ProjectType.DS,
+            thumbnailUrl = null, boothImageUrl = "/api/images/booth.png"), actorId) }
+        val c = create(owner.id, "summary-c-${UUID.randomUUID()}")
+
+        val all = service.getProjects(0, 20, owner.id, null)
+        assertEquals(listOf(a.title, b.title, c.title), all.content.map { it.title })
+        assertEquals(listOf(a.id, b.id, c.id), all.content.map { it.id })
+        assertEquals(owner.id, all.content[0].designerId)
+        assertEquals("English Name", all.content[0].designerEnglishName)
+        assertEquals("/api/images/booth.png", all.content[1].boothImageUrl)
+        assertEquals(3L, all.totalElements)
+
+        val descending = service.getProjects(0, 20, owner.id, null, "title,desc")
+        assertEquals(listOf(c.title, b.title, a.title), descending.content.map { it.title })
+        val filtered = service.getProjects(0, 20, owner.id, ProjectType.DS)
+        assertEquals(listOf(b.id), filtered.content.map { it.id })
+        assertEquals(1L, filtered.totalElements)
+        assertFailsWith<BusinessException> { service.getProjects(0, 20, owner.id, null, "createdAt,desc") }
+
+        mvc.perform(get("/api/v1/projects").param("designerId", owner.id.toString()).param("sort", "title,desc"))
+            .andExpect(status().isOk)
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.content[0].designerEnglishName").value("English Name"))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.content[0].designerId").value(owner.id.toString()))
     }
 
     @Test fun `validation ADMIN CSRF and missing designer guards preserve existing project`() {
