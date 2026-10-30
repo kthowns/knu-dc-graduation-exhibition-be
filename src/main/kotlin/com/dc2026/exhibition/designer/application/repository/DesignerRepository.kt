@@ -15,7 +15,7 @@ import com.dc2026.exhibition.designer.presentation.dto.DesignerOptionResponse
 
 interface DesignerRepository {
     fun findOptions(): List<DesignerOptionResponse>
-    fun findSummaries(pageable: Pageable, majorType: DesignerMajorType?): Page<DesignerSummaryResponse>
+    fun findSummaries(pageable: Pageable, majorType: DesignerMajorType?, keyword: String? = null): Page<DesignerSummaryResponse>
     fun findResponses(pageable: Pageable, majorType: DesignerMajorType?): Page<DesignerResponse>
     fun findResponse(id: UUID): DesignerResponse?
     fun findContactResponses(designerIds: Collection<UUID>): List<DesignerContactResponse>

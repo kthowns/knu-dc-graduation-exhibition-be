@@ -89,7 +89,6 @@ class QuerydslProjectionIntegrationTests {
     }
 
     @Test fun `designer summaries page designers with all active icons and retain empty icon lists`() {
-        val existingCount = requireNotNull(designers.getDesignerSummaries(0, 1, DesignerMajorType.INDUSTRIAL).totalElements)
         val first = Designer("summary-first", "private description", DesignerMajorType.INDUSTRIAL, "First English")
         val second = Designer("summary-second", "description", DesignerMajorType.INDUSTRIAL, "Second English")
         val deleted = Designer("summary-deleted", "description", DesignerMajorType.INDUSTRIAL, "Deleted").apply { delete(actor) }
@@ -101,27 +100,27 @@ class QuerydslProjectionIntegrationTests {
         listOf(black, hovered, deletedIcon).forEach(em::persist)
         em.persist(DesignerContact(first, DesignerContactType.EMAIL, "private@example.com"))
         em.flush()
-        // Fix ordering explicitly so the pagination assertions do not depend on clock resolution.
+        // Keep the backoffice's createdAt ordering deterministic independently of public name sorting.
         em.createNativeQuery("UPDATE designers SET created_at = :time WHERE id = :id")
             .setParameter("time", Instant.parse("2000-01-01T00:00:00Z")).setParameter("id", first.id).executeUpdate()
         em.createNativeQuery("UPDATE designers SET created_at = :time WHERE id = :id")
             .setParameter("time", Instant.parse("2000-01-02T00:00:00Z")).setParameter("id", second.id).executeUpdate()
         em.clear()
 
-        val page = designers.getDesignerSummaries(0, 1, DesignerMajorType.INDUSTRIAL)
+        val page = designers.getDesignerSummaries(0, 1, DesignerMajorType.INDUSTRIAL, "summary-")
         val summary = page.content.single()
         assertEquals(first.id, summary.id)
         assertEquals(first.name, summary.name)
         assertEquals("First English", summary.englishName)
         assertEquals(DesignerMajorType.INDUSTRIAL, summary.majorType)
         assertEquals(setOf(black.id, hovered.id), summary.icons.map { it.id }.toSet())
-        assertEquals(existingCount + 2, page.totalElements)
+        assertEquals(2L, page.totalElements)
         assertTrue(page.hasNext)
-        val next = designers.getDesignerSummaries(1, 1, DesignerMajorType.INDUSTRIAL)
+        val next = designers.getDesignerSummaries(1, 1, DesignerMajorType.INDUSTRIAL, "summary-")
         assertEquals(second.id, next.content.single().id)
         assertTrue(next.content.single().icons.isEmpty())
-        assertEquals(existingCount > 0, next.hasNext)
-        assertTrue(designers.getDesignerSummaries((existingCount + 2).toInt(), 1, DesignerMajorType.INDUSTRIAL).content.isEmpty())
+        assertFalse(next.hasNext)
+        assertTrue(designers.getDesignerSummaries(2, 1, DesignerMajorType.INDUSTRIAL, "summary-").content.isEmpty())
         assertEquals(0, em.unwrap(Session::class.java).statistics.entityCount)
 
         // Backoffice still receives its full response, including contact counts.
@@ -129,6 +128,72 @@ class QuerydslProjectionIntegrationTests {
         assertEquals(first.id, admin.id)
         assertEquals("private description", admin.description)
         assertEquals("private@example.com", admin.contacts.single().content)
+    }
+
+    @Test fun `summary search combines Korean and English names major sorting and stable pagination`() {
+        val a = Designer("검색검증A", "hidden", DesignerMajorType.INDUSTRIAL, "SearchToken Alpha")
+        val sameName = Designer("검색검증A", "hidden", DesignerMajorType.VISUAL, "SearchToken Beta")
+        val b = Designer("검색검증B", "hidden", DesignerMajorType.INDUSTRIAL, "SearchToken Gamma")
+        val englishOnly = Designer("검색검증C", "hidden", DesignerMajorType.VISUAL, "EngOnly Match")
+        val deleted = Designer("검색검증D", "hidden", DesignerMajorType.INDUSTRIAL, "SearchToken Deleted").apply { delete(actor) }
+        listOf(a, sameName, b, englishOnly, deleted).forEach(em::persist)
+        em.persist(DesignerIcon(a, "/api/images/search-black.png", DesignerIconType.BLACK))
+        em.persist(DesignerIcon(a, "/api/images/search-hover.png", DesignerIconType.HOVERED))
+        em.flush()
+        // PostgreSQL UUID order compares the unsigned UUID bytes.
+        val tied = listOf(a, sameName).sortedBy { it.id.toString() }.map { it.id }
+        em.clear()
+
+        val asc = designers.getDesignerSummaries(0, 2, null, "  검색검증  ", "name,asc")
+        assertEquals(tied, asc.content.map { it.id })
+        assertEquals(4L, asc.totalElements)
+        assertEquals(2, asc.totalPages)
+        assertTrue(asc.hasNext)
+        assertEquals(2, asc.content.single { it.id == a.id }.icons.size)
+        val next = designers.getDesignerSummaries(1, 2, null, "검색검증", "name,asc")
+        assertEquals(listOf(b.id, englishOnly.id), next.content.map { it.id })
+        assertFalse(next.hasNext)
+        assertEquals(4, (asc.content + next.content).map { it.id }.toSet().size)
+        val desc = designers.getDesignerSummaries(0, 10, null, "검색검증", "name,desc")
+        assertEquals(listOf(englishOnly.id, b.id) + tied, desc.content.map { it.id })
+
+        val filtered = designers.getDesignerSummaries(0, 1, DesignerMajorType.INDUSTRIAL, "sEaRcHtOkEn", "name,desc")
+        assertEquals(b.id, filtered.content.single().id)
+        assertEquals(2L, filtered.totalElements)
+        assertEquals(2, filtered.totalPages)
+        assertTrue(filtered.hasNext)
+        val filteredNext = designers.getDesignerSummaries(1, 1, DesignerMajorType.INDUSTRIAL, "searchtoken", "name,desc")
+        assertEquals(a.id, filteredNext.content.single().id)
+        assertFalse(filteredNext.hasNext)
+        val beyond = designers.getDesignerSummaries(2, 1, DesignerMajorType.INDUSTRIAL, "searchtoken", "name,desc")
+        assertTrue(beyond.content.isEmpty())
+        assertEquals(2L, beyond.totalElements)
+        assertEquals(2, beyond.totalPages)
+        assertFalse(beyond.hasNext)
+        assertEquals(englishOnly.id, designers.getDesignerSummaries(0, 10, null, "gonly").content.single().id)
+        val missing = designers.getDesignerSummaries(0, 2, null, "no-matching-designer-123")
+        assertEquals(0L, missing.totalElements)
+        assertEquals(0, missing.totalPages)
+        assertTrue(missing.content.isEmpty())
+        assertFalse(missing.hasNext)
+        assertEquals(0, em.unwrap(Session::class.java).statistics.entityCount)
+    }
+
+    @Test fun `summary search treats wildcard characters literally and ignores blank keywords`() {
+        val literal = Designer("literal%_name", "intro", DesignerMajorType.VISUAL, "LiteralPercent")
+        val ordinary = Designer("literal-other-name", "intro", DesignerMajorType.VISUAL, "Ordinary")
+        listOf(literal, ordinary).forEach(em::persist)
+        em.flush()
+        em.clear()
+        assertEquals(literal.id, designers.getDesignerSummaries(0, 10, null, "%_").content.single().id)
+        val unfiltered = designers.getDesignerSummaries(0, 100, null)
+        val blank = designers.getDesignerSummaries(0, 100, null, "   ")
+        assertEquals(unfiltered, blank)
+        for (sort in listOf("id,asc", "name,wrong", "name", "name,asc,desc")) {
+            assertFailsWith<com.dc2026.exhibition.common.exception.BusinessException> {
+                designers.getDesignerSummaries(0, 20, null, null, sort)
+            }
+        }
     }
 
     @Test fun `guestbook public and admin projections preserve counts and deleted visibility`() {

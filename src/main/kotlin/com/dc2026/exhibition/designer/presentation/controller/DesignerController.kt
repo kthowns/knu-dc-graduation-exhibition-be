@@ -26,9 +26,11 @@ class DesignerController(
     fun getDesigners(
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int,
-        @RequestParam(required = false) majorType: DesignerMajorType?
+        @RequestParam(required = false) majorType: DesignerMajorType?,
+        @RequestParam(required = false) keyword: String?,
+        @RequestParam(defaultValue = "name,asc") sort: String
     ): ResponseEntity<ApiResponse<PageResponse<DesignerSummaryResponse>>> {
-        return ApiResponse.ok(data = designerService.getDesignerSummaries(page, size, majorType))
+        return ApiResponse.ok(data = designerService.getDesignerSummaries(page, size, majorType, keyword, sort))
     }
 
     @GetMapping("/{designerId}")

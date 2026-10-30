@@ -1,6 +1,6 @@
 # 전시 REST API 명세서
 
-> **최신화일**: 2026-10-29
+> **최신화일**: 2026-10-30
 > **Base URL**: `/api/v1`
 > **기준**: 현재 Controller, DTO 및 Service 구현
 
@@ -39,7 +39,7 @@
 
 - Page 변환 시 전체 개수 제공, Slice 변환 시 totalPages·totalElements는 null
 - 디자이너·프로젝트·교수·방명록 목록: page=0, size=20 기본값
-- Designer: page >= 0, size 1~100 검증, createdAt·id 오름차순 정렬
+- Designer 공개 목록: page >= 0, size 1~100 검증, 기본 `name ASC → id ASC`. 백오피스 목록은 기존 createdAt·id 오름차순 유지
 - 해시태그: keyword 및 page=0, size=20 지원
 - includeDeleted·includeMembers 파라미터 없음
 
@@ -90,11 +90,16 @@
 
 | Method | 경로 | Query | 응답 data 타입 |
 |---|---|---|---|
-| GET | `/designers` | `page=0`, `size=20`, `majorType: DesignerMajorType?` | `PageResponse<DesignerSummaryResponse>` |
+| GET | `/designers` | `page=0`, `size=20`, `majorType: DesignerMajorType?`, `keyword: String?`, `sort=name,asc` | `PageResponse<DesignerSummaryResponse>` |
 | GET | `/designers/{designerId}` | 없음 | `DesignerResponse` |
 | GET | `/designers/{designerId}/contacts` | 없음 | `List<DesignerContactResponse>` |
 | GET | `/designers/{designerId}/icons` | 없음 | `List<DesignerIconResponse>` |
 
+- `keyword`: 한글명(name) 또는 영문명(englishName) 부분 검색. 앞뒤 공백 제거, 영문 대소문자 무시, 빈 값은 검색하지 않음. `%`, `_`도 와일드카드가 아닌 문자로 검색
+- `sort`: `name,asc`(기본값) 또는 `name,desc`만 허용. 동일 이름은 두 방향 모두 `id ASC`로 추가 정렬. 잘못된 정렬은 400 COMMON_0002
+- 검색·전공 필터·정렬·페이지네이션을 동시에 적용하며 `totalElements`, `totalPages`, `hasNext`는 검색·전공 필터 결과 기준. 삭제된 디자이너·아이콘은 제외
+- 무한 스크롤: `page=0`부터 동일한 keyword·majorType·sort·size로 page를 증가시키고 `hasNext=false`이면 중단. 조건이 바뀌면 page=0으로 초기화
+- 예: `GET /api/v1/designers?keyword=홍&majorType=VISUAL&sort=name,desc&page=0&size=20`
 - 연락처 유형은 EMAIL·PHONE·INSTAGRAM·ETC. 선택 URL은 `url` 필드로 반환하며 미등록 시 null
 
 ### 프로젝트
