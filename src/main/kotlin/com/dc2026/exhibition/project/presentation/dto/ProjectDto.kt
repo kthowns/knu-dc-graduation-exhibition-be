@@ -63,6 +63,18 @@ data class ProjectResponse(
     val boothImageUrl: String? = null
 )
 
+data class ProjectSummaryResponse(
+    val id: UUID,
+    val title: String,
+    val designerId: UUID,
+    val designerName: String,
+    val designerEnglishName: String,
+    val type: ProjectType,
+    val thumbnailUrl: String?,
+    val boothImageUrl: String?,
+    val createdAt: Instant
+)
+
 data class ProjectDetailResponse(
     val id: UUID,
     val title: String,

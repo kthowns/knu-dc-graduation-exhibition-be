@@ -108,7 +108,7 @@
 
 | Method | 경로 | Query | 응답 data 타입 |
 |---|---|---|---|
-| GET | `/projects` | `page=0`, `size=20`, `designerId: UUID?`, `type: ProjectType?` | `PageResponse<ProjectResponse>` |
+| GET | `/projects` | `page=0`, `size=20`, `designerId: UUID?`, `type: ProjectType?`, `sort=title,asc` (`title,asc` or `title,desc`) | `PageResponse<ProjectSummaryResponse>` |
 | GET | `/projects/{projectId}` | 없음 | `ProjectDetailResponse` |
 | GET | `/projects/{projectId}/files` | 없음 | `List<ProjectFileResponse>` |
 
@@ -235,6 +235,7 @@
 | `DesignerResponse` | `id: UUID`, `name: String`, `description: String`, `majorType: DesignerMajorType`, `contacts: List<DesignerContactResponse> = emptyList()`, `icons: List<DesignerIconResponse> = emptyList()`, `createdAt: Instant`, `updatedAt: Instant`, `englishName: String` |
 | `DesignerContactResponse` | `id: UUID`, `designerId: UUID`, `type: DesignerContactType`, `content: String`, `createdAt: Instant`, `url: String?` |
 | `DesignerIconResponse` | `id: UUID`, `designerId: UUID`, `url: String`, `type: DesignerIconType`, `createdAt: Instant` |
+| `ProjectSummaryResponse` | `id: UUID`, `title: String`, `designerId: UUID`, `designerName: String`, `designerEnglishName: String`, `type: ProjectType`, `thumbnailUrl: String?`, `boothImageUrl: String?`, `createdAt: Instant` |
 | `ProjectResponse` | `id: UUID`, `title: String`, `designer: UUID`, `designerName: String`, `type: ProjectType`, `content: String`, `views: Long`, `createdAt: Instant`, `thumbnailUrl: String?`, `boothImageUrl: String?` |
 | `ProjectDetailResponse` | `id: UUID`, `title: String`, `designer: DesignerResponse`, `type: ProjectType`, `content: String`, `views: Long`, `hashtags: List<ProjectHashtagResponse> = emptyList()`, `files: List<ProjectFileResponse> = emptyList()`, `createdAt: Instant`, `thumbnailUrl: String?`, `boothImageUrl: String?` |
 | `ProjectFileResponse` | `id: UUID`, `fileType: ProjectFileType`, `priority: Int`, `url: String`, `embedUrl: String?`, `createdAt: Instant` |

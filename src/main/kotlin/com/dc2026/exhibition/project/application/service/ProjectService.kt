@@ -27,8 +27,14 @@ import com.dc2026.exhibition.auth.application.service.BackofficeAccess
 @Transactional(readOnly = true)
 class ProjectService(private val repository: ProjectRepository, private val designers: DesignerRepository,
                      private val access: BackofficeAccess) {
-    fun getProjects(page: Int, size: Int, designerId: UUID?, type: ProjectType?): PageResponse<ProjectResponse> =
-        PageResponse.of(repository.findResponses(pageable(page, size), designerId, type))
+    fun getProjects(page: Int, size: Int, designerId: UUID?, type: ProjectType?, sort: String = "title,asc"): PageResponse<ProjectSummaryResponse> {
+        val direction = when (sort) {
+            "title,asc" -> Sort.Direction.ASC
+            "title,desc" -> Sort.Direction.DESC
+            else -> badRequest()
+        }
+        return PageResponse.of(repository.findResponses(pageable(page, size, Sort.by(direction, "title")), designerId, type))
+    }
     fun getProject(id: UUID): ProjectDetailResponse {
         val project = repository.findResponse(id) ?: notFound()
         val designer = designers.findResponse(project.designer) ?: notFound()
@@ -180,9 +186,9 @@ class ProjectService(private val repository: ProjectRepository, private val desi
         }
         throw BusinessException(error)
     }
-    private fun pageable(page: Int, size: Int): PageRequest {
+    private fun pageable(page: Int, size: Int, sort: Sort = Sort.by(Sort.Direction.DESC, "createdAt", "id")): PageRequest {
         if (page < 0 || size !in 1..100) badRequest()
-        return PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"))
+        return PageRequest.of(page, size, sort)
     }
     private fun badRequest(): Nothing = throw BusinessException(CommonErrorCode.BAD_REQUEST)
     private fun notFound(): Nothing = throw BusinessException(CommonErrorCode.RESOURCE_NOT_FOUND)

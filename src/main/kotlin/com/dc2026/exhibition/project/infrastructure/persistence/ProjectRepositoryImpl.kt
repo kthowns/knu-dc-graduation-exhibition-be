@@ -27,7 +27,10 @@ class ProjectRepositoryImpl(
     private val files: ProjectFileJpaRepository,
     private val links: ProjectHashtagJpaRepository
 ) : ProjectRepository {
-    private val summary = Projections.constructor(ProjectResponse::class.java, project.id, project.title,
+    private val summary = Projections.constructor(ProjectSummaryResponse::class.java, project.id, project.title,
+        project.designer.id, project.designer.name, project.designer.englishName, project.type, project.thumbnailUrl,
+        project.boothImageUrl, project.createdAt)
+    private val detail = Projections.constructor(ProjectResponse::class.java, project.id, project.title,
         project.designer.id, project.designer.name, project.type, project.content, project.views, project.createdAt,
         project.thumbnailUrl, project.boothImageUrl)
     private val fileProjection = Projections.constructor(ProjectFileResponse::class.java,
@@ -36,14 +39,15 @@ class ProjectRepositoryImpl(
         projectHashtag.id, projectHashtag.hashtag.id, projectHashtag.hashtag.name, projectHashtag.createdAt)
     private val visible = project.deletedAt.isNull.and(project.designer.deletedAt.isNull)
 
-    override fun findResponses(pageable: Pageable, designerId: UUID?, type: ProjectType?): PageImpl<ProjectResponse> {
+    override fun findResponses(pageable: Pageable, designerId: UUID?, type: ProjectType?): PageImpl<ProjectSummaryResponse> {
         val predicate = visible.and(designerId?.let(project.designer.id::eq)).and(type?.let(project.type::eq))
-        val content = query.select(summary).from(project).where(predicate).orderBy(project.createdAt.desc(), project.id.desc())
+        val titleOrder = if (pageable.sort.getOrderFor("title")?.isDescending == true) project.title.desc() else project.title.asc()
+        val content = query.select(summary).from(project).where(predicate).orderBy(titleOrder, project.id.asc())
             .offset(pageable.offset).limit(pageable.pageSize.toLong()).fetch()
         val count = query.select(project.count()).from(project).where(predicate).fetchOne() ?: 0L
         return PageImpl(content, pageable, count)
     }
-    override fun findResponse(id: UUID): ProjectResponse? = query.select(summary).from(project)
+    override fun findResponse(id: UUID): ProjectResponse? = query.select(detail).from(project)
         .where(project.id.eq(id), visible).fetchOne()
     override fun findFileResponses(id: UUID): List<ProjectFileResponse> = query.select(fileProjection).from(projectFile)
         .where(projectFile.project.id.eq(id), projectFile.deletedAt.isNull)
