@@ -102,7 +102,12 @@ data class DesignerDetailResponse(
     val updatedAt: Instant,
     val englishName: String,
     val projects: List<ProjectSummaryResponse> = emptyList()
-)
+) {
+    constructor(
+        id: UUID, name: String, description: String, majorType: DesignerMajorType,
+        createdAt: Instant, updatedAt: Instant, englishName: String, projects: List<ProjectSummaryResponse>
+    ) : this(id, name, description, majorType, emptyList(), emptyList(), createdAt, updatedAt, englishName, projects)
+}
 
 data class DesignerContactResponse(
     val id: UUID,

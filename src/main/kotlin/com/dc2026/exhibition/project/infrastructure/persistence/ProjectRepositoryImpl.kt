@@ -47,9 +47,6 @@ class ProjectRepositoryImpl(
         val count = query.select(project.count()).from(project).where(predicate).fetchOne() ?: 0L
         return PageImpl(content, pageable, count)
     }
-    override fun findSummariesByDesignerId(designerId: UUID): List<ProjectSummaryResponse> =
-        query.select(summary).from(project).where(visible, project.designer.id.eq(designerId))
-            .orderBy(project.title.asc(), project.id.asc()).fetch()
     override fun findResponse(id: UUID): ProjectResponse? = query.select(detail).from(project)
         .where(project.id.eq(id), visible).fetchOne()
     override fun findFileResponses(id: UUID): List<ProjectFileResponse> = query.select(fileProjection).from(projectFile)
