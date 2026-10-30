@@ -33,11 +33,13 @@ class DesignerRepositoryImpl(
         designer.id, designer.name, designer.majorType)).from(designer).where(designer.deletedAt.isNull)
         .orderBy(designer.name.asc(), designer.id.asc()).fetch()
 
-    override fun findSummaries(pageable: Pageable, majorType: DesignerMajorType?): PageImpl<DesignerSummaryResponse> {
+    override fun findSummaries(pageable: Pageable, majorType: DesignerMajorType?, keyword: String?): PageImpl<DesignerSummaryResponse> {
         val predicate = designer.deletedAt.isNull.and(majorType?.let(designer.majorType::eq))
+            .and(keyword?.let { designer.name.containsIgnoreCase(it).or(designer.englishName.containsIgnoreCase(it)) })
+        val nameOrder = if (pageable.sort.getOrderFor("name")?.isDescending == true) designer.name.desc() else designer.name.asc()
         // Apply pagination to designers before joining their one-to-many icons.
         val ids = query.select(designer.id).from(designer).where(predicate)
-            .orderBy(designer.createdAt.asc(), designer.id.asc())
+            .orderBy(nameOrder, designer.id.asc())
             .offset(pageable.offset).limit(pageable.pageSize.toLong()).fetch()
         val total = query.select(designer.count()).from(designer).where(predicate).fetchOne() ?: 0L
         if (ids.isEmpty()) return PageImpl(emptyList(), pageable, total)
@@ -48,7 +50,7 @@ class DesignerRepositoryImpl(
         val rows = query.select(summaryProjection, nullableIconProjection).from(designer)
             .leftJoin(designerIcon).on(designerIcon.designer.id.eq(designer.id), designerIcon.deletedAt.isNull)
             .where(designer.id.`in`(ids), designer.deletedAt.isNull)
-            .orderBy(designer.createdAt.asc(), designer.id.asc(), designerIcon.createdAt.asc(), designerIcon.id.asc())
+            .orderBy(nameOrder, designer.id.asc(), designerIcon.createdAt.asc(), designerIcon.id.asc())
             .fetch()
         val content = rows.groupBy { requireNotNull(it.get(summaryProjection)) }.map { (summary, children) ->
             summary.copy(icons = children.mapNotNull { it.get(nullableIconProjection) })

@@ -30,10 +30,18 @@ class DesignerService(
     private val accountDeletion: DesignerAccountDeletion,
     private val access: BackofficeAccess
 ) {
-    fun getDesignerSummaries(page: Int, size: Int, majorType: DesignerMajorType?): PageResponse<DesignerSummaryResponse> {
+    fun getDesignerSummaries(
+        page: Int, size: Int, majorType: DesignerMajorType?, keyword: String? = null, sort: String = "name,asc"
+    ): PageResponse<DesignerSummaryResponse> {
         if (page < 0 || size !in 1..100) throw BusinessException(CommonErrorCode.BAD_REQUEST)
+        val direction = when (sort) {
+            "name,asc" -> Sort.Direction.ASC
+            "name,desc" -> Sort.Direction.DESC
+            else -> throw BusinessException(CommonErrorCode.BAD_REQUEST)
+        }
         return PageResponse.of(repository.findSummaries(
-            PageRequest.of(page, size, Sort.by("createdAt", "id")), majorType
+            PageRequest.of(page, size, Sort.by(direction, "name").and(Sort.by("id"))), majorType,
+            keyword?.trim()?.takeIf { it.isNotEmpty() }
         ))
     }
 

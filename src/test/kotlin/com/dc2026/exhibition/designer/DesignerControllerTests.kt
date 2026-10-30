@@ -70,6 +70,19 @@ class DesignerControllerTests {
     }
 
     @Test
+    fun `list forwards search sorting pagination and major filter together`() {
+        `when`(service.getDesignerSummaries(1, 2, DesignerMajorType.VISUAL, "홍", "name,desc"))
+            .thenReturn(PageResponse(emptyList(), 2, 2, 3L, 1, false))
+        mvc.perform(get("/api/v1/designers").param("page", "1").param("size", "2")
+            .param("majorType", "VISUAL").param("keyword", "홍").param("sort", "name,desc"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.data.totalElements").value(3))
+            .andExpect(jsonPath("$.data.totalPages").value(2))
+            .andExpect(jsonPath("$.data.hasNext").value(false))
+        verify(service).getDesignerSummaries(1, 2, DesignerMajorType.VISUAL, "홍", "name,desc")
+    }
+
+    @Test
     fun `single designer returns data and 200`() {
         val response = designer()
         `when`(service.getDesigner(response.id)).thenReturn(response)
