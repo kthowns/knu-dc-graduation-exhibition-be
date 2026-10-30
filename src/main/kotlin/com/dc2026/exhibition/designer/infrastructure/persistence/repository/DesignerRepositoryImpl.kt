@@ -5,8 +5,11 @@ import com.dc2026.exhibition.designer.domain.entity.*
 import com.dc2026.exhibition.designer.domain.entity.QDesigner.designer
 import com.dc2026.exhibition.designer.domain.entity.QDesignerContact.designerContact
 import com.dc2026.exhibition.designer.domain.entity.QDesignerIcon.designerIcon
+import com.dc2026.exhibition.project.domain.entity.QProject.project
 import com.dc2026.exhibition.designer.domain.model.DesignerMajorType
 import com.dc2026.exhibition.designer.presentation.dto.*
+import com.dc2026.exhibition.project.presentation.dto.ProjectSummaryResponse
+import com.querydsl.core.group.GroupBy
 import com.querydsl.core.types.Projections
 import com.querydsl.jpa.impl.JPAQueryFactory
 import jakarta.persistence.LockModeType
@@ -28,6 +31,9 @@ class DesignerRepositoryImpl(
         designerContact.id, designerContact.designer.id, designerContact.type, designerContact.content, designerContact.createdAt, designerContact.url)
     private val iconProjection = Projections.constructor(DesignerIconResponse::class.java,
         designerIcon.id, designerIcon.designer.id, designerIcon.url, designerIcon.type, designerIcon.createdAt)
+    private val projectSummaryProjection = Projections.constructor(ProjectSummaryResponse::class.java,
+        project.id, project.title, project.designer.id, project.designer.name, project.designer.englishName,
+        project.type, project.thumbnailUrl, project.boothImageUrl, project.createdAt).skipNulls()
 
     override fun findOptions(): List<DesignerOptionResponse> = query.select(Projections.constructor(DesignerOptionResponse::class.java,
         designer.id, designer.name, designer.majorType)).from(designer).where(designer.deletedAt.isNull)
@@ -70,6 +76,21 @@ class DesignerRepositoryImpl(
         val row = query.select(designerProjection).from(designer)
             .where(designer.id.eq(id), designer.deletedAt.isNull).fetchOne() ?: return null
         return withChildren(listOf(row)).single()
+    }
+
+    override fun findDetailResponse(id: UUID): DesignerDetailResponse? {
+        val detailProjection = Projections.constructor(DesignerDetailResponse::class.java,
+            designer.id, designer.name, designer.description, designer.majorType, designer.createdAt,
+            designer.updatedAt, designer.englishName, GroupBy.list(projectSummaryProjection))
+        val detail = query.from(designer)
+            .leftJoin(project).on(project.designer.id.eq(designer.id), project.deletedAt.isNull)
+            .where(designer.id.eq(id), designer.deletedAt.isNull)
+            .orderBy(project.title.asc(), project.id.asc())
+            .transform(GroupBy.groupBy(designer.id).`as`(detailProjection))[id] ?: return null
+
+        val contacts = findContactResponses(listOf(id))
+        val icons = findIconResponses(listOf(id))
+        return detail.copy(contacts = contacts, icons = icons)
     }
 
     private fun withChildren(rows: List<DesignerResponse>): List<DesignerResponse> {

@@ -52,8 +52,8 @@ class DesignerService(
         ))
     }
 
-    fun getDesigner(designerId: UUID): DesignerResponse {
-        return repository.findResponse(designerId) ?: notFound()
+    fun getDesigner(designerId: UUID): DesignerDetailResponse {
+        return repository.findDetailResponse(designerId) ?: notFound()
     }
 
     @Transactional
