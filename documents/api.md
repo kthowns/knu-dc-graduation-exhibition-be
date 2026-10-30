@@ -120,7 +120,8 @@
 - IMAGE의 embedUrl은 null, url은 저장된 이미지 접근 주소
 - YouTube watch·youtu.be·shorts·live·embed 링크 지원. YouTube 이외 호스트 및 잘못된 영상 ID 거부
 - 작품 이미지는 최대 10개, YouTube 영상 링크는 최대 1개. 모든 이미지 업로드는 개당 8MB 이하
-- thumbnailUrl은 작품 이미지 중 선택하며 nullable. 썸네일 이미지도 10개 제한에 포함
+- thumbnailUrl은 작품 파일 중 선택하는 목록 썸네일, boothImageUrl은 부스용 독립 이미지 URL이며 둘 다 nullable
+- boothImageUrl은 작품 이미지 파일 10개 제한과 별개이며 `/api/images/` 경로 또는 http(s) URL을 허용
 - 영상 파일 업로드·다운로드·YouTube API 키 사용 없음. 웹에서 iframe의 src에 embedUrl 사용
 - 없는 작품·삭제된 작품·삭제된 디자이너의 작품: 404 COMMON_0004. 잘못된 UUID·type·페이지: 400 COMMON_0002
 - 조회 자체로 views를 증가시키지는 않음
@@ -226,7 +227,7 @@
 
 ## 5. 응답 DTO 필드
 
-소스는 각 도메인의 presentation/dto 파일이다. 공개 응답 DTO 필드는 ProjectFileResponse.embedUrl·ProfessorResponse.profileImageUrl·ProfessorResponse.primaryMajor·ProfessorResponse.secondaryMajor·DesignerContactResponse.url·ProjectResponse.thumbnailUrl·ProjectDetailResponse.thumbnailUrl을 제외하면 non-null이다. 모든 조회 응답은 실제 값을 반환한다.
+소스는 각 도메인의 presentation/dto 파일이다. 공개 응답 DTO 필드는 ProjectFileResponse.embedUrl·ProfessorResponse.profileImageUrl·ProfessorResponse.primaryMajor·ProfessorResponse.secondaryMajor·DesignerContactResponse.url·ProjectResponse.thumbnailUrl·ProjectResponse.boothImageUrl·ProjectDetailResponse.thumbnailUrl·ProjectDetailResponse.boothImageUrl을 제외하면 non-null이다. 모든 조회 응답은 실제 값을 반환한다.
 
 | DTO | 필드 |
 |---|---|
@@ -234,8 +235,8 @@
 | `DesignerResponse` | `id: UUID`, `name: String`, `description: String`, `majorType: DesignerMajorType`, `contacts: List<DesignerContactResponse> = emptyList()`, `icons: List<DesignerIconResponse> = emptyList()`, `createdAt: Instant`, `updatedAt: Instant`, `englishName: String` |
 | `DesignerContactResponse` | `id: UUID`, `designerId: UUID`, `type: DesignerContactType`, `content: String`, `createdAt: Instant`, `url: String?` |
 | `DesignerIconResponse` | `id: UUID`, `designerId: UUID`, `url: String`, `type: DesignerIconType`, `createdAt: Instant` |
-| `ProjectResponse` | `id: UUID`, `title: String`, `designer: UUID`, `designerName: String`, `type: ProjectType`, `content: String`, `views: Long`, `createdAt: Instant`, `thumbnailUrl: String?` |
-| `ProjectDetailResponse` | `id: UUID`, `title: String`, `designer: DesignerResponse`, `type: ProjectType`, `content: String`, `views: Long`, `hashtags: List<ProjectHashtagResponse> = emptyList()`, `files: List<ProjectFileResponse> = emptyList()`, `createdAt: Instant`, `thumbnailUrl: String?` |
+| `ProjectResponse` | `id: UUID`, `title: String`, `designer: UUID`, `designerName: String`, `type: ProjectType`, `content: String`, `views: Long`, `createdAt: Instant`, `thumbnailUrl: String?`, `boothImageUrl: String?` |
+| `ProjectDetailResponse` | `id: UUID`, `title: String`, `designer: DesignerResponse`, `type: ProjectType`, `content: String`, `views: Long`, `hashtags: List<ProjectHashtagResponse> = emptyList()`, `files: List<ProjectFileResponse> = emptyList()`, `createdAt: Instant`, `thumbnailUrl: String?`, `boothImageUrl: String?` |
 | `ProjectFileResponse` | `id: UUID`, `fileType: ProjectFileType`, `priority: Int`, `url: String`, `embedUrl: String?`, `createdAt: Instant` |
 | `ProjectHashtagResponse` | `id: UUID`, `hashtagId: UUID`, `hashtagName: String`, `createdAt: Instant` |
 | `HashtagResponse` | `id: UUID`, `name: String`, `createdAt: Instant` |

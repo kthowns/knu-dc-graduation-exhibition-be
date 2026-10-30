@@ -28,7 +28,8 @@ class ProjectRepositoryImpl(
     private val links: ProjectHashtagJpaRepository
 ) : ProjectRepository {
     private val summary = Projections.constructor(ProjectResponse::class.java, project.id, project.title,
-        project.designer.id, project.designer.name, project.type, project.content, project.views, project.createdAt, project.thumbnailUrl)
+        project.designer.id, project.designer.name, project.type, project.content, project.views, project.createdAt,
+        project.thumbnailUrl, project.boothImageUrl)
     private val fileProjection = Projections.constructor(ProjectFileResponse::class.java,
         projectFile.id, projectFile.fileType, projectFile.priority, projectFile.url, projectFile.createdAt)
     private val tagProjection = Projections.constructor(ProjectHashtagResponse::class.java,

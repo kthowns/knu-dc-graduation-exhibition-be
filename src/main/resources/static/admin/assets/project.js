@@ -12,6 +12,11 @@ if (projectForm) {
   const saveStatus = document.querySelector('#project-save-status');
   const designerSelect = projectForm.querySelector('#designer');
   const thumbnail = projectForm.querySelector('#thumbnail');
+  const boothImageInput = projectForm.querySelector('#booth-image-file');
+  const boothImageUrl = projectForm.querySelector('#boothImageUrl');
+  const boothImagePreview = projectForm.querySelector('#booth-image-preview');
+  const boothImageStatus = projectForm.querySelector('#booth-image-status');
+  const boothImageRemove = projectForm.querySelector('#booth-image-remove');
   const hashtags = projectForm.querySelector('#hashtags');
   function validateHashtags() {
     const tags = hashtags.value.split(',').map(tag => tag.trim()).filter(Boolean)
@@ -21,6 +26,49 @@ if (projectForm) {
   }
   hashtags.addEventListener('input', validateHashtags);
   validateHashtags();
+
+  boothImageRemove.addEventListener('click', () => {
+    boothImageUrl.value = '';
+    boothImagePreview.hidden = true;
+    boothImagePreview.removeAttribute('src');
+    boothImageRemove.hidden = true;
+    boothImageStatus.textContent = '부스 이미지가 제거됩니다. 작품 저장을 눌러 적용해주세요.';
+  });
+  boothImageInput.addEventListener('change', async () => {
+    const file = boothImageInput.files[0];
+    if (!file) return;
+    if (file.size > 8 * 1024 * 1024) {
+      boothImageStatus.textContent = '이미지는 8MB 이하로 선택해주세요.';
+      boothImageInput.value = '';
+      return;
+    }
+    boothImageInput.disabled = true;
+    boothImageStatus.textContent = '부스 이미지를 업로드하고 있습니다.';
+    try {
+      const data = new FormData();
+      data.append('file', file);
+      const response = await fetch(projectForm.dataset.uploadUrl, {
+        method: 'POST', body: data,
+        headers: { 'X-CSRF-TOKEN': projectForm.querySelector('input[name="_csrf"]').value }
+      });
+      if (response.redirected) throw new Error('로그인이 만료되었습니다. 새로고침 후 다시 로그인해주세요.');
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(error.message || '부스 이미지 업로드에 실패했습니다. 다시 선택해주세요.');
+      }
+      const image = await response.json();
+      boothImageUrl.value = image.url;
+      boothImagePreview.src = image.url;
+      boothImagePreview.hidden = false;
+      boothImageRemove.hidden = false;
+      boothImageStatus.textContent = '업로드 완료. 작품 저장을 눌러 적용해주세요.';
+    } catch (error) {
+      boothImageStatus.textContent = error.message;
+    } finally {
+      boothImageInput.disabled = false;
+      boothImageInput.value = '';
+    }
+  });
 
   function fileCount(type) {
     return list.querySelectorAll(`.project-file-row[data-file-type="${type}"]`).length;

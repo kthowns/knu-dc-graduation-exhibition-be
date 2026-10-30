@@ -37,4 +37,7 @@ class Project(
 
     @Column(name = "thumbnail_url")
     var thumbnailUrl: String? = null
+
+    @Column(name = "booth_image_url")
+    var boothImageUrl: String? = null
 }
