@@ -271,6 +271,43 @@ class ProjectIntegrationTests {
             .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.content[0].designerId").value(owner.id.toString()))
     }
 
+    @Test fun `project search combines title type tag and pagination with filtered totals`() {
+        val owner = owner()
+        val tag = UUID.randomUUID().toString().take(10)
+        val a = create(owner.id, "Alpha Search-${UUID.randomUUID()}", tags = listOf(tag))
+        val b = create(owner.id, "Beta SEARCH-${UUID.randomUUID()}", tags = listOf(tag))
+        create(owner.id, "Other-${UUID.randomUUID()}", tags = listOf(tag))
+        create(owner.id, "Search untagged-${UUID.randomUUID()}")
+        asAdmin { service.create(request(owner.id, "Search DS-${UUID.randomUUID()}", tags = listOf(tag))
+            .copy(type = ProjectType.DS), actorId) }
+        val tagId = a.hashtags.single().hashtagId
+        val first = service.getProjects(0, 1, owner.id, ProjectType.VISUAL, "title,desc", " search ", tagId)
+        assertEquals(listOf(b.id), first.content.map { it.id })
+        assertEquals(2L, first.totalElements)
+        assertEquals(2, first.totalPages)
+        assertTrue(first.hasNext)
+        val last = service.getProjects(1, 1, owner.id, ProjectType.VISUAL, "title,desc", "search", tagId)
+        assertEquals(listOf(a.id), last.content.map { it.id })
+        assertFalse(last.hasNext)
+        assertEquals(2L, last.totalElements)
+        assertTrue(service.getProjects(0, 20, owner.id, null, keyword = "search", hashtagId = UUID.randomUUID()).content.isEmpty())
+        assertEquals(5L, service.getProjects(0, 20, owner.id, null, keyword = "   ").totalElements)
+        val literal = create(owner.id, "literal%_-${UUID.randomUUID()}")
+        assertEquals(listOf(literal.id), service.getProjects(0, 20, owner.id, null, keyword = "%_").content.map { it.id })
+        mvc.perform(get("/api/v1/projects").param("designerId", owner.id.toString())
+            .param("keyword", "search").param("hashtagId", tagId.toString()).param("type", "VISUAL")
+            .param("sort", "title,desc").param("size", "1"))
+            .andExpect(status().isOk)
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.totalElements").value(2))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.hasNext").value(true))
+        mvc.perform(get("/api/v1/projects").param("hashtagId", "invalid")).andExpect(status().isBadRequest)
+        mvc.perform(get("/api/v1/projects").param("keyword", "a".repeat(256))).andExpect(status().isBadRequest)
+        jdbc.update("update project_hashtags set deleted_at = now() where project_id = ?", a.id)
+        assertEquals(1L, service.getProjects(0, 20, owner.id, ProjectType.VISUAL, keyword = "search", hashtagId = tagId).totalElements)
+        jdbc.update("update hashtags set deleted_at = now() where id = ?", tagId)
+        assertEquals(0L, service.getProjects(0, 20, owner.id, null, hashtagId = tagId).totalElements)
+    }
+
     @Test fun `validation ADMIN CSRF and missing designer guards preserve existing project`() {
         val owner = owner()
         val invalid = mvc.perform(post("/admin/projects").with(authentication(admin())).with(csrf())

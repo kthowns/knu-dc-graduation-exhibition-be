@@ -27,13 +27,16 @@ import com.dc2026.exhibition.auth.application.service.BackofficeAccess
 @Transactional(readOnly = true)
 class ProjectService(private val repository: ProjectRepository, private val designers: DesignerRepository,
                      private val access: BackofficeAccess) {
-    fun getProjects(page: Int, size: Int, designerId: UUID?, type: ProjectType?, sort: String = "title,asc"): PageResponse<ProjectSummaryResponse> {
+    fun getProjects(page: Int, size: Int, designerId: UUID?, type: ProjectType?, sort: String = "title,asc",
+                    keyword: String? = null, hashtagId: UUID? = null): PageResponse<ProjectSummaryResponse> {
+        if (keyword != null && keyword.length > 255) badRequest()
+        val normalizedKeyword = keyword?.trim()?.takeIf { it.isNotEmpty() }
         val direction = when (sort) {
             "title,asc" -> Sort.Direction.ASC
             "title,desc" -> Sort.Direction.DESC
             else -> badRequest()
         }
-        return PageResponse.of(repository.findResponses(pageable(page, size, Sort.by(direction, "title")), designerId, type))
+        return PageResponse.of(repository.findResponses(pageable(page, size, Sort.by(direction, "title")), designerId, type, normalizedKeyword, hashtagId))
     }
     fun getProject(id: UUID): ProjectDetailResponse = repository.findDetailResponse(id) ?: notFound()
     fun getFiles(id: UUID): List<ProjectFileResponse> {

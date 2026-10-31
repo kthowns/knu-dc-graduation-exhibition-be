@@ -108,12 +108,15 @@
 
 | Method | 경로 | Query | 응답 data 타입 |
 |---|---|---|---|
-| GET | `/projects` | `page=0`, `size=20`, `designerId: UUID?`, `type: ProjectType?`, `sort=title,asc` (`title,asc` or `title,desc`) | `PageResponse<ProjectSummaryResponse>` |
+| GET | `/projects` | `page=0`, `size=20`, `designerId: UUID?`, `type: ProjectType?`, `keyword: String?`, `hashtagId: UUID?`, `sort=title,asc` (`title,asc` or `title,desc`) | `PageResponse<ProjectSummaryResponse>` |
 | GET | `/projects/{projectId}` | 없음 | `ProjectDetailResponse` |
 | GET | `/projects/{projectId}/files` | 없음 | `List<ProjectFileResponse>` |
 
 - 인증 없이 조회, 활성 작품 및 활성 디자이너만 응답
 - page >= 0, size 1~100. designerId·type 필터 지원
+- `keyword`: 제목 부분 검색, 영문 대소문자 무시. 앞뒤 공백 제거, 빈 값은 검색하지 않음. 최대 255자이며 `%`, `_`는 일반 문자로 검색
+- `hashtagId`: 해당 활성 해시태그와 활성 연결이 있는 작품만 조회. 없거나 삭제된 태그 ID는 빈 페이지 반환
+- keyword·designerId·type·hashtagId·정렬·페이지네이션을 동시에 적용하며, 모든 필터는 AND 조건. totalElements·totalPages·hasNext는 필터 적용 결과 기준
 - sort는 `title,asc`(기본값) 또는 `title,desc`만 허용하며, 동일 제목은 두 방향 모두 `id ASC`로 추가 정렬. 잘못된 정렬은 400 COMMON_0002
 - 목록·상세에 작품명 title 포함. 상세에는 디자이너·활성 파일·활성 해시태그 연결 포함
 - 파일 순서: priority ASC → id ASC. 파일 우선순위는 0 이상이며 작품 안에서 중복 불가
