@@ -37,7 +37,7 @@ class DesignerController(
     fun getDesigner(
         @PathVariable designerId: UUID
     ): ResponseEntity<ApiResponse<DesignerDetailResponse>> {
-        return ApiResponse.ok(data = designerService.getDesigner(designerId))
+        return ApiResponse.ok(data = designerService.getPublicDesigner(designerId))
     }
 
     @GetMapping("/{designerId}/contacts")

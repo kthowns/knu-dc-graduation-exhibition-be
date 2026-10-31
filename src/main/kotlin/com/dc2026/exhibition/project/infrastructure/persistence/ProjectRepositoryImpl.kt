@@ -1,6 +1,7 @@
 package com.dc2026.exhibition.project.infrastructure.persistence
 
 import com.dc2026.exhibition.project.application.repository.ProjectRepository
+import com.dc2026.exhibition.designer.domain.entity.QDesigner.designer as designerEntity
 import com.dc2026.exhibition.project.domain.entity.*
 import com.dc2026.exhibition.project.domain.entity.QProject.project
 import com.dc2026.exhibition.project.domain.entity.QProjectFile.projectFile
@@ -62,6 +63,13 @@ class ProjectRepositoryImpl(
         val count = query.select(project.count()).from(project).where(predicate).fetchOne() ?: 0L
         return PageImpl(content, pageable, count)
     }
+    override fun incrementViews(id: UUID): Long = query.update(project)
+        .set(project.views, project.views.add(1L))
+        .where(project.id.eq(id), project.deletedAt.isNull,
+            JPAExpressions.selectOne().from(designerEntity)
+                .where(designerEntity.id.eq(project.designer.id), designerEntity.deletedAt.isNull).exists())
+        .execute()
+
     override fun findDetailResponse(id: UUID): ProjectDetailResponse? {
         val contact = Projections.constructor(DesignerContactResponse::class.java,
             designerContact.id, designerContact.designer.id, designerContact.type, designerContact.content,

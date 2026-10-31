@@ -88,20 +88,20 @@ class DesignerControllerTests {
         val base = designer()
         val response = DesignerDetailResponse(base.id, base.name, base.description, base.majorType,
             base.contacts, base.icons, base.createdAt, base.updatedAt, base.englishName)
-        `when`(service.getDesigner(response.id)).thenReturn(response)
+        `when`(service.getPublicDesigner(response.id)).thenReturn(response)
         mvc.perform(get("/api/v1/designers/${response.id}"))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.data.id").value(response.id.toString()))
             .andExpect(jsonPath("$.data.contacts").isArray)
             .andExpect(jsonPath("$.data.icons").isArray)
             .andExpect(jsonPath("$.data.projects").isArray)
-        verify(service).getDesigner(response.id)
+        verify(service).getPublicDesigner(response.id)
     }
 
     @Test
     fun `single designer returns 404 for unavailable designer`() {
         val id = UUID.randomUUID()
-        `when`(service.getDesigner(id)).thenThrow(BusinessException(CommonErrorCode.RESOURCE_NOT_FOUND))
+        `when`(service.getPublicDesigner(id)).thenThrow(BusinessException(CommonErrorCode.RESOURCE_NOT_FOUND))
         mvc.perform(get("/api/v1/designers/$id"))
             .andExpect(status().isNotFound)
             .andExpect(jsonPath("$.errorCode").value("COMMON_0004"))

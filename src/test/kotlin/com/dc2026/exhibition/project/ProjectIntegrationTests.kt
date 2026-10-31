@@ -85,6 +85,103 @@ class ProjectIntegrationTests {
     private fun usageCount(id: UUID): Long = requireNotNull(jdbc.queryForObject(
         "select usage_count from hashtags where id = ?", Long::class.java, id))
 
+    @Test fun `only public detail requests increment their own views and return the incremented project count`() {
+        val owner = owner()
+        val project = create(owner.id)
+        fun views(table: String, id: UUID) = jdbc.queryForObject("select views from $table where id = ?", Long::class.java, id)
+        assertEquals(0L, views("designers", owner.id))
+        assertEquals(0L, service.getProject(project.id).views)
+        designers.getDesigner(owner.id)
+        for (path in listOf("/api/v1/projects", "/api/v1/designers", "/api/v1/projects/${project.id}/files",
+            "/api/v1/designers/${owner.id}/contacts", "/api/v1/designers/${owner.id}/icons")) {
+            mvc.perform(get(path)).andExpect(status().isOk)
+        }
+        assertEquals(0L, views("designers", owner.id))
+        assertEquals(0L, views("projects", project.id))
+        mvc.perform(get("/api/v1/projects/${project.id}"))
+            .andExpect(status().isOk)
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.views").value(1))
+        assertEquals(0L, views("designers", owner.id))
+        mvc.perform(get("/api/v1/designers/${owner.id}")).andExpect(status().isOk)
+        assertEquals(1L, views("designers", owner.id))
+        assertEquals(1L, views("projects", project.id))
+        mvc.perform(get("/admin/projects/${project.id}").with(authentication(admin()))).andExpect(status().isOk)
+        mvc.perform(get("/admin/designers/${owner.id}").with(authentication(admin()))).andExpect(status().isOk)
+        assertEquals(1L, views("designers", owner.id))
+        assertEquals(1L, views("projects", project.id))
+        mvc.perform(get("/api/v1/projects/${project.id}"))
+            .andExpect(status().isOk)
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.views").value(2))
+    }
+
+    @Test fun `failed and rolled back public detail reads do not increase views`() {
+        val owner = owner()
+        val project = create(owner.id)
+        assertFailsWith<IllegalStateException> {
+            TransactionTemplate(transactions).execute {
+                designers.getPublicDesigner(owner.id)
+                service.getPublicProject(project.id)
+                error("rollback")
+            }
+        }
+        assertEquals(0L, jdbc.queryForObject("select views from designers where id = ?", Long::class.java, owner.id))
+        assertEquals(0L, service.getProject(project.id).views)
+        val deleted = create(owner.id)
+        asAdmin { service.delete(deleted.id, actorId) }
+        mvc.perform(get("/api/v1/projects/${deleted.id}")).andExpect(status().isNotFound)
+        assertEquals(0L, jdbc.queryForObject("select views from projects where id = ?", Long::class.java, deleted.id))
+        jdbc.update("update designers set deleted_at = now() where id = ?", owner.id)
+        for (path in listOf("/api/v1/projects/${project.id}", "/api/v1/designers/${owner.id}",
+            "/api/v1/projects/${UUID.randomUUID()}", "/api/v1/designers/${UUID.randomUUID()}")) {
+            mvc.perform(get(path)).andExpect(status().isNotFound)
+        }
+        assertEquals(0L, jdbc.queryForObject("select views from designers where id = ?", Long::class.java, owner.id))
+        assertEquals(0L, jdbc.queryForObject("select views from projects where id = ?", Long::class.java, project.id))
+    }
+
+    @Test fun `entity edits do not overwrite views with stale managed values`() {
+        val owner = owner()
+        val project = create(owner.id)
+        asAdmin {
+            TransactionTemplate(transactions).execute {
+                val managedDesigner = em.find(com.dc2026.exhibition.designer.domain.entity.Designer::class.java, owner.id)
+                val managedProject = em.find(com.dc2026.exhibition.project.domain.entity.Project::class.java, project.id)
+                designers.getPublicDesigner(owner.id)
+                service.getPublicProject(project.id)
+                managedDesigner.description = "변경한 소개"
+                managedProject.content = "변경한 본문"
+                em.flush()
+            }
+        }
+        assertEquals(1L, jdbc.queryForObject("select views from designers where id = ?", Long::class.java, owner.id))
+        assertEquals(1L, service.getProject(project.id).views)
+        assertEquals("변경한 소개", designers.getDesigner(owner.id).description)
+        assertEquals("변경한 본문", service.getProject(project.id).content)
+    }
+
+    @Test fun `concurrent public details atomically increment views without lost updates`() {
+        val owner = owner()
+        val project = create(owner.id)
+        val count = 8
+        val ready = CountDownLatch(count)
+        val start = CountDownLatch(1)
+        val pool = Executors.newFixedThreadPool(count)
+        try {
+            val reads = (1..count).map { pool.submit<Long> {
+                ready.countDown()
+                check(start.await(10, TimeUnit.SECONDS))
+                val views = service.getPublicProject(project.id).views
+                designers.getPublicDesigner(owner.id)
+                views
+            } }
+            assertTrue(ready.await(10, TimeUnit.SECONDS))
+            start.countDown()
+            assertEquals((1L..count.toLong()).toList(), reads.map { it.get(30, TimeUnit.SECONDS) }.sorted())
+            assertEquals(count.toLong(), service.getProject(project.id).views)
+            assertEquals(count.toLong(), jdbc.queryForObject("select views from designers where id = ?", Long::class.java, owner.id))
+        } finally { start.countDown(); pool.shutdownNow() }
+    }
+
     @Test fun `tag counts follow normalized links edits deletes reuse and transaction rollback`() {
         val name = UUID.randomUUID().toString().take(8)
         val first = create(tags = listOf(name, "#$name", name))

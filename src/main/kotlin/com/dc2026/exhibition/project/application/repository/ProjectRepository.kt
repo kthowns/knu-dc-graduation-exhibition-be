@@ -10,6 +10,7 @@ import java.util.UUID
 interface ProjectRepository {
     fun findResponses(pageable: Pageable, designerId: UUID?, type: ProjectType?, keyword: String?, hashtagId: UUID?): Page<ProjectSummaryResponse>
     fun findDetailResponse(id: UUID): ProjectDetailResponse?
+    fun incrementViews(id: UUID): Long
     fun findResponse(id: UUID): ProjectResponse?
     fun findFileResponses(id: UUID): List<ProjectFileResponse>?
     fun findHashtags(pageable: Pageable, keyword: String?): Page<HashtagResponse>

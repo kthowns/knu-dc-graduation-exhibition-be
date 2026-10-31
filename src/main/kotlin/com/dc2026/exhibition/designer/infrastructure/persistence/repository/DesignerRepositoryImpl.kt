@@ -127,6 +127,10 @@ class DesignerRepositoryImpl(
         )
         .transform(GroupBy.groupBy(designer.id).`as`(designerProjection))[id]
 
+    override fun incrementViews(id: UUID): Long = query.update(designer)
+        .set(designer.views, designer.views.add(1L))
+        .where(designer.id.eq(id), designer.deletedAt.isNull).execute()
+
     override fun findDetailResponse(id: UUID): DesignerDetailResponse? {
         val projection = Projections.constructor(
             DesignerDetailResponse::class.java,

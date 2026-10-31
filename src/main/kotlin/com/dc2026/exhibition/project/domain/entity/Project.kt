@@ -32,7 +32,8 @@ class Project(
 
     ) : BaseEntity() {
 
-    @Column(name = "views", nullable = false)
+    // 조회수는 전용 증감 쿼리로만 갱신
+    @Column(name = "views", nullable = false, updatable = false)
     var views: Long = 0
 
     @Column(name = "thumbnail_url")
