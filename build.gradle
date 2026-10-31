@@ -49,6 +49,7 @@ dependencies {
 
     // Security
     implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-session-data-redis'
     testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
 
     // JWT 발급 및 검증

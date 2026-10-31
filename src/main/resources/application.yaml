@@ -1,6 +1,19 @@
 spring:
   application:
     name: exhibition
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      connect-timeout: 2s
+      timeout: 2s
+      repositories:
+        enabled: false
+  session:
+    data:
+      redis:
+        namespace: ${SESSION_REDIS_NAMESPACE:dc-exhibition:session}
   servlet:
     multipart:
       max-file-size: 8MB
@@ -29,6 +42,7 @@ server:
     session:
       timeout: 30m
       cookie:
+        name: JSESSIONID
         http-only: true
         same-site: lax
 management:

@@ -1,6 +1,23 @@
 name: dc-exhibition
 
 services:
+  dc-exhibition-redis:
+    image: redis:7.4-alpine
+    container_name: dc-exhibition-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD is required}"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - dc-exhibition-be-net
+
   dc-exhibition-db:
     image: postgres:17
     container_name: dc-exhibition-db
@@ -29,6 +46,9 @@ services:
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      REDIS_HOST: dc-exhibition-redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+      SESSION_REDIS_NAMESPACE: ${SESSION_REDIS_NAMESPACE:-dc-exhibition:session}
       API_DOCS_ENABLED: ${API_DOCS_ENABLED:-true}
       LOGGING_FILE_PATH: /app/logs
       DB_HOST: dc-exhibition-db
@@ -39,6 +59,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       JWT_ACCESS_EXP: ${JWT_ACCESS_EXP:?JWT_ACCESS_EXP is required}
     depends_on:
+      dc-exhibition-redis:
+        condition: service_healthy
       dc-exhibition-db:
         condition: service_healthy
     stop_grace_period: 30s
@@ -46,6 +68,7 @@ services:
       - dc-exhibition-be-net
 
 volumes:
+  redis-data:
   postgres-data:
 
 networks:

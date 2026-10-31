@@ -48,6 +48,13 @@ import java.net.http.HttpResponse
 import java.nio.charset.StandardCharsets
 import java.time.Instant
 import java.util.UUID
+import java.util.Base64
+import java.time.Duration
+import org.springframework.session.SessionRepository
+import org.springframework.data.redis.core.StringRedisTemplate
+import org.springframework.security.core.context.SecurityContext
+import kotlin.test.assertNull
+import kotlin.test.assertNotEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -62,6 +69,8 @@ class BackofficeIntegrationTests {
     @Autowired private lateinit var jwt: JwtProvider
     @Autowired private lateinit var transactions: PlatformTransactionManager
     @Autowired private lateinit var context: WebApplicationContext
+    @Autowired private lateinit var sessions: SessionRepository<*>
+    @Autowired private lateinit var redis: StringRedisTemplate
     @Value("\${local.server.port}") private var port: Int = 0
     private lateinit var admin: User
     private val password = "backoffice-test-password"
@@ -319,6 +328,51 @@ class BackofficeIntegrationTests {
             .file(MockMultipartFile("file", "fake.png", "image/png", "not an image".toByteArray()))
             .with(user("admin").roles("ADMIN")).with(csrf()))
             .andExpect(status().isBadRequest)
+    }
+
+    @Test
+    fun `Redis stores authenticated sessions with TTL and logout invalidates a copied cookie`() {
+        val client = client()
+        get(client, "/admin/login")
+        val beforeLogin = sessionId(client)
+        login(client)
+        val id = sessionId(client)
+        assertNotEquals(beforeLogin, id)
+        assertNull(sessions.findById(beforeLogin))
+        val stored = assertNotNull(sessions.findById(id))
+        val security = assertNotNull(stored.getAttribute<SecurityContext>("SPRING_SECURITY_CONTEXT"))
+        assertEquals(admin.id, (security.authentication!!.principal as AuthUser).id)
+        assertEquals(Duration.ofMinutes(30), stored.maxInactiveInterval)
+        val key = "dc-exhibition:session:sessions:$id"
+        assertTrue(redis.getExpire(key) in 1L..1800L)
+
+        val copied = client()
+        val cookie = (client.cookieHandler().get() as CookieManager).cookieStore.cookies.single { it.name == "JSESSIONID" }
+        (copied.cookieHandler().get() as CookieManager).cookieStore.add(uri("/"),
+            cookie.clone() as java.net.HttpCookie)
+        assertEquals(200, get(copied, "/admin").statusCode())
+        assertEquals(302, post(client, "/admin/logout", mapOf("_csrf" to csrf(get(client, "/admin")))).statusCode())
+        assertNull(sessions.findById(id))
+        assertEquals(false, redis.hasKey(key))
+        assertEquals(302, get(copied, "/admin").statusCode())
+    }
+
+    @Test
+    fun `expired Redis session requires login and public API does not create a session`() {
+        val publicClient = client()
+        assertEquals(200, get(publicClient, "/api/v1/projects").statusCode())
+        assertTrue((publicClient.cookieHandler().get() as CookieManager).cookieStore.cookies.isEmpty())
+        val client = client()
+        login(client)
+        val id = sessionId(client)
+        assertEquals(true, redis.expire("dc-exhibition:session:sessions:$id", Duration.ZERO))
+        assertNull(sessions.findById(id))
+        assertEquals(302, get(client, "/admin").statusCode())
+    }
+
+    private fun sessionId(client: HttpClient): String {
+        val cookie = (client.cookieHandler().get() as CookieManager).cookieStore.cookies.single { it.name == "JSESSIONID" }
+        return String(Base64.getDecoder().decode(cookie.value.trim('"')), StandardCharsets.UTF_8)
     }
 
     private fun client() = HttpClient.newBuilder().cookieHandler(CookieManager(null, CookiePolicy.ACCEPT_ALL)).build()
