@@ -17,6 +17,7 @@ import com.dc2026.exhibition.designer.presentation.dto.DesignerResponse
 import com.dc2026.exhibition.designer.presentation.dto.DesignerContactResponse
 import com.dc2026.exhibition.designer.presentation.dto.DesignerIconResponse
 import com.querydsl.jpa.impl.JPAQueryFactory
+import com.querydsl.jpa.JPAExpressions
 import jakarta.persistence.EntityManager
 import jakarta.persistence.LockModeType
 import org.springframework.data.domain.PageImpl
@@ -45,8 +46,14 @@ class ProjectRepositoryImpl(
         projectHashtag.id, projectHashtag.hashtag.id, projectHashtag.hashtag.name, projectHashtag.createdAt)
     private val visible = project.deletedAt.isNull.and(project.designer.deletedAt.isNull)
 
-    override fun findResponses(pageable: Pageable, designerId: UUID?, type: ProjectType?): PageImpl<ProjectSummaryResponse> {
+    override fun findResponses(pageable: Pageable, designerId: UUID?, type: ProjectType?, keyword: String?, hashtagId: UUID?): PageImpl<ProjectSummaryResponse> {
         val predicate = visible.and(designerId?.let(project.designer.id::eq)).and(type?.let(project.type::eq))
+            .and(keyword?.let(project.title::containsIgnoreCase))
+            .and(hashtagId?.let { id ->
+                JPAExpressions.selectOne().from(projectHashtag)
+                    .where(projectHashtag.project.id.eq(project.id), projectHashtag.hashtag.id.eq(id),
+                        projectHashtag.deletedAt.isNull, projectHashtag.hashtag.deletedAt.isNull).exists()
+            })
         val titleOrder = if (pageable.sort.getOrderFor("title")?.isDescending == true) project.title.desc() else project.title.asc()
         val content = query.select(summary).from(project).where(predicate).orderBy(titleOrder, project.id.asc())
             .offset(pageable.offset).limit(pageable.pageSize.toLong()).fetch()

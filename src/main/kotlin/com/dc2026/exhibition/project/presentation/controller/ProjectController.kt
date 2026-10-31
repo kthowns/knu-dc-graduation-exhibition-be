@@ -25,9 +25,11 @@ class ProjectController(private val service: ProjectService) {
         @RequestParam(defaultValue = "20") size: Int,
         @RequestParam(required = false) designerId: UUID?,
         @RequestParam(required = false) type: ProjectType?,
-        @RequestParam(defaultValue = "title,asc") sort: String
+        @RequestParam(defaultValue = "title,asc") sort: String,
+        @RequestParam(required = false) keyword: String?,
+        @RequestParam(required = false) hashtagId: UUID?
     ): ResponseEntity<ApiResponse<PageResponse<ProjectSummaryResponse>>> {
-        return ApiResponse.ok(data = service.getProjects(page, size, designerId, type, sort))
+        return ApiResponse.ok(data = service.getProjects(page, size, designerId, type, sort, keyword, hashtagId))
     }
 
     @GetMapping("/{projectId}")
