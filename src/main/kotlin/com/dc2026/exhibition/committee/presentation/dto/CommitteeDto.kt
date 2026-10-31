@@ -41,6 +41,9 @@ data class CommitteeTeamResponse(
     val members: List<CommitteeMemberResponse> = emptyList(),
     val createdAt: Instant
 ) {
+    constructor(id: UUID, name: String, members: Set<CommitteeMemberResponse>, createdAt: Instant) :
+        this(id, name, members.toList(), createdAt)
+
     constructor(id: UUID, name: String, createdAt: Instant) : this(id, name, emptyList(), createdAt)
 }
 

@@ -10,6 +10,12 @@ import com.dc2026.exhibition.project.domain.model.ProjectType
 import com.dc2026.exhibition.project.presentation.dto.*
 import com.github.f4b6a3.uuid.UuidCreator
 import com.querydsl.core.types.Projections
+import com.querydsl.core.group.GroupBy
+import com.dc2026.exhibition.designer.domain.entity.QDesignerContact.designerContact
+import com.dc2026.exhibition.designer.domain.entity.QDesignerIcon.designerIcon
+import com.dc2026.exhibition.designer.presentation.dto.DesignerResponse
+import com.dc2026.exhibition.designer.presentation.dto.DesignerContactResponse
+import com.dc2026.exhibition.designer.presentation.dto.DesignerIconResponse
 import com.querydsl.jpa.impl.JPAQueryFactory
 import jakarta.persistence.EntityManager
 import jakarta.persistence.LockModeType
@@ -47,11 +53,38 @@ class ProjectRepositoryImpl(
         val count = query.select(project.count()).from(project).where(predicate).fetchOne() ?: 0L
         return PageImpl(content, pageable, count)
     }
+    override fun findDetailResponse(id: UUID): ProjectDetailResponse? {
+        val contact = Projections.constructor(DesignerContactResponse::class.java,
+            designerContact.id, designerContact.designer.id, designerContact.type, designerContact.content,
+            designerContact.createdAt, designerContact.url).skipNulls()
+        val icon = Projections.constructor(DesignerIconResponse::class.java,
+            designerIcon.id, designerIcon.designer.id, designerIcon.url, designerIcon.type, designerIcon.createdAt).skipNulls()
+        val designer = Projections.constructor(DesignerResponse::class.java,
+            project.designer.id, project.designer.name, project.designer.description, project.designer.majorType,
+            GroupBy.set(contact), GroupBy.set(icon), project.designer.createdAt, project.designer.updatedAt, project.designer.englishName)
+        val projection = Projections.constructor(ProjectDetailResponse::class.java,
+            project.id, project.title, designer, project.type, project.content, project.views,
+            GroupBy.set(tagProjection.skipNulls()), GroupBy.set(fileProjection.skipNulls()),
+            project.createdAt, project.thumbnailUrl, project.boothImageUrl)
+        return query.from(project)
+            .leftJoin(designerContact).on(designerContact.designer.id.eq(project.designer.id), designerContact.deletedAt.isNull)
+            .leftJoin(designerIcon).on(designerIcon.designer.id.eq(project.designer.id), designerIcon.deletedAt.isNull)
+            .leftJoin(projectFile).on(projectFile.project.id.eq(project.id), projectFile.deletedAt.isNull)
+            .leftJoin(projectHashtag).on(projectHashtag.project.id.eq(project.id), projectHashtag.deletedAt.isNull,
+                projectHashtag.hashtag.deletedAt.isNull)
+            .where(project.id.eq(id), visible)
+            .orderBy(projectHashtag.hashtag.name.asc(), projectHashtag.id.asc(), projectFile.priority.asc(), projectFile.id.asc(),
+                designerContact.createdAt.asc(), designerContact.id.asc(), designerIcon.createdAt.asc(), designerIcon.id.asc())
+            .transform(GroupBy.groupBy(project.id).`as`(projection))[id]
+    }
+
     override fun findResponse(id: UUID): ProjectResponse? = query.select(detail).from(project)
         .where(project.id.eq(id), visible).fetchOne()
-    override fun findFileResponses(id: UUID): List<ProjectFileResponse> = query.select(fileProjection).from(projectFile)
-        .where(projectFile.project.id.eq(id), projectFile.deletedAt.isNull)
-        .orderBy(projectFile.priority.asc(), projectFile.id.asc()).fetch()
+    override fun findFileResponses(id: UUID): List<ProjectFileResponse>? = query.from(project)
+        .leftJoin(projectFile).on(projectFile.project.id.eq(project.id), projectFile.deletedAt.isNull)
+        .where(project.id.eq(id), visible)
+        .orderBy(projectFile.priority.asc(), projectFile.id.asc())
+        .transform(GroupBy.groupBy(project.id).`as`(GroupBy.list(fileProjection.skipNulls())))[id]
     override fun findHashtagResponses(id: UUID): List<ProjectHashtagResponse> = query.select(tagProjection).from(projectHashtag)
         .where(projectHashtag.project.id.eq(id), projectHashtag.deletedAt.isNull, projectHashtag.hashtag.deletedAt.isNull)
         .orderBy(projectHashtag.hashtag.name.asc(), projectHashtag.id.asc()).fetch()

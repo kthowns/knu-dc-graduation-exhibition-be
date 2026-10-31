@@ -21,8 +21,7 @@ class CommitteeService(private val repository: CommitteeRepository) {
 
     fun getTeam(id: UUID): CommitteeTeamResponse = repository.findTeamResponse(id) ?: notFound()
     fun getMembers(teamId: UUID): List<CommitteeMemberResponse> {
-        if (!repository.existsActiveTeam(teamId)) notFound()
-        return repository.findMemberResponses(listOf(teamId))
+        return repository.findMemberResponses(teamId) ?: notFound()
     }
 
     @Transactional @PreAuthorize("hasRole('ADMIN')")

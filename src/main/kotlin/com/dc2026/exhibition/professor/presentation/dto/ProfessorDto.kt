@@ -67,6 +67,10 @@ data class ProfessorResponse(
     val primaryMajor: String?,
     val secondaryMajor: String?
 ) {
+    constructor(id: UUID, name: String, campus: String, labAddress: String, contacts: Set<ProfessorContactResponse>,
+                createdAt: Instant, priority: Long, profileImageUrl: String?, primaryMajor: String?, secondaryMajor: String?) :
+        this(id, name, campus, labAddress, contacts.toList(), createdAt, priority, profileImageUrl, primaryMajor, secondaryMajor)
+
     constructor(id: UUID, name: String, campus: String, labAddress: String, createdAt: Instant, priority: Long, profileImageUrl: String?, primaryMajor: String?, secondaryMajor: String?) :
         this(id, name, campus, labAddress, emptyList(), createdAt, priority, profileImageUrl, primaryMajor, secondaryMajor)
 }

@@ -87,7 +87,12 @@ data class ProjectDetailResponse(
     val createdAt: Instant,
     val thumbnailUrl: String? = null,
     val boothImageUrl: String? = null
-)
+) {
+    constructor(id: UUID, title: String, designer: DesignerResponse, type: ProjectType, content: String,
+                views: Long, hashtags: Set<ProjectHashtagResponse>, files: Set<ProjectFileResponse>,
+                createdAt: Instant, thumbnailUrl: String?, boothImageUrl: String?) :
+        this(id, title, designer, type, content, views, hashtags.toList(), files.toList(), createdAt, thumbnailUrl, boothImageUrl)
+}
 
 data class ProjectFileResponse(
     val id: UUID,

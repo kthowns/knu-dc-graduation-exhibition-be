@@ -203,8 +203,11 @@
 
 - Repository 조회: QueryDSL JPAQueryFactory·생성된 Q 타입 사용. JPQL 문자열·메서드 이름 기반 조회 없음
 - 읽기 전용 조회: Designer·Professor·연락처·아이콘·Committee·Guestbook·인증 정보는 DTO constructor projection으로 필요한 컬럼 선택
-- Designer·Professor·Committee의 하위 목록은 부모 ID별 일괄 projection 조회 후 DTO에 조합
-- 존재·중복 검사는 selectOne, 페이지 조회는 content와 count 쿼리 분리
+- Project 상세·Designer·Professor·Committee의 하위 목록은 LEFT JOIN과 QueryDSL GroupBy 중첩 constructor projection으로 함께 조회한다. 여러 하위 목록 JOIN으로 생기는 중복은 집합 집계로 제거하고 응답에는 정렬된 List를 반환한다.
+- 단건 응답은 하위 목록까지 SELECT 1회로 조회한다. 하위 목록을 포함하는 Designer·Professor 페이지는 부모 ID 페이지·count·해당 부모와 하위 목록 JOIN 조회로 나누어 페이지 크기와 전체 건수를 유지한다.
+- 프로젝트 파일·디자이너 연락처와 아이콘·교수 연락처·위원회 구성원의 별도 목록 API도 부모 기준 LEFT JOIN과 GroupBy DTO projection으로 SELECT 1회에 조회한다. 부모가 없거나 삭제되었으면 404, 부모는 있지만 활성 하위 데이터가 없으면 빈 배열을 반환한다.
+- 계정 발급 가능 디자이너는 활성 DESIGNER 계정의 연결 여부를 NOT EXISTS로 검사하고 DTO projection으로 SELECT 1회에 조회한다. 만료되었지만 삭제되지 않은 계정도 연결된 계정으로 취급한다.
+- 존재·중복 검사는 selectOne, 일반 페이지 조회는 content와 count 쿼리 분리
 - 변경에 필요한 Entity 조회·비관락은 유지. 잠금 조회는 QueryDSL setLockMode(PESSIMISTIC_WRITE) 적용
 - Project cascade의 잠금 조회는 QueryDSL로 수행하고 기존 bulk UPDATE SQL 유지
 - Spring Data Repository는 저장·flush 메서드만 제공
