@@ -44,6 +44,7 @@ class DesignerAccessIntegrationTests {
     @Autowired private lateinit var designers: DesignerService
     @Autowired private lateinit var projects: ProjectService
     @Autowired private lateinit var accounts: DesignerAccountService
+    @Autowired private lateinit var viewCounts: com.dc2026.exhibition.backoffice.infrastructure.query.BackofficeViewCounts
     private lateinit var mvc: MockMvc
     private val adminId = UUID.randomUUID()
     private val admin get() = identity(AuthUser(adminId, UserRole.ADMIN))
@@ -68,6 +69,50 @@ class DesignerAccessIntegrationTests {
         designer = identity(AuthUser(id, UserRole.DESIGNER, own.id))
     }
     @AfterEach fun clear() = TestSecurityContextHolder.clearContext()
+
+    @Test fun `ADMIN lists show stored views while DESIGNER receives no view counts`() {
+        val project = acting { projects.create(CreateProjectRequest(own.id, "views-${UUID.randomUUID()}",
+            ProjectType.VISUAL, emptyList(), "body"), adminId) }
+        jdbc.update("update designers set views = 42 where id = ?", own.id)
+        jdbc.update("update projects set views = 17 where id = ?", project.id)
+        val earlier = jdbc.queryForObject("""select count(*) from designers where deleted_at is null
+            and (created_at,id) < (select created_at,id from designers where id = ?)""", Long::class.java, own.id)!!
+        val designerPage = mvc.perform(get("/admin/designers").param("page", (earlier / 20).toString())
+            .with(authentication(admin))).andExpect(status().isOk).andReturn().response.contentAsString
+        assertTrue(designerPage.contains("<th>조회수</th>"))
+        assertTrue(Regex("<tr>.*?/admin/designers/${own.id}.*?<td>42</td>.*?</tr>", RegexOption.DOT_MATCHES_ALL).containsMatchIn(designerPage))
+        val adminProject = mvc.perform(get("/admin/projects").param("designerId", own.id.toString())
+            .with(authentication(admin))).andExpect(status().isOk).andReturn()
+        assertTrue(adminProject.response.contentAsString.contains("<th>조회수</th>"))
+        assertTrue(adminProject.response.contentAsString.contains("<td>17</td>"))
+        assertEquals(mapOf(project.id to 17L), adminProject.modelAndView!!.model["projectViews"])
+        val designerProject = mvc.perform(get("/admin/projects").with(authentication(designer)))
+            .andExpect(status().isOk).andReturn()
+        assertFalse(designerProject.response.contentAsString.contains("조회수"))
+        assertFalse(designerProject.response.contentAsString.contains("<td>17</td>"))
+        assertEquals(emptyMap<UUID, Long>(), designerProject.modelAndView!!.model["projectViews"])
+        mvc.perform(get("/admin/designers").with(authentication(designer))).andExpect(status().is3xxRedirection)
+        acting(designer) {
+            assertFailsWith<BusinessException> { viewCounts.findDesignerViews(listOf(own.id)) }
+            assertFailsWith<BusinessException> { viewCounts.findProjectViews(listOf(project.id)) }
+        }
+        assertEquals(42L, jdbc.queryForObject("select views from designers where id = ?", Long::class.java, own.id))
+        assertEquals(17L, jdbc.queryForObject("select views from projects where id = ?", Long::class.java, project.id))
+        val publicPage = mvc.perform(get("/api/v1/projects").param("designerId", own.id.toString()))
+            .andExpect(status().isOk).andReturn().response.contentAsString
+        assertFalse(publicPage.contains("\"views\""))
+    }
+
+    @Test fun `view columns keep empty list column spans aligned for each role`() {
+        val designersPage = mvc.perform(get("/admin/designers").param("page", "99999").with(authentication(admin)))
+            .andExpect(status().isOk).andReturn().response.contentAsString
+        assertTrue(designersPage.contains("colspan=\"5\""))
+        for ((identity, columns) in listOf(admin to 5, designer to 4)) {
+            val projectsPage = mvc.perform(get("/admin/projects").param("page", "99999").with(authentication(identity)))
+                .andExpect(status().isOk).andReturn().response.contentAsString
+            assertTrue(projectsPage.contains("colspan=\"$columns\""))
+        }
+    }
 
     @Test fun `Designer sees only own management data and cannot edit name image or delete Designer`() {
         val dashboard = mvc.perform(get("/admin").with(authentication(designer))).andExpect(status().isOk)
