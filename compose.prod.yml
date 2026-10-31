@@ -50,6 +50,7 @@ services:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
       SESSION_REDIS_NAMESPACE: ${SESSION_REDIS_NAMESPACE:-dc-exhibition:session}
       API_DOCS_ENABLED: ${API_DOCS_ENABLED:-true}
+      HASHTAG_CLEANUP_CRON: ${HASHTAG_CLEANUP_CRON:--}
       LOGGING_FILE_PATH: /app/logs
       DB_HOST: dc-exhibition-db
       DB_PORT: '5432'
