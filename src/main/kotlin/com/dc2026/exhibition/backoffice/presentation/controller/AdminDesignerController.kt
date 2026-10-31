@@ -24,10 +24,12 @@ import org.springframework.web.bind.annotation.*
 import org.springframework.web.servlet.mvc.support.RedirectAttributes
 import java.util.UUID
 import com.dc2026.exhibition.auth.application.service.BackofficeAccess
+import com.dc2026.exhibition.backoffice.infrastructure.query.BackofficeViewCounts
 
 @Controller
 @RequestMapping("/admin/designers")
-class AdminDesignerController(private val designers: DesignerService, private val access: BackofficeAccess) {
+class AdminDesignerController(private val designers: DesignerService, private val access: BackofficeAccess,
+                              private val viewCounts: BackofficeViewCounts) {
     @ModelAttribute("sections") fun sections() = if (access.isDesigner()) listOf(AdminSection.DESIGNERS, AdminSection.PROJECTS) else AdminSection.entries.toList()
     @ModelAttribute("activeSection") fun activeSection() = "designers"
     @ModelAttribute("majorTypes") fun majorTypes() = DesignerMajorType.entries
@@ -39,7 +41,9 @@ class AdminDesignerController(private val designers: DesignerService, private va
              @RequestParam(required = false) majorType: DesignerMajorType?, model: Model): String {
         if (access.isDesigner()) return "redirect:/admin/designers/${access.ownDesignerId()}"
         model.addAttribute("pageTitle", "디자이너")
-        model.addAttribute("designers", designers.getDesigners(page, 20, majorType))
+        val result = designers.getDesigners(page, 20, majorType)
+        model.addAttribute("designers", result)
+        model.addAttribute("designerViews", viewCounts.findDesignerViews(result.content.map { it.id }))
         model.addAttribute("majorType", majorType)
         return "admin/designers/list"
     }

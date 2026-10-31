@@ -14,8 +14,11 @@ class BackofficeAccess(private val users: AdminUserRepository) {
     fun isDesigner() = SecurityContextHolder.getContext().authentication?.authorities
         ?.any { it.authority == "ROLE_DESIGNER" } == true
 
+    fun isAdmin() = SecurityContextHolder.getContext().authentication?.authorities
+        ?.any { it.authority == "ROLE_ADMIN" } == true
+
     fun requireAdmin() {
-        if (SecurityContextHolder.getContext().authentication?.authorities?.none { it.authority == "ROLE_ADMIN" } != false) denied()
+        if (!isAdmin()) denied()
     }
 
     fun ownDesignerId(): UUID {

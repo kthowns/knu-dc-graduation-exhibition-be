@@ -20,10 +20,12 @@ import org.springframework.web.servlet.ModelAndView
 import org.springframework.web.servlet.mvc.support.RedirectAttributes
 import java.util.UUID
 import com.dc2026.exhibition.auth.application.service.BackofficeAccess
+import com.dc2026.exhibition.backoffice.infrastructure.query.BackofficeViewCounts
 
 @Controller
 @RequestMapping("/admin/projects")
-class AdminProjectController(private val service: ProjectService, private val access: BackofficeAccess) {
+class AdminProjectController(private val service: ProjectService, private val access: BackofficeAccess,
+                             private val viewCounts: BackofficeViewCounts) {
     @ModelAttribute("sections") fun sections() = if (access.isDesigner()) listOf(AdminSection.DESIGNERS, AdminSection.PROJECTS) else AdminSection.entries.toList()
     @ModelAttribute("activeSection") fun activeSection() = "projects"
     @ModelAttribute("projectTypes") fun projectTypes() = ProjectType.entries
@@ -33,7 +35,9 @@ class AdminProjectController(private val service: ProjectService, private val ac
              @RequestParam(required = false) type: ProjectType?, model: Model): String {
         val scopedId = access.scopedDesignerId(designerId)
         model.addAttribute("pageTitle", "작품")
-        model.addAttribute("projects", service.getProjects(page, 20, scopedId, type))
+        val result = service.getProjects(page, 20, scopedId, type)
+        model.addAttribute("projects", result)
+        model.addAttribute("projectViews", if (access.isAdmin()) viewCounts.findProjectViews(result.content.map { it.id }) else emptyMap<UUID, Long>())
         model.addAttribute("designerOptions", if (access.isDesigner()) emptyList<Any>() else service.getDesignerOptions())
         model.addAttribute("selectedDesigner", scopedId)
         model.addAttribute("selectedType", type)
