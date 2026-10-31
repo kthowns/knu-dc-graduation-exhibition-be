@@ -2,19 +2,19 @@
 
 ## 로컬 실행
 
-- 준비: `.env.example`을 `.env`로 복사하고 DB·JWT 값 입력
+- 준비: `.env.example`을 `.env`로 복사하고 DB·Redis·JWT 값 입력
 - 실행: `./scripts/run-local.sh`
-- API: `http://localhost:8080`, PostgreSQL: `localhost:5432`
+- API: `http://localhost:8080`, PostgreSQL: `localhost:5432`, Redis: `127.0.0.1:6379`
 - 백오피스: `http://localhost:8080/admin/login`, users의 ADMIN 또는 DESIGNER 계정으로 로그인
 - Swagger: 백오피스 로그인 후 `http://localhost:8080/api/my-docs`. OpenAPI JSON은 `/api/api-spec`
 - 이미지: 프로젝트의 `uploads/`를 API의 `/app/uploads`에 연결
-- DB·JWT 값은 `.env`에서 읽음. 빈 필수값이 있으면 실행 중단
+- DB·Redis·JWT 값은 `.env`에서 읽음. 빈 필수값이 있으면 실행 중단
 - 이미지 빌드는 스크립트에서 처리, 로컬 네트워크는 Compose 기본 네트워크 사용
 - 중지: `docker compose -f compose.local.yml down`
 
 ## 워크플로우
 
-- 테스트: main 대상 PR → PostgreSQL Testcontainers 테스트
+- 테스트: main 대상 PR → PostgreSQL·Redis Testcontainers 테스트
 - 배포: main push 또는 main 수동 실행 → 이미지 빌드·GHCR push → 파일 업로드 → Compose 실행
 - 이미지: `<REGISTRY>/<REPOSITORY>/<IMAGE_NAME>:latest`
 - REGISTRY: 워크플로우 변수 `ghcr.io`, REPOSITORY: GitHub가 제공하는 `소유자/저장소` 값
@@ -58,12 +58,24 @@ compose pull dc-exhibition-api
 compose up -d --wait --wait-timeout 300
 ```
 
-- API·DB: `dc-exhibition-be-net`만 사용, 호스트 포트 미공개
+- API·DB·Redis: `dc-exhibition-be-net`만 사용, 호스트 포트 미공개
 - 이미지: `WORK_DIRECTORY/uploads/`를 API의 `/app/uploads`에 연결
 - 업로드 디렉토리: 배포 스크립트에서 생성, 앱 UID·GID `10001`에 쓰기 권한 부여
 - ERROR 로그: `WORK_DIRECTORY/logs/`를 `/app/logs`에 연결, 배포 스크립트에서 앱 UID·GID `10001` 소유·0700 권한으로 생성
 - DB: named volume 사용, `pg_isready` 확인
+- Redis: `redis:7.4-alpine`, 비밀번호 인증, `redis-cli ping` 확인 후 API 시작. AOF와 `redis-data` named volume 사용
 - API: 실행 상태만 확인, healthcheck·자동 롤백 없음
+
+## 백오피스 Redis 세션 전환
+
+- 배포 전에 GitHub `ENV_FILE` secret에 `REDIS_PASSWORD`를 추가. Compose에서 필수값으로 검증하며 빈 값이면 실행 중단
+- Spring Session Redis에 인증 정보와 CSRF 등 세션 속성 저장. 쿠키 이름 `JSESSIONID`, 미사용 만료 30분 유지
+- 세션 키 기본 namespace는 `dc-exhibition:session`. JVM 직접 실행은 `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`로 연결
+- 앱 인스턴스 간 세션 공유 시 같은 Redis·namespace와 호환되는 인증 객체 사용. 별도 환경은 다른 `SESSION_REDIS_NAMESPACE`를 사용
+- 초기 전환 때 기존 서버 메모리 세션은 이전되지 않으므로 재로그인 필요. 이후 앱 재시작·교체 시 Redis의 유효 세션 재사용
+- Redis 재시작 시 AOF·volume으로 복원. volume 삭제나 세션 데이터 유실 시 재로그인 필요. Redis 연결 장애 중에는 세션 인증 요청이 실패하며 메모리 저장소로 자동 전환하지 않음
+- 세션 속성은 기본 Java 직렬화 사용. `AuthUser`는 명시적 serialVersionUID를 가지며 향후 비호환 클래스 변경 시 재로그인이 필요할 수 있음
+- 로그아웃과 계정 만료 시 Redis 세션 무효화. 공개 REST API는 세션을 생성하지 않고 기존 JWT 정책 유지
 
 ## 로그
 

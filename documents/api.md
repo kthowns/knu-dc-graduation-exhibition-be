@@ -16,6 +16,7 @@
 - `/admin/login`에서 ADMIN 계정으로 로그인한 뒤 `/api/my-docs`로 접속한다. DESIGNER는 문서에 접근할 수 없다.
 - OpenAPI JSON: `/api/api-spec`, YAML: `/api/api-spec.yaml`.
 - UI와 명세·설정·정적 리소스 모두 백오피스 세션으로 보호하며 JWT 헤더만으로는 접근할 수 없다. 계정 만료와 로그아웃 시 접근 권한도 해제된다.
+- 백오피스 세션은 Redis에 저장하며 쿠키 이름은 `JSESSIONID`, 미사용 만료 시간은 30분이다.
 - 문서에는 `/api/v1/**`만 포함한다. 백오피스 HTML 화면과 Actuator는 제외한다.
 - 문서 로그인 세션은 API 호출의 JWT 인증을 대체하지 않는다. Swagger의 Authorize에서 JWT를 선택적으로 지정할 수 있으며 공개 API는 토큰 없이 호출할 수 있다.
 - Try it out은 실제 서버로 요청한다. 운영 서버에서 방명록 작성 시 운영 데이터가 생성된다.

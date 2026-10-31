@@ -27,7 +27,7 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Run tests with PostgreSQL Testcontainers
+      - name: Run tests with PostgreSQL and Redis Testcontainers
         run: bash ./gradlew --no-daemon test
 
       - name: Upload test reports
