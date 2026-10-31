@@ -1,7 +1,6 @@
 package com.dc2026.exhibition.committee.infrastructure.persistence.repository
 
 import com.dc2026.exhibition.committee.application.repository.CommitteeRepository
-import com.dc2026.exhibition.common.querydsl.collateC
 import com.dc2026.exhibition.committee.domain.model.CommitteeMemberType
 import com.dc2026.exhibition.committee.entity.Committee
 import com.dc2026.exhibition.committee.entity.CommitteeTeam
@@ -34,23 +33,23 @@ class CommitteeRepositoryImpl(
 
     override fun findTeamResponses(): List<CommitteeTeamResponse> = responseQuery()
         .where(committeeTeam.deletedAt.isNull)
-        .orderBy(committeeTeam.createdAt.desc(), committeeTeam.id.desc(), leaderFirst, committee.name.collateC().asc(), committee.id.asc())
+        .orderBy(committeeTeam.createdAt.desc(), committeeTeam.id.desc(), leaderFirst, committee.name.asc(), committee.id.asc())
         .transform(GroupBy.groupBy(committeeTeam.id).list(teamProjection))
 
     override fun findTeamResponse(id: UUID): CommitteeTeamResponse? = responseQuery()
         .where(committeeTeam.id.eq(id), committeeTeam.deletedAt.isNull)
-        .orderBy(leaderFirst, committee.name.collateC().asc(), committee.id.asc())
+        .orderBy(leaderFirst, committee.name.asc(), committee.id.asc())
         .transform(GroupBy.groupBy(committeeTeam.id).`as`(teamProjection))[id]
 
     override fun findMemberResponses(teamId: UUID): List<CommitteeMemberResponse>? = responseQuery()
         .where(committeeTeam.id.eq(teamId), committeeTeam.deletedAt.isNull)
-        .orderBy(leaderFirst, committee.name.collateC().asc(), committee.id.asc())
+        .orderBy(leaderFirst, committee.name.asc(), committee.id.asc())
         .transform(GroupBy.groupBy(committeeTeam.id).`as`(GroupBy.list(memberProjection.skipNulls())))[teamId]
 
     override fun findMemberResponses(teamIds: Collection<UUID>): List<CommitteeMemberResponse> =
         if (teamIds.isEmpty()) emptyList() else query.select(memberProjection).from(committee)
             .where(committee.committeeTeam.id.`in`(teamIds), committee.deletedAt.isNull)
-            .orderBy(leaderFirst, committee.name.collateC().asc(), committee.id.asc()).fetch()
+            .orderBy(leaderFirst, committee.name.asc(), committee.id.asc()).fetch()
 
     override fun findActiveTeam(id: UUID): CommitteeTeam? = query.selectFrom(committeeTeam)
         .where(committeeTeam.id.eq(id), committeeTeam.deletedAt.isNull).fetchOne()
@@ -63,7 +62,7 @@ class CommitteeRepositoryImpl(
     override fun findActiveMembers(teamIds: Collection<UUID>): List<Committee> =
         if (teamIds.isEmpty()) emptyList() else query.selectFrom(committee)
             .where(committee.committeeTeam.id.`in`(teamIds), committee.deletedAt.isNull)
-            .orderBy(leaderFirst, committee.name.collateC().asc(), committee.id.asc()).fetch()
+            .orderBy(leaderFirst, committee.name.asc(), committee.id.asc()).fetch()
     override fun findActiveMember(teamId: UUID, memberId: UUID): Committee? = query.selectFrom(committee)
         .where(committee.id.eq(memberId), committee.committeeTeam.id.eq(teamId), committee.deletedAt.isNull).fetchOne()
 

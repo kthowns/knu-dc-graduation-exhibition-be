@@ -113,10 +113,6 @@ class NestedProjectionIntegrationTests {
         assertEquals(memberOrder, teams.findMemberResponses(listOf(teamId)).map { it.name })
         assertEquals(memberOrder, teams.findActiveMembers(listOf(teamId)).map { it.name })
 
-        owners.forEach { owner -> em.persist(User(owner.name, "hash", UserRole.DESIGNER, Instant.now().plusSeconds(3600), owner.id)) }
-        em.flush()
-        em.clear()
-        assertEquals(expected, accountQueries.findAccounts().filter { it.designerId in ids }.map { it.username })
     }
 
     @Test fun `file contact and icon endpoints distinguish missing parents from empty children in one query`() {

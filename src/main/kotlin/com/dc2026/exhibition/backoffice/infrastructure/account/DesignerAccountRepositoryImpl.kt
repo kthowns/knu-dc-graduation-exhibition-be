@@ -1,7 +1,6 @@
 package com.dc2026.exhibition.backoffice.infrastructure.account
 
 import com.dc2026.exhibition.auth.domain.entity.QUser.user
-import com.dc2026.exhibition.common.querydsl.collateC
 import com.dc2026.exhibition.auth.domain.model.UserRole
 import com.dc2026.exhibition.backoffice.application.account.DesignerAccountRepository
 import com.dc2026.exhibition.backoffice.application.account.DesignerAccountResponse
@@ -23,7 +22,7 @@ class DesignerAccountRepositoryImpl(private val query: JPAQueryFactory, private 
         DesignerAccountResponse::class.java, user.id, user.username, user.designerId, designer.name, user.expiredAt
     )).from(user).leftJoin(designer).on(user.designerId.eq(designer.id))
         .where(user.role.eq(UserRole.DESIGNER), user.deletedAt.isNull)
-        .orderBy(user.username.collateC().asc(), user.id.asc()).fetch()
+        .orderBy(user.username.asc(), user.id.asc()).fetch()
 
     override fun findAvailableDesigners(): List<DesignerOptionResponse> = query.select(Projections.constructor(
         DesignerOptionResponse::class.java, designer.id, designer.name, designer.majorType
@@ -31,7 +30,7 @@ class DesignerAccountRepositoryImpl(private val query: JPAQueryFactory, private 
         .where(designer.deletedAt.isNull, JPAExpressions.selectOne().from(user)
             .where(user.designerId.eq(designer.id), user.role.eq(UserRole.DESIGNER), user.deletedAt.isNull)
             .notExists())
-        .orderBy(designer.name.collateC().asc(), designer.id.asc()).fetch()
+        .orderBy(designer.name.asc(), designer.id.asc()).fetch()
 
     override fun updateExpiration(id: UUID?, expiration: Instant, actorId: UUID): Long = query.update(user)
         .set(user.expiredAt, expiration).set(user.updatedAt, Instant.now()).set(user.updatedBy, actorId)
