@@ -535,7 +535,7 @@ class ProjectIntegrationTests {
         asAdmin { service.delete(deletedProject.id, actorId) }
         val hiddenOwner = owner()
         val hidden = create(hiddenOwner.id, tags = listOf(tag()))
-        // Even a stale active link on a deleted designer/project must not count as usage.
+        // 삭제된 디자이너·프로젝트의 잔여 활성 연결은 사용 횟수에서 제외
         jdbc.update("update designers set deleted_at = now() where id = ?", hiddenOwner.id)
         val stale = create(owner.id, tags = listOf(tag()))
         jdbc.update("update projects set deleted_at = now() where id = ?", stale.id)

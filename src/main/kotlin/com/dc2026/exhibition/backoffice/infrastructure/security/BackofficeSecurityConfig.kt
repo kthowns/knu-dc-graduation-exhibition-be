@@ -53,7 +53,7 @@ class BackofficeSecurityConfig {
             }
         }
         http.addFilterBefore(AccountExpirationFilter(users), AuthorizationFilter::class.java)
-        // CSRF protection and session fixation protection use Spring Security defaults.
+        // CSRF 방어와 세션 고정 공격 방어는 Spring Security 기본 설정을 사용
         return http.build()
     }
 

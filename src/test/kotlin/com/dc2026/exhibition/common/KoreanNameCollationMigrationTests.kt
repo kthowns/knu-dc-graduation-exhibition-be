@@ -39,7 +39,7 @@ class KoreanNameCollationMigrationTests {
                             statement.executeUpdate("""insert into professors (id,name,campus,lab_address,priority,primary_major,secondary_major)
                                 values (gen_random_uuid(),'$name','캠퍼스 보존','주소 보존',${index + 1},'주전공 보존','부전공 보존')""")
                         }
-                        // Include soft-deleted data and a real FK link in the preservation check.
+                        // 보존 검증에 소프트 삭제된 행·실제 외래키 연결 포함
                         for ((table, column) in columns) {
                             statement.executeUpdate("update $table set deleted_at = '2025-01-01T00:00:00Z' where $column = '나'")
                         }
@@ -70,7 +70,7 @@ class KoreanNameCollationMigrationTests {
                                 assertEquals(expected, actual, table)
                             }
                         }
-                        // ALTER COLUMN must preserve the existing active-row uniqueness rules.
+                        // 컬럼 변경 후 기존 활성 행의 유일성 규칙 유지 확인
                         for (table in listOf("designers", "projects", "hashtags", "committees", "committee_teams")) {
                             val error = assertFailsWith<SQLException> {
                                 statement.executeUpdate("""insert into $table

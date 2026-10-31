@@ -28,7 +28,7 @@ document.querySelectorAll('.image-form').forEach(form => {
     try {
       const data = new FormData();
       data.append('file', file);
-      // Put CSRF in the header so it can be checked before multipart parsing.
+      // 멀티파트 본문을 파싱하기 전에 검증할 수 있도록 CSRF 토큰을 헤더에 주입
       const csrf = form.querySelector('input[name="_csrf"]');
       const response = await fetch(form.dataset.uploadUrl, {
         method: 'POST', body: data, headers: { 'X-CSRF-TOKEN': csrf.value }

@@ -1,6 +1,6 @@
 package com.dc2026.exhibition.backoffice.application.storage
 
-/** Storage implementations return a permanent public URL, never an upload or signed URL. */
+/** 저장소 구현은 업로드용 URL이나 서명 URL 대신 영구 공개 URL을 반환 */
 interface ImageStorage {
     fun store(image: ImageFile): StoredImage
     fun delete(image: StoredImage)

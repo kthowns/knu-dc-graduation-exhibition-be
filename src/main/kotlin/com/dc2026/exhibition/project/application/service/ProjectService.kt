@@ -100,7 +100,7 @@ class ProjectService(private val repository: ProjectRepository, private val desi
         usage.adjustCounts(links.groupingBy { requireNotNull(it.hashtag.id) }.eachCount().mapValues { -it.value.toLong() })
     }
 
-    // Use the same Designer -> Project lock order as cascading Designer deletion.
+    // 디자이너 연쇄 삭제와 동일하게 디자이너 → 프로젝트 순서로 잠금
     private fun activeProjectForUpdate(id: UUID): Project {
         val observed = repository.findResponse(id) ?: notFound()
         access.requireDesigner(observed.designer)

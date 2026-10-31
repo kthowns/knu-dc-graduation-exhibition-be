@@ -16,7 +16,7 @@ class OpenApiConfig {
         .info(Info().title("DC Exhibition API").version("v1")
             .description("공개 API 명세입니다. 문서 조회는 백오피스 로그인 세션을 사용하며, API 호출 인증은 기존 JWT 방식을 사용합니다."))
         .servers(listOf(Server().url("/")))
-        // Public operations remain callable without a token; Authorize can supply JWT optionally.
+        // 공개 API는 토큰 없이 호출 가능, Authorize에서 JWT 선택 지정
         .addSecurityItem(SecurityRequirement())
         .addSecurityItem(SecurityRequirement().addList("bearerAuth"))
         .components(Components().addSecuritySchemes("bearerAuth", SecurityScheme()

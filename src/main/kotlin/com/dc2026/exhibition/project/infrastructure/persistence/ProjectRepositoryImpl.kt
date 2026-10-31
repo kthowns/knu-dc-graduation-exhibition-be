@@ -112,7 +112,7 @@ class ProjectRepositoryImpl(
         .where(projectHashtag.project.id.eq(id), projectHashtag.deletedAt.isNull).fetch()
 
     override fun getOrCreateHashtag(name: String, actorId: UUID): Hashtag {
-        // Shared tags may be created concurrently by different projects.
+        // 여러 프로젝트에서 같은 태그를 동시에 생성 가능
         em.createNativeQuery("""insert into hashtags (id,name,usage_count,created_at,updated_at,created_by,updated_by)
             values (:id,:name,0,:now,:now,:actor,:actor)
             on conflict (name) where deleted_at is null do nothing""")
@@ -122,9 +122,9 @@ class ProjectRepositoryImpl(
     }
     @Transactional(propagation = Propagation.MANDATORY)
     override fun deleteUnusedHashtags(): Int {
-        // Every tag attachment calls getOrCreateHashtag's INSERT, holding a ROW EXCLUSIVE
-        // table lock until commit. Serialize cleanup against those writes and other cleaners.
-        // The following statement then sees committed links under READ COMMITTED.
+        // 태그 연결 시 INSERT가 커밋까지 ROW EXCLUSIVE 테이블 잠금 유지
+        // 태그 저장·정리 작업 간 순차 처리
+        // READ COMMITTED 격리 수준에서 앞선 작업이 커밋한 연결 확인
         em.createNativeQuery("lock table hashtags in share row exclusive mode").executeUpdate()
         return em.createNativeQuery("""
             update hashtags h

@@ -13,8 +13,8 @@ class HashtagUsageRepositoryImpl(private val em: EntityManager) : HashtagUsageRe
     override fun adjustCounts(deltas: Map<UUID, Long>) {
         if (deltas.isEmpty()) return
         em.flush()
-        // SQL arithmetic uses the current row value, including concurrent committed updates.
-        // Keep a consistent counter-row order when several tags are affected.
+        // SQL 산술 연산은 동시에 커밋된 변경을 포함한 현재 행 값을 기준으로 처리
+        // 여러 태그의 카운터를 변경할 때는 항상 같은 ID 순서로 갱신
         deltas.toSortedMap().forEach { (id, delta) ->
             if (delta != 0L) {
                 em.createNativeQuery("""

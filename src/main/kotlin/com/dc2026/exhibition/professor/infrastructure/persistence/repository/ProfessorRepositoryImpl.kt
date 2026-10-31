@@ -60,7 +60,7 @@ class ProfessorRepositoryImpl(
         .transform(GroupBy.groupBy(professor.id).`as`(GroupBy.list(contactProjection.skipNulls())))[professorId]
 
     override fun lockOrder() {
-        // Transaction-scoped ordering mutex also covers an empty professor table.
+        // 빈 교수 테이블에서도 순서 변경을 보호하도록 트랜잭션 단위 잠금 사용
         em.createNativeQuery("select 1 from pg_advisory_xact_lock(hashtextextended('professor.priority', 0))").resultList
     }
     override fun nextPriority(): Long {
