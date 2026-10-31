@@ -82,6 +82,124 @@ class ProjectIntegrationTests {
         asAdmin { service.update(project.id, UpdateProjectRequest(title = project.title, type = project.type, content = "수정 본문", files = files, hashtags = tags), actorId) }
     private fun video(priority: Int = 0) = CreateProjectFileRequest(ProjectFileType.VIDEO, priority, "https://youtu.be/$videoId")
     private fun image(priority: Int = 1) = CreateProjectFileRequest(ProjectFileType.IMAGE, priority, "/api/images/project.png")
+    private fun usageCount(id: UUID): Long = requireNotNull(jdbc.queryForObject(
+        "select usage_count from hashtags where id = ?", Long::class.java, id))
+
+    @Test fun `tag counts follow normalized links edits deletes reuse and transaction rollback`() {
+        val name = UUID.randomUUID().toString().take(8)
+        val first = create(tags = listOf(name, "#$name", name))
+        val id = first.hashtags.single().hashtagId
+        assertEquals(1L, usageCount(id))
+        val second = create(tags = listOf(name))
+        assertEquals(2L, usageCount(id))
+        update(first, emptyList(), listOf(name))
+        assertEquals(2L, usageCount(id))
+        val newName = UUID.randomUUID().toString().take(8)
+        val edited = update(first, emptyList(), listOf(newName))
+        val newId = edited.hashtags.single().hashtagId
+        assertEquals(1L, usageCount(id))
+        assertEquals(1L, usageCount(newId))
+        asAdmin { service.delete(second.id, actorId) }
+        assertEquals(0L, usageCount(id))
+        val reused = create(tags = listOf(name))
+        assertEquals(id, reused.hashtags.single().hashtagId)
+        assertEquals(1L, usageCount(id))
+        assertFailsWith<IllegalStateException> {
+            TransactionTemplate(transactions).execute {
+                update(reused, emptyList(), listOf(newName))
+                error("Roll back both tag links and counters")
+            }
+        }
+        assertEquals(id, service.getProject(reused.id).hashtags.single().hashtagId)
+        assertEquals(1L, usageCount(id))
+        assertEquals(1L, usageCount(newId))
+    }
+
+    @Test fun `hashtag list orders usage descending with stable Korean ties and filtered pagination`() {
+        val prefix = UUID.randomUUID().toString().take(5)
+        val names = listOf("가", "나", "다", "라").map { "$prefix$it" }
+        val ownerId = owner().id
+        create(ownerId, tags = names.take(3))
+        create(ownerId, tags = names.subList(1, 3))
+        val third = create(ownerId, tags = listOf(names[2]))
+        create(ownerId, tags = listOf(names[0]))
+        val unused = create(ownerId, tags = listOf(names[3]))
+        update(unused, emptyList(), emptyList())
+        val firstPage = service.getHashtags(0, 2, prefix)
+        assertEquals(listOf(names[2], names[0]), firstPage.content.map { it.name })
+        assertEquals(4L, firstPage.totalElements)
+        assertEquals(2, firstPage.totalPages)
+        assertTrue(firstPage.hasNext)
+        val lastPage = service.getHashtags(1, 2, prefix)
+        assertEquals(listOf(names[1], names[3]), lastPage.content.map { it.name })
+        assertFalse(lastPage.hasNext)
+        mvc.perform(get("/api/v1/hashtags").param("keyword", prefix).param("size", "2"))
+            .andExpect(status().isOk)
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.content[0].name").value(names[2]))
+        asAdmin { service.delete(third.id, actorId) }
+        assertEquals(names, service.getHashtags(0, 20, prefix).content.map { it.name })
+    }
+
+    @Test fun `designer cascade deletion only removes its own usage of shared tags`() {
+        val firstOwner = owner()
+        val secondOwner = owner()
+        val name = UUID.randomUUID().toString().take(8)
+        val first = create(firstOwner.id, tags = listOf(name))
+        create(firstOwner.id, tags = listOf(name))
+        create(secondOwner.id, tags = listOf(name))
+        val id = first.hashtags.single().hashtagId
+        assertEquals(3L, usageCount(id))
+        asAdmin { designers.deleteDesigner(firstOwner.id, actorId) }
+        assertEquals(1L, usageCount(id))
+        asAdmin { designers.deleteDesigner(secondOwner.id, actorId) }
+        assertEquals(0L, usageCount(id))
+    }
+
+    @Test fun `concurrent project deletions atomically decrement a shared tag to zero`() {
+        val name = UUID.randomUUID().toString().take(8)
+        val first = create(tags = listOf(name))
+        val second = create(tags = listOf(name))
+        val id = first.hashtags.single().hashtagId
+        assertEquals(2L, usageCount(id))
+        val ready = CountDownLatch(2)
+        val start = CountDownLatch(1)
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val deletions = listOf(first, second).map { project -> pool.submit {
+                ready.countDown()
+                check(start.await(10, TimeUnit.SECONDS))
+                asAdmin { service.delete(project.id, actorId) }
+            } }
+            assertTrue(ready.await(10, TimeUnit.SECONDS))
+            start.countDown()
+            deletions.forEach { it.get(20, TimeUnit.SECONDS) }
+            assertEquals(0L, usageCount(id))
+        } finally { start.countDown(); pool.shutdownNow() }
+    }
+
+    @Test fun `concurrent opposite tag edits preserve both usage counts without deadlocks`() {
+        val firstName = UUID.randomUUID().toString().take(8)
+        val secondName = UUID.randomUUID().toString().take(8)
+        val first = create(tags = listOf(firstName))
+        val second = create(tags = listOf(secondName))
+        val ready = CountDownLatch(2)
+        val start = CountDownLatch(1)
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val writes = listOf(first to secondName, second to firstName).map { (project, name) ->
+                pool.submit {
+                    ready.countDown()
+                    check(start.await(10, TimeUnit.SECONDS))
+                    update(project, emptyList(), listOf(name))
+                }
+            }
+            assertTrue(ready.await(10, TimeUnit.SECONDS))
+            start.countDown()
+            writes.forEach { it.get(20, TimeUnit.SECONDS) }
+            assertEquals(1L, usageCount(first.hashtags.single().hashtagId))
+            assertEquals(1L, usageCount(second.hashtags.single().hashtagId))
+        } finally { start.countDown(); pool.shutdownNow() }
+    }
 
     @Test fun `admin CRUD renders YouTube iframe and never exposes a designer update control`() {
         val owner = owner()
@@ -401,6 +519,7 @@ class ProjectIntegrationTests {
             start.countDown()
             val results = requests.map { it.get(20, TimeUnit.SECONDS) }
             assertEquals(1, results.map { it.hashtags.single().hashtagId }.distinct().size)
+            assertEquals(2L, usageCount(results.first().hashtags.single().hashtagId))
             assertEquals(1, jdbc.queryForObject("select count(*) from hashtags where name = ? and deleted_at is null", Int::class.java, tag))
         } finally { start.countDown(); pool.shutdownNow() }
     }

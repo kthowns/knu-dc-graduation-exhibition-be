@@ -5,6 +5,7 @@ import com.dc2026.exhibition.common.exception.BusinessException
 import com.dc2026.exhibition.common.exception.CommonErrorCode
 import com.dc2026.exhibition.designer.application.repository.DesignerRepository
 import com.dc2026.exhibition.project.application.repository.ProjectRepository
+import com.dc2026.exhibition.project.application.repository.HashtagUsageRepository
 import com.dc2026.exhibition.project.domain.entity.Project
 import com.dc2026.exhibition.project.domain.entity.ProjectFile
 import com.dc2026.exhibition.project.domain.entity.ProjectHashtag
@@ -26,7 +27,7 @@ import com.dc2026.exhibition.auth.application.service.BackofficeAccess
 @Service
 @Transactional(readOnly = true)
 class ProjectService(private val repository: ProjectRepository, private val designers: DesignerRepository,
-                     private val access: BackofficeAccess) {
+                     private val access: BackofficeAccess, private val usage: HashtagUsageRepository) {
     fun getProjects(page: Int, size: Int, designerId: UUID?, type: ProjectType?, sort: String = "title,asc",
                     keyword: String? = null, hashtagId: UUID? = null): PageResponse<ProjectSummaryResponse> {
         if (keyword != null && keyword.length > 255) badRequest()
@@ -92,9 +93,11 @@ class ProjectService(private val repository: ProjectRepository, private val desi
     @Transactional @PreAuthorize("hasAnyRole('ADMIN','DESIGNER')")
     fun delete(id: UUID, actorId: UUID) {
         val project = activeProjectForUpdate(id)
+        val links = repository.findLinks(id)
         repository.findFiles(id).forEach { it.delete(actorId) }
-        repository.findLinks(id).forEach { it.delete(actorId) }
+        links.forEach { it.delete(actorId) }
         project.delete(actorId)
+        usage.adjustCounts(links.groupingBy { requireNotNull(it.hashtag.id) }.eachCount().mapValues { -it.value.toLong() })
     }
 
     // Use the same Designer -> Project lock order as cascading Designer deletion.
@@ -121,11 +124,17 @@ class ProjectService(private val repository: ProjectRepository, private val desi
         val existing = repository.findLinks(requireNotNull(project.id))
         val tags = names.sorted().map { repository.getOrCreateHashtag(it, actorId) }
         val ids = tags.map { requireNotNull(it.id) }.toSet()
-        existing.filter { it.hashtag.id !in ids }.forEach { it.delete(actorId) }
+        val removed = existing.filter { it.hashtag.id !in ids }
+        val added = tags.filter { tag -> existing.none { it.hashtag.id == tag.id } }
+        removed.forEach { it.delete(actorId) }
         repository.flush()
-        tags.filter { tag -> existing.none { it.hashtag.id == tag.id } }.forEach {
+        added.forEach {
             repository.saveAndFlush(ProjectHashtag(project, it))
         }
+        usage.adjustCounts(buildMap {
+            removed.forEach { put(requireNotNull(it.hashtag.id), -1L) }
+            added.forEach { put(requireNotNull(it.id), 1L) }
+        })
     }
 
     private fun validate(title: String, content: String) {

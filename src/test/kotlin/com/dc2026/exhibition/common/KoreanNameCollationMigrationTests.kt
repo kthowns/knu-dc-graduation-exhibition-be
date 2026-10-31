@@ -52,7 +52,7 @@ class KoreanNameCollationMigrationTests {
                     val beforeColumns = columnDefinitions(connection)
                     val localeQuery = "select datcollate from pg_database where datname = current_database()"
                     val beforeLocale = scalar(connection, localeQuery)
-                    migrate("latest")
+                    migrate("20261101.01")
                     assertEquals(beforeLocale, scalar(connection, localeQuery))
                     assertEquals(beforeRows, tables.associateWith { rows(connection, it) })
                     val afterColumns = columnDefinitions(connection)
