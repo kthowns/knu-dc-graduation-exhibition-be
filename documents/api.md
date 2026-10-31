@@ -1,6 +1,6 @@
 # 전시 REST API 명세서
 
-> **최신화일**: 2026-10-30
+> **최신화일**: 2026-11-01
 > **Base URL**: `/api/v1`
 > **기준**: 현재 Controller, DTO 및 Service 구현
 
@@ -113,7 +113,8 @@
 | GET | `/projects/{projectId}/files` | 없음 | `List<ProjectFileResponse>` |
 
 - 인증 없이 조회, 활성 작품 및 활성 디자이너만 응답
-- page >= 0, size 1~100. designerId·type 필터, createdAt DESC → id DESC 정렬
+- page >= 0, size 1~100. designerId·type 필터 지원
+- sort는 `title,asc`(기본값) 또는 `title,desc`만 허용하며, 동일 제목은 두 방향 모두 `id ASC`로 추가 정렬. 잘못된 정렬은 400 COMMON_0002
 - 목록·상세에 작품명 title 포함. 상세에는 디자이너·활성 파일·활성 해시태그 연결 포함
 - 파일 순서: priority ASC → id ASC. 파일 우선순위는 0 이상이며 작품 안에서 중복 불가
 - VIDEO의 url은 정규화된 YouTube watch URL, embedUrl은 `https://www.youtube.com/embed/<VIDEO_ID>`
@@ -227,7 +228,7 @@
 
 ## 5. 응답 DTO 필드
 
-소스는 각 도메인의 presentation/dto 파일이다. 공개 응답 DTO 필드는 ProjectFileResponse.embedUrl·ProfessorResponse.profileImageUrl·ProfessorResponse.primaryMajor·ProfessorResponse.secondaryMajor·DesignerContactResponse.url·ProjectResponse.thumbnailUrl·ProjectResponse.boothImageUrl·ProjectDetailResponse.thumbnailUrl·ProjectDetailResponse.boothImageUrl을 제외하면 non-null이다. 모든 조회 응답은 실제 값을 반환한다.
+소스는 각 도메인의 presentation/dto 파일이다. 공개 응답 DTO 필드는 아래 표에서 `?`로 표시된 필드만 nullable이며, 나머지는 non-null이다. 모든 조회 응답은 실제 값을 반환한다.
 
 | DTO | 필드 |
 |---|---|
@@ -248,4 +249,4 @@
 | `CommitteeTeamResponse` | `id: UUID`, `name: String`, `members: List<CommitteeMemberResponse> = emptyList()`, `createdAt: Instant` |
 | `CommitteeMemberResponse` | `id: UUID`, `committeeTeamId: UUID`, `name: String`, `type: CommitteeMemberType`, `createdAt: Instant` |
 
-프로젝트 목록의 디자이너 ID 필드명은 designerId가 아닌 designer다. 상세에서는 같은 필드가 디자이너 객체다. 위 응답 DTO에 deletedAt은 없으며 파일 응답에 projectId는 없다.
+프로젝트 목록은 `ProjectSummaryResponse`를 반환하며 디자이너 ID 필드명은 `designerId`다. 디자이너 상세의 `projects`도 같은 요약 DTO를 사용한다. 프로젝트 상세의 `designer`는 `DesignerResponse` 객체이며, `ProjectResponse`의 `designer`는 UUID다. 위 응답 DTO에 deletedAt은 없으며 파일 응답에 projectId는 없다.
