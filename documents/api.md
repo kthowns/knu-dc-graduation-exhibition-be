@@ -10,6 +10,7 @@
 - 로그인은 `POST /api/v1/auth/login`에서 JWT accessToken을 발급한다.
 - 방명록은 익명 작성 POST를 제공한다. 그 외 전시 데이터 생성·수정·삭제 REST 엔드포인트는 없다.
 - 경로 ID는 UUID, 날짜 응답은 Instant다.
+- `designers.name`, `projects.title`, `hashtags.name`, `committees.name`, `professors.name`, `committee_teams.name`은 Flyway로 컬럼에 `COLLATE "C"`를 지정한다. 일반 ASC·DESC 조회가 이 규칙을 사용하며 완성형 한글은 가나다순, 영문 대소문자·숫자는 바이트 순서로 구분한다. 교수·팀 목록의 기존 우선순위·날짜 정렬은 유지한다. 그 외 컬럼과 DB 기본 locale은 변경하지 않는다.
 
 ### Swagger / OpenAPI
 

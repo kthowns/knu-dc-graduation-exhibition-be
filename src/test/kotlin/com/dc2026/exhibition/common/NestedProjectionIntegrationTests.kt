@@ -54,6 +54,7 @@ class NestedProjectionIntegrationTests {
     @Autowired private lateinit var professorReads: ProfessorService
     @Autowired private lateinit var committeeReads: CommitteeService
     @Autowired private lateinit var accounts: DesignerAccountService
+    @Autowired private lateinit var accountQueries: com.dc2026.exhibition.backoffice.application.account.DesignerAccountRepository
     private val actor = UUID.randomUUID()
 
     @BeforeEach fun authenticate() {
@@ -77,6 +78,41 @@ class NestedProjectionIntegrationTests {
 
     private fun missing(read: () -> Any) = queries(1) {
         assertEquals(CommonErrorCode.RESOURCE_NOT_FOUND, assertFailsWith<BusinessException> { read() }.errorCode)
+    }
+
+    @Test fun `all dictionary ordered queries use consistent Korean and numbered string ordering`() {
+        val suffix = UUID.randomUUID().toString().take(4)
+        val names = listOf("나", "가나", "가2", "가가", "가1").map { "$it-$suffix" }
+        val expected = listOf("가1", "가2", "가가", "가나", "나").map { "$it-$suffix" }
+        val owners = names.map { Designer(it, "intro", DesignerMajorType.VISUAL, "English").also(em::persist) }
+        val projectOwner = owners.first()
+        val works = names.map { Project(projectOwner, it, ProjectType.VISUAL, "body").also(em::persist) }
+        val tags = names.map { Hashtag(it).also(em::persist) }
+        tags.forEach { em.persist(ProjectHashtag(works.first(), it)) }
+        val team = CommitteeTeam("collation-$suffix").also(em::persist)
+        names.forEach { em.persist(Committee(team, it, CommitteeMemberType.MEMBER)) }
+        val leader = Committee(team, "하-$suffix", CommitteeMemberType.LEADER).also(em::persist)
+        em.flush()
+        em.clear()
+
+        val ids = owners.map { it.id }.toSet()
+        assertEquals(expected, designers.findOptions().filter { it.id in ids }.map { it.name })
+        assertEquals(expected, accountQueries.findAvailableDesigners().filter { it.id in ids }.map { it.name })
+        assertEquals(expected, designerReads.getDesigner(requireNotNull(projectOwner.id)).projects.map { it.title })
+        val ascending = projects.getProjects(0, 2, projectOwner.id, null)
+        assertEquals(expected.take(2), ascending.content.map { it.title })
+        assertEquals(expected.drop(2).take(2), projects.getProjects(1, 2, projectOwner.id, null).content.map { it.title })
+        assertEquals(expected.reversed(), projects.getProjects(0, 20, projectOwner.id, null, "title,desc").content.map { it.title })
+        assertEquals(expected, projects.getHashtags(0, 100, suffix).content.map { it.name })
+        assertEquals(expected, projects.getProject(requireNotNull(works.first().id)).hashtags.map { it.hashtagName })
+        val memberOrder = listOf(leader.name) + expected
+        val teamId = requireNotNull(team.id)
+        assertEquals(memberOrder, teams.findTeamResponses().single { it.id == teamId }.members.map { it.name })
+        assertEquals(memberOrder, teams.findTeamResponse(teamId)!!.members.map { it.name })
+        assertEquals(memberOrder, teams.findMemberResponses(teamId)!!.map { it.name })
+        assertEquals(memberOrder, teams.findMemberResponses(listOf(teamId)).map { it.name })
+        assertEquals(memberOrder, teams.findActiveMembers(listOf(teamId)).map { it.name })
+
     }
 
     @Test fun `file contact and icon endpoints distinguish missing parents from empty children in one query`() {

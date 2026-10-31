@@ -89,6 +89,14 @@ compose up -d --wait --wait-timeout 300
 - 정리 트랜잭션 동안 hashtags 테이블에 SHARE ROW EXCLUSIVE 잠금 사용. 태그를 생성·재사용하는 프로젝트 저장과 다른 정리 작업은 대기하며 일반 조회는 허용
 - 여러 앱이 같은 시각에 실행해도 DB 잠금으로 순차 처리되며 이미 삭제한 태그는 재처리하지 않음. 완료 로그에 삭제 개수 기록
 
+## 한글 이름·제목 정렬 규칙
+
+- Flyway `V20261101_01`이 `designers.name`, `projects.title`, `hashtags.name`, `committees.name`, `professors.name`, `committee_teams.name`에 `COLLATE "C"` 적용
+- 컬럼의 기존 데이터·길이·NULL 제약을 유지하며 DB 기본 locale과 그 외 컬럼은 변경하지 않음. DB 재생성·volume 초기화 불필요
+- 일반 ASC·DESC가 컬럼의 정렬 규칙을 사용하므로 애플리케이션 쿼리에는 별도 collation 지정 불필요
+- PostgreSQL이 관련 인덱스를 자동 재구성하며 마이그레이션 동안 대상 테이블 잠금 발생. 운영 쓰기 요청이 적은 시간에 배포하고 평소보다 기동 시간이 길어질 수 있음을 고려
+- 마이그레이션 후 대상 컬럼 통계를 ANALYZE로 갱신. 이름·제목 정렬만 영향을 받으며 교수 우선순위·팀 생성일 등 기존 정렬 기준 유지
+
 ## 로그
 
 - 콘솔 로그는 기존 INFO 기준 유지, ERROR는 별도 `error.log`에도 기록
