@@ -70,10 +70,7 @@ data class DesignerSummaryResponse(
     val englishName: String,
     val majorType: DesignerMajorType,
     val icons: List<DesignerIconResponse> = emptyList()
-) {
-    constructor(id: UUID, name: String, englishName: String, majorType: DesignerMajorType) :
-        this(id, name, englishName, majorType, emptyList())
-}
+)
 
 data class DesignerResponse(
     val id: UUID,
@@ -90,10 +87,6 @@ data class DesignerResponse(
                 contacts: Set<DesignerContactResponse>, icons: Set<DesignerIconResponse>,
                 createdAt: Instant, updatedAt: Instant, englishName: String) :
         this(id, name, description, majorType, contacts.toList(), icons.toList(), createdAt, updatedAt, englishName)
-
-    constructor(id: UUID, name: String, description: String, majorType: DesignerMajorType,
-                createdAt: Instant, updatedAt: Instant, englishName: String) :
-        this(id, name, description, majorType, emptyList(), emptyList(), createdAt, updatedAt, englishName)
 }
 
 data class DesignerDetailResponse(
@@ -113,11 +106,6 @@ data class DesignerDetailResponse(
         contacts: Set<DesignerContactResponse>, icons: Set<DesignerIconResponse>,
         createdAt: Instant, updatedAt: Instant, englishName: String, projects: Set<ProjectSummaryResponse>
     ) : this(id, name, description, majorType, contacts.toList(), icons.toList(), createdAt, updatedAt, englishName, projects.toList())
-
-    constructor(
-        id: UUID, name: String, description: String, majorType: DesignerMajorType,
-        createdAt: Instant, updatedAt: Instant, englishName: String, projects: List<ProjectSummaryResponse>
-    ) : this(id, name, description, majorType, emptyList(), emptyList(), createdAt, updatedAt, englishName, projects)
 }
 
 data class DesignerContactResponse(

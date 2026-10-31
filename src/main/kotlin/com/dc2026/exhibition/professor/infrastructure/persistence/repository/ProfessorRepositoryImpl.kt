@@ -29,7 +29,7 @@ class ProfessorRepositoryImpl(
     private val contactProjection = Projections.constructor(ProfessorContactResponse::class.java,
         professorContact.id, professorContact.professor.id, professorContact.type, professorContact.value, professorContact.createdAt)
     private val professorProjection = Projections.constructor(ProfessorResponse::class.java,
-        professor.id, professor.name, professor.campus, professor.labAddress, GroupBy.set(contactProjection.skipNulls()),
+        professor.id, professor.name, professor.campus, professor.labAddress, GroupBy.list(contactProjection.skipNulls()),
         professor.createdAt, professor.priority, professor.profileImageUrl, professor.primaryMajor, professor.secondaryMajor)
 
     private fun responseQuery() = query.from(professor)
@@ -59,12 +59,6 @@ class ProfessorRepositoryImpl(
         .orderBy(professorContact.createdAt.desc(), professorContact.id.desc())
         .transform(GroupBy.groupBy(professor.id).`as`(GroupBy.list(contactProjection.skipNulls())))[professorId]
 
-    override fun findContactResponses(professorIds: Collection<UUID>): List<ProfessorContactResponse> =
-        if (professorIds.isEmpty()) emptyList() else query.select(contactProjection).from(professorContact)
-            .where(professorContact.professor.id.`in`(professorIds), professorContact.deletedAt.isNull)
-            .orderBy(professorContact.createdAt.desc(), professorContact.id.desc()).fetch()
-    override fun existsActive(id: UUID): Boolean = query.selectOne().from(professor)
-        .where(professor.id.eq(id), professor.deletedAt.isNull).fetchFirst() != null
     override fun lockOrder() {
         // Transaction-scoped ordering mutex also covers an empty professor table.
         em.createNativeQuery("select 1 from pg_advisory_xact_lock(hashtextextended('professor.priority', 0))").resultList

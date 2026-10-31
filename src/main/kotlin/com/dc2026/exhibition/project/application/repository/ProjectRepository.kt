@@ -12,7 +12,6 @@ interface ProjectRepository {
     fun findDetailResponse(id: UUID): ProjectDetailResponse?
     fun findResponse(id: UUID): ProjectResponse?
     fun findFileResponses(id: UUID): List<ProjectFileResponse>?
-    fun findHashtagResponses(id: UUID): List<ProjectHashtagResponse>
     fun findHashtags(pageable: Pageable, keyword: String?): Page<HashtagResponse>
     fun findActiveForUpdate(id: UUID): Project?
     fun existsTitle(title: String, excludingId: UUID?): Boolean

@@ -20,12 +20,9 @@ interface DesignerRepository {
     fun findResponses(pageable: Pageable, majorType: DesignerMajorType?): Page<DesignerResponse>
     fun findResponse(id: UUID): DesignerResponse?
     fun findDetailResponse(id: UUID): DesignerDetailResponse?
-    fun findContactResponses(designerIds: Collection<UUID>): List<DesignerContactResponse>
     fun findContactResponses(designerId: UUID): List<DesignerContactResponse>?
-    fun findIconResponses(designerIds: Collection<UUID>): List<DesignerIconResponse>
     fun findIconResponses(designerId: UUID): List<DesignerIconResponse>?
     fun findActive(id: UUID): Designer?
-    fun existsActive(id: UUID): Boolean
     fun findActiveForUpdate(id: UUID): Designer?
     fun exists(name: String, majorType: DesignerMajorType, excludingId: UUID? = null): Boolean
     fun saveAndFlush(designer: Designer): Designer

@@ -15,9 +15,7 @@ interface ProfessorRepository {
     fun findNeighborForUpdate(priority: Long, before: Boolean): Professor?
     fun findResponses(pageable: Pageable, campus: String?): Page<ProfessorResponse>
     fun findResponse(id: UUID): ProfessorResponse?
-    fun findContactResponses(professorIds: Collection<UUID>): List<ProfessorContactResponse>
     fun findContactResponses(professorId: UUID): List<ProfessorContactResponse>?
-    fun existsActive(id: UUID): Boolean
     fun findActiveForUpdate(id: UUID): Professor?
     fun findContacts(professorIds: Collection<UUID>): List<ProfessorContact>
     fun findContact(professorId: UUID, contactId: UUID): ProfessorContact?

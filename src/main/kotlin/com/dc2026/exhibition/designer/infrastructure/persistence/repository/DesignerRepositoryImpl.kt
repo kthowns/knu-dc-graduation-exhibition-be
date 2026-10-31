@@ -156,21 +156,9 @@ class DesignerRepositoryImpl(
         .orderBy(designerIcon.createdAt.asc(), designerIcon.id.asc())
         .transform(GroupBy.groupBy(designer.id).`as`(GroupBy.list(iconProjection.skipNulls())))[designerId]
 
-    override fun findContactResponses(designerIds: Collection<UUID>): List<DesignerContactResponse> =
-        if (designerIds.isEmpty()) emptyList() else query.select(contactProjection).from(designerContact)
-            .where(designerContact.designer.id.`in`(designerIds), designerContact.deletedAt.isNull)
-            .orderBy(designerContact.createdAt.asc(), designerContact.id.asc()).fetch()
-
-    override fun findIconResponses(designerIds: Collection<UUID>): List<DesignerIconResponse> =
-        if (designerIds.isEmpty()) emptyList() else query.select(iconProjection).from(designerIcon)
-            .where(designerIcon.designer.id.`in`(designerIds), designerIcon.deletedAt.isNull)
-            .orderBy(designerIcon.createdAt.asc(), designerIcon.id.asc()).fetch()
-
     override fun findActive(id: UUID): Designer? = query.selectFrom(designer)
         .where(designer.id.eq(id), designer.deletedAt.isNull).fetchOne()
 
-    override fun existsActive(id: UUID): Boolean = query.selectOne().from(designer)
-        .where(designer.id.eq(id), designer.deletedAt.isNull).fetchFirst() != null
 
     override fun findActiveForUpdate(id: UUID): Designer? = query.selectFrom(designer)
         .where(designer.id.eq(id), designer.deletedAt.isNull).setLockMode(LockModeType.PESSIMISTIC_WRITE).fetchOne()

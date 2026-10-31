@@ -25,7 +25,7 @@ class CommitteeRepositoryImpl(
     private val memberProjection = Projections.constructor(CommitteeMemberResponse::class.java,
         committee.id, committee.committeeTeam.id, committee.name, committee.type, committee.createdAt)
     private val teamProjection = Projections.constructor(CommitteeTeamResponse::class.java,
-        committeeTeam.id, committeeTeam.name, GroupBy.set(memberProjection.skipNulls()), committeeTeam.createdAt)
+        committeeTeam.id, committeeTeam.name, GroupBy.list(memberProjection.skipNulls()), committeeTeam.createdAt)
     private val leaderFirst = CaseBuilder().`when`(committee.type.eq(CommitteeMemberType.LEADER)).then(0).otherwise(1).asc()
 
     private fun responseQuery() = query.from(committeeTeam)
@@ -59,8 +59,6 @@ class CommitteeRepositoryImpl(
     override fun existsActiveTeam(name: String, excludingId: UUID?): Boolean = query.selectOne().from(committeeTeam)
         .where(committeeTeam.name.eq(name), committeeTeam.deletedAt.isNull,
             excludingId?.let(committeeTeam.id::ne)).fetchFirst() != null
-    override fun existsActiveTeam(id: UUID): Boolean = query.selectOne().from(committeeTeam)
-        .where(committeeTeam.id.eq(id), committeeTeam.deletedAt.isNull).fetchFirst() != null
     override fun findActiveMembers(teamIds: Collection<UUID>): List<Committee> =
         if (teamIds.isEmpty()) emptyList() else query.selectFrom(committee)
             .where(committee.committeeTeam.id.`in`(teamIds), committee.deletedAt.isNull)

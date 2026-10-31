@@ -85,9 +85,6 @@ class ProjectRepositoryImpl(
         .where(project.id.eq(id), visible)
         .orderBy(projectFile.priority.asc(), projectFile.id.asc())
         .transform(GroupBy.groupBy(project.id).`as`(GroupBy.list(fileProjection.skipNulls())))[id]
-    override fun findHashtagResponses(id: UUID): List<ProjectHashtagResponse> = query.select(tagProjection).from(projectHashtag)
-        .where(projectHashtag.project.id.eq(id), projectHashtag.deletedAt.isNull, projectHashtag.hashtag.deletedAt.isNull)
-        .orderBy(projectHashtag.hashtag.name.asc(), projectHashtag.id.asc()).fetch()
     override fun findHashtags(pageable: Pageable, keyword: String?): PageImpl<HashtagResponse> {
         val predicate = hashtag.deletedAt.isNull.and(keyword?.takeIf { it.isNotBlank() }?.let(hashtag.name::containsIgnoreCase))
         val content = query.select(Projections.constructor(HashtagResponse::class.java, hashtag.id, hashtag.name, hashtag.createdAt))
