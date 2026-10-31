@@ -33,6 +33,9 @@ spring:
     locations:
       - classpath:db/migration/core
       - classpath:db/migration/${spring.profiles.active}
+app:
+  hashtag-cleanup:
+    cron: ${HASHTAG_CLEANUP_CRON:-}
 storage:
   local:
     directory: ./uploads

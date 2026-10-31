@@ -18,6 +18,7 @@ interface ProjectRepository {
     fun findFiles(id: UUID): List<ProjectFile>
     fun findLinks(id: UUID): List<ProjectHashtag>
     fun getOrCreateHashtag(name: String, actorId: UUID): Hashtag
+    fun deleteUnusedHashtags(): Int
     fun saveAndFlush(entity: Project): Project
     fun saveAndFlush(entity: ProjectFile): ProjectFile
     fun saveAndFlush(entity: ProjectHashtag): ProjectHashtag

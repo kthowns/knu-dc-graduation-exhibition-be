@@ -7,6 +7,10 @@ import com.dc2026.exhibition.designer.application.service.DesignerService
 import com.dc2026.exhibition.designer.domain.model.DesignerMajorType
 import com.dc2026.exhibition.designer.presentation.dto.CreateDesignerRequest
 import com.dc2026.exhibition.project.application.service.ProjectService
+import com.dc2026.exhibition.project.application.service.HashtagCleanupService
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.support.TransactionTemplate
+import java.util.concurrent.TimeoutException
 import com.dc2026.exhibition.project.domain.exception.ProjectErrorCode
 import com.dc2026.exhibition.project.domain.model.ProjectType
 import com.dc2026.exhibition.project.domain.model.ProjectFileType
@@ -47,6 +51,8 @@ import kotlin.test.*
 @Import(PostgreSqlTestConfiguration::class)
 class ProjectIntegrationTests {
     @Autowired private lateinit var service: ProjectService
+    @Autowired private lateinit var cleanup: HashtagCleanupService
+    @Autowired private lateinit var transactions: PlatformTransactionManager
     @Autowired private lateinit var designers: DesignerService
     @Autowired private lateinit var context: WebApplicationContext
     @Autowired private lateinit var jdbc: JdbcTemplate
@@ -388,6 +394,72 @@ class ProjectIntegrationTests {
             assertEquals(1, results.map { it.hashtags.single().hashtagId }.distinct().size)
             assertEquals(1, jdbc.queryForObject("select count(*) from hashtags where name = ? and deleted_at is null", Int::class.java, tag))
         } finally { start.countDown(); pool.shutdownNow() }
+    }
+
+    @Test fun `cleanup deletes only unused tags and a cleaned name can be reused`() {
+        fun tag() = UUID.randomUUID().toString().take(10)
+        val owner = owner()
+        val kept = create(owner.id, tags = listOf(tag()))
+        val removed = create(owner.id, tags = listOf(tag()))
+        val removedTag = removed.hashtags.single()
+        update(removed, emptyList(), emptyList())
+        val deletedProject = create(owner.id, tags = listOf(tag()))
+        asAdmin { service.delete(deletedProject.id, actorId) }
+        val hiddenOwner = owner()
+        val hidden = create(hiddenOwner.id, tags = listOf(tag()))
+        // Even a stale active link on a deleted designer/project must not count as usage.
+        jdbc.update("update designers set deleted_at = now() where id = ?", hiddenOwner.id)
+        val stale = create(owner.id, tags = listOf(tag()))
+        jdbc.update("update projects set deleted_at = now() where id = ?", stale.id)
+        val sharedName = tag()
+        val shared = create(owner.id, tags = listOf(sharedName))
+        val other = create(owner.id, tags = listOf(sharedName))
+        update(shared, emptyList(), emptyList())
+
+        cleanup.cleanup()
+        for (project in listOf(removed, deletedProject, hidden, stale)) {
+            val id = project.hashtags.single().hashtagId
+            assertEquals(1, jdbc.queryForObject("select count(*) from hashtags where id = ? and deleted_at is not null and deleted_by is null and updated_by is null and updated_at is not null", Int::class.java, id))
+        }
+        for (project in listOf(kept, other)) {
+            assertEquals(1, jdbc.queryForObject("select count(*) from hashtags where id = ? and deleted_at is null", Int::class.java, project.hashtags.single().hashtagId))
+        }
+        assertTrue(service.getHashtags(0, 20, removedTag.hashtagName).content.isEmpty())
+        val deletedAt = jdbc.queryForObject("select deleted_at from hashtags where id = ?", java.sql.Timestamp::class.java, removedTag.hashtagId)
+        cleanup.cleanup()
+        assertEquals(deletedAt, jdbc.queryForObject("select deleted_at from hashtags where id = ?", java.sql.Timestamp::class.java, removedTag.hashtagId))
+        val reused = create(owner.id, tags = listOf(removedTag.hashtagName))
+        assertNotEquals(removedTag.hashtagId, reused.hashtags.single().hashtagId)
+        assertEquals(removedTag.hashtagName, reused.hashtags.single().hashtagName)
+    }
+
+    @Test fun `cleanup waits for in flight tag attachments and preserves the committed tag`() {
+        val owner = owner()
+        val name = UUID.randomUUID().toString().take(10)
+        val old = create(owner.id, tags = listOf(name))
+        update(old, emptyList(), emptyList())
+        val attached = CountDownLatch(1)
+        val commit = CountDownLatch(1)
+        val cleaning = CountDownLatch(1)
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val writer = pool.submit<ProjectDetailResponse> {
+                TransactionTemplate(transactions).execute {
+                    val result = create(owner.id, tags = listOf(name))
+                    attached.countDown()
+                    check(commit.await(15, TimeUnit.SECONDS))
+                    result
+                }!!
+            }
+            assertTrue(attached.await(15, TimeUnit.SECONDS))
+            val cleaner = pool.submit<Int> { cleaning.countDown(); cleanup.cleanup() }
+            assertTrue(cleaning.await(10, TimeUnit.SECONDS))
+            assertFailsWith<TimeoutException> { cleaner.get(300, TimeUnit.MILLISECONDS) }
+            commit.countDown()
+            val saved = writer.get(20, TimeUnit.SECONDS)
+            cleaner.get(20, TimeUnit.SECONDS)
+            assertEquals(old.hashtags.single().hashtagId, service.getProject(saved.id).hashtags.single().hashtagId)
+        } finally { commit.countDown(); pool.shutdownNow() }
     }
 
     @Test fun `designer deletion racing project save cannot leave visible active children`() {

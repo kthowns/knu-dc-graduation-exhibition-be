@@ -91,6 +91,7 @@ bash scripts/run-local.sh
 | `JWT_SECRET` | 설정 필요 | JWT 서명 키 |
 | `JWT_ACCESS_EXP` | 설정 필요 | 액세스 토큰 유효기간 · 밀리초 |
 | `API_DOCS_ENABLED` | `true` | Swagger UI · OpenAPI 명세 활성화 |
+| `HASHTAG_CLEANUP_CRON` | `-` | 미사용 해시태그 정리 cron · Asia/Seoul 기준 · `-`면 비활성화 |
 
 - Compose 실행 기준 · 필수값이 비어 있으면 실행 중단
 - 운영 설정 원본: GitHub Repository secret `ENV_FILE`
@@ -98,6 +99,8 @@ bash scripts/run-local.sh
 - JVM 직접 실행 시 `REDIS_HOST`(기본 localhost), `REDIS_PORT`(기본 6379), `REDIS_PASSWORD`로 연결 설정. Compose는 Redis 서비스 주소를 자동 지정
 - Redis 세션 키 namespace는 `SESSION_REDIS_NAMESPACE`(기본 `dc-exhibition:session`)로 지정. 같은 Redis를 공유하는 별도 환경은 서로 다른 namespace 사용
 - 백오피스·Swagger 로그인 세션은 Redis에 저장. 쿠키는 `JSESSIONID`, 미사용 만료는 30분이며 요청 시 갱신. 공개 REST API는 기존 JWT 정책 유지
+- 태그 정리 주기 예: `HASHTAG_CLEANUP_CRON='0 0 3 * * SUN'`(매주 일요일 03:00), `'0 0 3 * * *'`(매일 03:00). 값 변경 후 앱 컨테이너 재생성 필요
+- 실행 시 활성 프로젝트·디자이너에 활성 연결이 없는 태그를 소프트 삭제. 정리 전까지는 미사용 태그도 `/hashtags`에 노출되며, 정리된 이름을 다시 사용하면 새 태그 ID 생성
 
 ## 운영 배포
 

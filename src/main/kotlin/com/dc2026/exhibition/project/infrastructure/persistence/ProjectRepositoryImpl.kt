@@ -23,6 +23,8 @@ import jakarta.persistence.LockModeType
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Repository
+import org.springframework.transaction.annotation.Propagation
+import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 import java.util.UUID
 
@@ -118,6 +120,26 @@ class ProjectRepositoryImpl(
             .setParameter("now", Instant.now()).setParameter("actor", actorId).executeUpdate()
         return requireNotNull(query.selectFrom(hashtag).where(hashtag.name.eq(name), hashtag.deletedAt.isNull).fetchOne())
     }
+    @Transactional(propagation = Propagation.MANDATORY)
+    override fun deleteUnusedHashtags(): Int {
+        // Every tag attachment calls getOrCreateHashtag's INSERT, holding a ROW EXCLUSIVE
+        // table lock until commit. Serialize cleanup against those writes and other cleaners.
+        // The following statement then sees committed links under READ COMMITTED.
+        em.createNativeQuery("lock table hashtags in share row exclusive mode").executeUpdate()
+        return em.createNativeQuery("""
+            update hashtags h
+            set deleted_at = current_timestamp, updated_at = current_timestamp,
+                deleted_by = null, updated_by = null
+            where h.deleted_at is null and not exists (
+                select 1 from project_hashtags ph
+                join projects p on p.id = ph.project_id
+                join designers d on d.id = p.designer_id
+                where ph.hashtag_id = h.id and ph.deleted_at is null
+                    and p.deleted_at is null and d.deleted_at is null
+            )
+        """.trimIndent()).executeUpdate()
+    }
+
     override fun saveAndFlush(entity: Project) = projects.saveAndFlush(entity)
     override fun saveAndFlush(entity: ProjectFile) = files.saveAndFlush(entity)
     override fun saveAndFlush(entity: ProjectHashtag) = links.saveAndFlush(entity)

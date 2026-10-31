@@ -77,6 +77,18 @@ compose up -d --wait --wait-timeout 300
 - 세션 속성은 기본 Java 직렬화 사용. `AuthUser`는 명시적 serialVersionUID를 가지며 향후 비호환 클래스 변경 시 재로그인이 필요할 수 있음
 - 로그아웃과 계정 만료 시 Redis 세션 무효화. 공개 REST API는 세션을 생성하지 않고 기존 JWT 정책 유지
 
+## 미사용 해시태그 정리
+
+- `.env` 및 GitHub `ENV_FILE`에 `HASHTAG_CLEANUP_CRON` 설정. 기본 `-`는 비활성화
+- 매주 일요일 새벽 3시: `HASHTAG_CLEANUP_CRON='0 0 3 * * SUN'`
+- 매일 새벽 3시: `HASHTAG_CLEANUP_CRON='0 0 3 * * *'`
+- Spring의 초·분·시·일·월·요일 6필드 cron, 시간대는 `Asia/Seoul`. 설정 변경 후 앱 컨테이너 재생성 필요
+- 실행 시점에 삭제되지 않은 프로젝트와 디자이너에 활성 연결이 없는 태그를 소프트 삭제. 사용 횟수 캐시인 usage_count로 판단하지 않음
+- 삭제 이력은 보존하고 자동 작업의 deleted_by·updated_by는 null, deleted_at·updated_at은 작업 시각 기록. 삭제된 연결은 복구하지 않음
+- 정리된 이름을 다시 입력하면 새 태그 ID 생성. 정리 전까지 미사용 태그는 공개 태그 목록에 남음
+- 정리 트랜잭션 동안 hashtags 테이블에 SHARE ROW EXCLUSIVE 잠금 사용. 태그를 생성·재사용하는 프로젝트 저장과 다른 정리 작업은 대기하며 일반 조회는 허용
+- 여러 앱이 같은 시각에 실행해도 DB 잠금으로 순차 처리되며 이미 삭제한 태그는 재처리하지 않음. 완료 로그에 삭제 개수 기록
+
 ## 로그
 
 - 콘솔 로그는 기존 INFO 기준 유지, ERROR는 별도 `error.log`에도 기록
