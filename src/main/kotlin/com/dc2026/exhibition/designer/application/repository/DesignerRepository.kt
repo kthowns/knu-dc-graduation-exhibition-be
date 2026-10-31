@@ -20,6 +20,7 @@ interface DesignerRepository {
     fun findResponses(pageable: Pageable, majorType: DesignerMajorType?): Page<DesignerResponse>
     fun findResponse(id: UUID): DesignerResponse?
     fun findDetailResponse(id: UUID): DesignerDetailResponse?
+    fun incrementViews(id: UUID): Long
     fun findContactResponses(designerId: UUID): List<DesignerContactResponse>?
     fun findIconResponses(designerId: UUID): List<DesignerIconResponse>?
     fun findActive(id: UUID): Designer?

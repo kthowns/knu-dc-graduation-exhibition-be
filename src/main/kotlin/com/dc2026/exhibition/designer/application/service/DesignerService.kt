@@ -52,6 +52,12 @@ class DesignerService(
         ))
     }
 
+    @Transactional
+    fun getPublicDesigner(designerId: UUID): DesignerDetailResponse {
+        if (repository.incrementViews(designerId) == 0L) notFound()
+        return getDesigner(designerId)
+    }
+
     fun getDesigner(designerId: UUID): DesignerDetailResponse {
         return repository.findDetailResponse(designerId) ?: notFound()
     }

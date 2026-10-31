@@ -103,6 +103,7 @@
 - 무한 스크롤: `page=0`부터 동일한 keyword·majorType·sort·size로 page를 증가시키고 `hasNext=false`이면 중단. 조건이 바뀌면 page=0으로 초기화
 - 예: `GET /api/v1/designers?keyword=홍&majorType=VISUAL&sort=name,desc&page=0&size=20`
 - 연락처 유형은 EMAIL·PHONE·INSTAGRAM·ETC. 선택 URL은 `url` 필드로 반환하며 미등록 시 null
+- 공개 단건 조회 성공 시 `designers.views`를 SQL로 원자적 +1 처리. 목록·연락처·아이콘·백오피스 조회는 증가하지 않으며 기존 응답 필드는 유지
 
 ### 프로젝트
 
@@ -130,7 +131,7 @@
 - boothImageUrl은 작품 이미지 파일 10개 제한과 별개이며 `/api/images/` 경로 또는 http(s) URL을 허용
 - 영상 파일 업로드·다운로드·YouTube API 키 사용 없음. 웹에서 iframe의 src에 embedUrl 사용
 - 없는 작품·삭제된 작품·삭제된 디자이너의 작품: 404 COMMON_0004. 잘못된 UUID·type·페이지: 400 COMMON_0002
-- 조회 자체로 views를 증가시키지는 않음
+- 공개 단건 조회 성공 시 `projects.views`를 SQL로 원자적 +1 처리하고 증가한 값을 응답. 목록·파일·디자이너 상세 내 작품 목록·백오피스 조회는 증가하지 않음. 작품 상세 내 디자이너의 조회수도 증가하지 않음
 - 공개 CRUD REST API 없음. Thymeleaf 백오피스에서 ADMIN은 전체 작품을, DESIGNER는 본인 작품·파일·태그 연결을 관리
 - 디자이너는 등록 시 지정하며 생성 이후 변경 기능 없음
 

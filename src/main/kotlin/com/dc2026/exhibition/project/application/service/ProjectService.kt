@@ -39,6 +39,12 @@ class ProjectService(private val repository: ProjectRepository, private val desi
         }
         return PageResponse.of(repository.findResponses(pageable(page, size, Sort.by(direction, "title")), designerId, type, normalizedKeyword, hashtagId))
     }
+    @Transactional
+    fun getPublicProject(id: UUID): ProjectDetailResponse {
+        if (repository.incrementViews(id) == 0L) notFound()
+        return getProject(id)
+    }
+
     fun getProject(id: UUID): ProjectDetailResponse = repository.findDetailResponse(id) ?: notFound()
     fun getFiles(id: UUID): List<ProjectFileResponse> {
         return repository.findFileResponses(id) ?: notFound()

@@ -36,7 +36,7 @@ class ProjectController(private val service: ProjectService) {
     fun getProject(
         @PathVariable projectId: UUID
     ): ResponseEntity<ApiResponse<ProjectDetailResponse>> {
-        return ApiResponse.ok(data = service.getProject(projectId))
+        return ApiResponse.ok(data = service.getPublicProject(projectId))
     }
 
     @GetMapping("/{projectId}/files")
