@@ -277,6 +277,15 @@ class ProjectIntegrationTests {
             .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.content[0].designerId").value(owner.id.toString()))
     }
 
+    @Test fun `designer detail projects use C collation for Korean title ordering`() {
+        val owner = owner()
+        val suffix = UUID.randomUUID().toString()
+        val titles = listOf("하늘", "나무", "가방", "다리", "가구")
+        titles.forEach { create(owner.id, "$it-$suffix") }
+        assertEquals(listOf("가구", "가방", "나무", "다리", "하늘").map { "$it-$suffix" },
+            designers.getDesigner(owner.id).projects.map { it.title })
+    }
+
     @Test fun `project search combines title type tag and pagination with filtered totals`() {
         val owner = owner()
         val tag = UUID.randomUUID().toString().take(10)

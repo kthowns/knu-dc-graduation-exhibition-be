@@ -18,7 +18,7 @@ import com.dc2026.exhibition.project.domain.entity.QProject.project
 import com.dc2026.exhibition.project.presentation.dto.ProjectSummaryResponse
 import com.querydsl.core.group.GroupBy
 import com.querydsl.core.types.Projections
-import com.querydsl.core.types.dsl.Expressions
+import com.dc2026.exhibition.common.querydsl.collateC
 import com.querydsl.jpa.impl.JPAQueryFactory
 import jakarta.persistence.LockModeType
 import org.springframework.data.domain.PageImpl
@@ -64,7 +64,7 @@ class DesignerRepositoryImpl(
             designer.id, designer.name, designer.majorType
         )
     ).from(designer).where(designer.deletedAt.isNull)
-        .orderBy(designer.name.asc(), designer.id.asc()).fetch()
+        .orderBy(designer.name.collateC().asc(), designer.id.asc()).fetch()
 
     override fun findSummaries(
         pageable: Pageable,
@@ -74,7 +74,7 @@ class DesignerRepositoryImpl(
         val predicate = designer.deletedAt.isNull.and(majorType?.let(designer.majorType::eq))
             .and(keyword?.let { designer.name.containsIgnoreCase(it).or(designer.englishName.containsIgnoreCase(it)) })
         // UTF-8 byte order preserves 가나다 order for precomposed Hangul, independent of the DB locale.
-        val sortableName = Expressions.stringTemplate("collate({0} as `C`)", designer.name)
+        val sortableName = designer.name.collateC()
         val nameOrder =
             if (pageable.sort.getOrderFor("name")?.isDescending == true) sortableName.desc() else sortableName.asc()
         // Apply pagination to designers before joining their one-to-many icons.
@@ -131,6 +131,7 @@ class DesignerRepositoryImpl(
         .transform(GroupBy.groupBy(designer.id).`as`(designerProjection))[id]
 
     override fun findDetailResponse(id: UUID): DesignerDetailResponse? {
+        val sortableTitle = project.title.collateC()
         val projection = Projections.constructor(
             DesignerDetailResponse::class.java,
             designer.id, designer.name, designer.description, designer.majorType,
@@ -141,7 +142,7 @@ class DesignerRepositoryImpl(
             .leftJoin(project).on(project.designer.id.eq(designer.id), project.deletedAt.isNull)
             .where(designer.id.eq(id), designer.deletedAt.isNull)
             .orderBy(
-                project.title.asc(), project.id.asc(), designerContact.createdAt.asc(), designerContact.id.asc(),
+                sortableTitle.asc(), project.id.asc(), designerContact.createdAt.asc(), designerContact.id.asc(),
                 designerIcon.createdAt.asc(), designerIcon.id.asc()
             )
             .transform(GroupBy.groupBy(designer.id).`as`(projection))[id]

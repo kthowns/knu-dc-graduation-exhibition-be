@@ -1,6 +1,7 @@
 package com.dc2026.exhibition.project.infrastructure.persistence
 
 import com.dc2026.exhibition.project.application.repository.ProjectRepository
+import com.dc2026.exhibition.common.querydsl.collateC
 import com.dc2026.exhibition.project.domain.entity.*
 import com.dc2026.exhibition.project.domain.entity.QProject.project
 import com.dc2026.exhibition.project.domain.entity.QProjectFile.projectFile
@@ -56,7 +57,8 @@ class ProjectRepositoryImpl(
                     .where(projectHashtag.project.id.eq(project.id), projectHashtag.hashtag.id.eq(id),
                         projectHashtag.deletedAt.isNull, projectHashtag.hashtag.deletedAt.isNull).exists()
             })
-        val titleOrder = if (pageable.sort.getOrderFor("title")?.isDescending == true) project.title.desc() else project.title.asc()
+        val sortableTitle = project.title.collateC()
+        val titleOrder = if (pageable.sort.getOrderFor("title")?.isDescending == true) sortableTitle.desc() else sortableTitle.asc()
         val content = query.select(summary).from(project).where(predicate).orderBy(titleOrder, project.id.asc())
             .offset(pageable.offset).limit(pageable.pageSize.toLong()).fetch()
         val count = query.select(project.count()).from(project).where(predicate).fetchOne() ?: 0L
@@ -82,7 +84,7 @@ class ProjectRepositoryImpl(
             .leftJoin(projectHashtag).on(projectHashtag.project.id.eq(project.id), projectHashtag.deletedAt.isNull,
                 projectHashtag.hashtag.deletedAt.isNull)
             .where(project.id.eq(id), visible)
-            .orderBy(projectHashtag.hashtag.name.asc(), projectHashtag.id.asc(), projectFile.priority.asc(), projectFile.id.asc(),
+            .orderBy(projectHashtag.hashtag.name.collateC().asc(), projectHashtag.id.asc(), projectFile.priority.asc(), projectFile.id.asc(),
                 designerContact.createdAt.asc(), designerContact.id.asc(), designerIcon.createdAt.asc(), designerIcon.id.asc())
             .transform(GroupBy.groupBy(project.id).`as`(projection))[id]
     }
@@ -97,7 +99,7 @@ class ProjectRepositoryImpl(
     override fun findHashtags(pageable: Pageable, keyword: String?): PageImpl<HashtagResponse> {
         val predicate = hashtag.deletedAt.isNull.and(keyword?.takeIf { it.isNotBlank() }?.let(hashtag.name::containsIgnoreCase))
         val content = query.select(Projections.constructor(HashtagResponse::class.java, hashtag.id, hashtag.name, hashtag.createdAt))
-            .from(hashtag).where(predicate).orderBy(hashtag.name.asc(), hashtag.id.asc())
+            .from(hashtag).where(predicate).orderBy(hashtag.name.collateC().asc(), hashtag.id.asc())
             .offset(pageable.offset).limit(pageable.pageSize.toLong()).fetch()
         val count = query.select(hashtag.count()).from(hashtag).where(predicate).fetchOne() ?: 0L
         return PageImpl(content, pageable, count)
