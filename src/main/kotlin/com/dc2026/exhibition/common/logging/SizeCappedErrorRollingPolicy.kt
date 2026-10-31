@@ -10,7 +10,7 @@ import java.time.Instant
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 
-// Logback disables totalSizeCap when maxHistory is zero. Retain archives by size only.
+// maxHistory가 0이면 Logback의 totalSizeCap이 비활성화되므로 용량 기준으로 직접 정리
 class SizeCappedErrorRollingPolicy : SizeAndTimeBasedRollingPolicy<ILoggingEvent>() {
     var logDirectory: String = "./logs"
     var maxTotalSize: FileSize = FileSize.valueOf("1GB")
@@ -44,7 +44,7 @@ class SizeCappedErrorRollingPolicy : SizeAndTimeBasedRollingPolicy<ILoggingEvent
         }.thenBy { archiveName.matchEntire(it.fileName.toString())!!.groupValues[2].toLong() })
         for (archive in oldestFirst) {
             if (total <= maxTotalSize.size) break
-            // Compression is asynchronous. Leave recently written archives until the next check.
+            // 비동기 압축 중인 파일을 피하도록 최근 보관 로그는 다음 검사까지 유지
             if (Files.getLastModifiedTime(archive, NOFOLLOW_LINKS).toInstant().isAfter(now.minusSeconds(60))) continue
             val size = Files.size(archive)
             if (Files.deleteIfExists(archive)) total -= size

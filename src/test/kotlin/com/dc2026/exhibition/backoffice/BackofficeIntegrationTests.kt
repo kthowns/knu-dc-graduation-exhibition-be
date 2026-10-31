@@ -229,7 +229,7 @@ class BackofficeIntegrationTests {
         assertEquals(302, client.send(request, HttpResponse.BodyHandlers.ofString()).statusCode())
         assertEquals(200, get(client, "/api/v1/designers").statusCode())
         login(client)
-        // The fallback JWT chain requires authentication outside public API paths.
+        // 공개 API 경로 외의 요청은 후순위 JWT 보안 체인에서 인증을 요구함
         assertTrue(get(client, "/session-check").statusCode() in listOf(401, 403))
         val jwtLogin = client.send(HttpRequest.newBuilder(uri("/api/v1/auth/login"))
             .header("Content-Type", "application/json")

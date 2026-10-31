@@ -100,7 +100,7 @@ class QuerydslProjectionIntegrationTests {
         listOf(black, hovered, deletedIcon).forEach(em::persist)
         em.persist(DesignerContact(first, DesignerContactType.EMAIL, "private@example.com"))
         em.flush()
-        // Keep the backoffice's createdAt ordering deterministic independently of public name sorting.
+        // 공개 이름 정렬과 별개로 백오피스의 createdAt 정렬 순서 고정
         em.createNativeQuery("UPDATE designers SET created_at = :time WHERE id = :id")
             .setParameter("time", Instant.parse("2000-01-01T00:00:00Z")).setParameter("id", first.id).executeUpdate()
         em.createNativeQuery("UPDATE designers SET created_at = :time WHERE id = :id")
@@ -123,7 +123,7 @@ class QuerydslProjectionIntegrationTests {
         assertTrue(designers.getDesignerSummaries(2, 1, DesignerMajorType.INDUSTRIAL, "summary-").content.isEmpty())
         assertEquals(0, em.unwrap(Session::class.java).statistics.entityCount)
 
-        // Backoffice still receives its full response, including contact counts.
+        // 백오피스는 연락처 개수를 포함한 기존 전체 응답 유지
         val admin = designers.getDesigners(0, 1, DesignerMajorType.INDUSTRIAL).content.single()
         assertEquals(first.id, admin.id)
         assertEquals("private description", admin.description)
@@ -157,7 +157,7 @@ class QuerydslProjectionIntegrationTests {
         em.persist(DesignerIcon(a, "/api/images/search-black.png", DesignerIconType.BLACK))
         em.persist(DesignerIcon(a, "/api/images/search-hover.png", DesignerIconType.HOVERED))
         em.flush()
-        // PostgreSQL UUID order compares the unsigned UUID bytes.
+        // PostgreSQL의 UUID 정렬은 부호 없는 바이트 비교 기준
         val tied = listOf(a, sameName).sortedBy { it.id.toString() }.map { it.id }
         em.clear()
 

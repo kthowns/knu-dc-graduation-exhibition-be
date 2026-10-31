@@ -26,7 +26,7 @@ class AdminProfessorController(private val service: ProfessorService) {
     @ModelAttribute("sections") fun sections() = AdminSection.entries.toList()
     @ModelAttribute("activeSection") fun activeSection() = "professors"
     @ModelAttribute("contactTypes") fun contactTypes() = ProfessorContactType.entries
-    // Bind into an existing form so validation errors preserve the submitted values.
+    // 검증 실패 시 입력값이 유지되도록 기존 폼 객체에 바인딩
     @ModelAttribute("form") fun professorForm() = ProfessorForm()
 
     @GetMapping

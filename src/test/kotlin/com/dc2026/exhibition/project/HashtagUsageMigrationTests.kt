@@ -43,7 +43,7 @@ class HashtagUsageMigrationTests {
                     (visibleProjects + deletedProject + hiddenProject).forEach { link(it, tags[0]) }
                     link(visibleProjects.first(), tags[0], deleted = true)
                     link(visibleProjects.first(), tags[1])
-                    // tags[2] has no links, tags[3]/tags[4] have only hidden links.
+                    // tags[2]는 연결이 없고 tags[3]과 tags[4]는 숨겨진 작품에만 연결되어 있음
                     link(deletedProject, tags[3])
                     link(hiddenProject, tags[4])
                     fun snapshot(): String = statement.executeQuery("""select jsonb_agg(to_jsonb(h) - 'usage_count' order by id)::text from hashtags h""").use {

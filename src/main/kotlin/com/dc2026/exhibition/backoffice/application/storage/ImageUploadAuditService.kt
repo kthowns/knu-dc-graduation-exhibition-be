@@ -7,7 +7,7 @@ import org.springframework.transaction.annotation.Transactional
 
 @Service
 class ImageUploadAuditService(private val repository: ImageUploadAuditRepository) {
-    // Return only after this independent DB transaction has committed.
+    // 독립된 DB 트랜잭션의 커밋 완료 후 반환
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     fun record(stored: StoredImage, image: ImageFile) {
         repository.save(ImageUploadAudit(stored.url, image.bytes.size.toLong(), image.contentType))

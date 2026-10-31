@@ -74,7 +74,7 @@ class DesignerRepositoryImpl(
             .and(keyword?.let { designer.name.containsIgnoreCase(it).or(designer.englishName.containsIgnoreCase(it)) })
         val nameOrder =
             if (pageable.sort.getOrderFor("name")?.isDescending == true) designer.name.desc() else designer.name.asc()
-        // Apply pagination to designers before joining their one-to-many icons.
+        // 일대다 관계인 아이콘을 조인하기 전에 디자이너를 기준으로 페이지를 나눔
         val ids = query.select(designer.id).from(designer).where(predicate)
             .orderBy(nameOrder, designer.id.asc())
             .offset(pageable.offset).limit(pageable.pageSize.toLong()).fetch()

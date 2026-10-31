@@ -19,7 +19,7 @@ class DesignerProjectDeletionImpl(private val entityManager: EntityManager, priv
     @Transactional(propagation = Propagation.MANDATORY)
     override fun deleteByDesigner(designerId: UUID, deletedBy: UUID) {
         val now = Instant.now()
-        // Future project writes must acquire the designer lock before the project lock.
+        // 프로젝트 쓰기는 디자이너 잠금 다음에 프로젝트 잠금을 획득
         query.select(project.id).from(project).where(project.designer.id.eq(designerId))
             .orderBy(project.id.asc()).setLockMode(LockModeType.PESSIMISTIC_WRITE).fetch()
         val tagCounts = query.select(projectHashtag.hashtag.id, projectHashtag.id.count()).from(projectHashtag)

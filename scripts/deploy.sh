@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# The SSH action passes deployment settings to the server.
+# SSH 액션에서 서버로 배포 설정을 전달
 cd -- "${WORK_DIRECTORY:?Deployment directory is required}"
 [[ -f .env ]] || { echo 'Server .env is missing.' >&2; exit 1; }
 chmod 600 .env

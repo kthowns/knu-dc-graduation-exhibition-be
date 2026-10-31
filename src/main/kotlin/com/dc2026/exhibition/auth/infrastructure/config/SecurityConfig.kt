@@ -88,7 +88,7 @@ class SecurityConfig(
 
     @Bean
     fun jwtFilterRegistration(filter: JwtAuthenticationFilter): FilterRegistrationBean<JwtAuthenticationFilter> {
-        // Register JWT only in the API security chain, not as a global servlet filter.
+        // JWT 필터는 API 보안 체인에만 등록
         return FilterRegistrationBean(filter).apply { isEnabled = false }
     }
 }

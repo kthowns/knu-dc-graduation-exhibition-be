@@ -68,7 +68,7 @@ class ProfessorService(private val repository: ProfessorRepository) {
             ?: return (repository.countBeforePriority(professor.priority) / 20).toInt()
         val old = professor.priority
         val target = neighbor.priority
-        // A positive temporary slot avoids immediate unique-index conflicts during a swap.
+        // 순서 교환 중 유일성 인덱스 충돌을 피하도록 임시 양수 순번 사용
         professor.priority = repository.nextPriority()
         repository.flush()
         neighbor.priority = old
