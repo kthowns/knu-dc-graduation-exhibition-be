@@ -130,6 +130,23 @@ class QuerydslProjectionIntegrationTests {
         assertEquals("private@example.com", admin.contacts.single().content)
     }
 
+    @Test fun `Korean name sorting keeps numbered names in 가나다 order across pages`() {
+        val names = listOf("하태영", "이은영(02)", "김훤", "이인서", "이은영(01)", "강정훈")
+        names.forEach { em.persist(Designer(it, "description", DesignerMajorType.VISUAL, "KoreanSortRegression")) }
+        em.flush()
+        em.clear()
+
+        val expected = listOf("강정훈", "김훤", "이은영(01)", "이은영(02)", "이인서", "하태영")
+        for ((sort, orderedNames) in listOf("name,asc" to expected, "name,desc" to expected.reversed())) {
+            val pages = (0..2).map { designers.getDesignerSummaries(it, 2, null, "KoreanSortRegression", sort) }
+            assertEquals(orderedNames, pages.flatMap { it.content }.map { it.name })
+            assertTrue(pages.all { it.totalElements == 6L && it.totalPages == 3 })
+            assertEquals(listOf(true, true, false), pages.map { it.hasNext })
+            assertEquals(orderedNames, designers.getDesignerSummaries(0, 100, null, "KoreanSortRegression", sort)
+                .content.map { it.name })
+        }
+    }
+
     @Test fun `summary search combines Korean and English names major sorting and stable pagination`() {
         val a = Designer("검색검증A", "hidden", DesignerMajorType.INDUSTRIAL, "SearchToken Alpha")
         val sameName = Designer("검색검증A", "hidden", DesignerMajorType.VISUAL, "SearchToken Beta")
