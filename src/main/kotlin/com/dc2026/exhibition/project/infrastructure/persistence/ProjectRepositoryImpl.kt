@@ -97,7 +97,7 @@ class ProjectRepositoryImpl(
     override fun findHashtags(pageable: Pageable, keyword: String?): PageImpl<HashtagResponse> {
         val predicate = hashtag.deletedAt.isNull.and(keyword?.takeIf { it.isNotBlank() }?.let(hashtag.name::containsIgnoreCase))
         val content = query.select(Projections.constructor(HashtagResponse::class.java, hashtag.id, hashtag.name, hashtag.createdAt))
-            .from(hashtag).where(predicate).orderBy(hashtag.name.asc(), hashtag.id.asc())
+            .from(hashtag).where(predicate).orderBy(hashtag.usageCount.desc(), hashtag.name.asc(), hashtag.id.asc())
             .offset(pageable.offset).limit(pageable.pageSize.toLong()).fetch()
         val count = query.select(hashtag.count()).from(hashtag).where(predicate).fetchOne() ?: 0L
         return PageImpl(content, pageable, count)
@@ -128,7 +128,7 @@ class ProjectRepositoryImpl(
         em.createNativeQuery("lock table hashtags in share row exclusive mode").executeUpdate()
         return em.createNativeQuery("""
             update hashtags h
-            set deleted_at = current_timestamp, updated_at = current_timestamp,
+            set usage_count = 0, deleted_at = current_timestamp, updated_at = current_timestamp,
                 deleted_by = null, updated_by = null
             where h.deleted_at is null and not exists (
                 select 1 from project_hashtags ph
