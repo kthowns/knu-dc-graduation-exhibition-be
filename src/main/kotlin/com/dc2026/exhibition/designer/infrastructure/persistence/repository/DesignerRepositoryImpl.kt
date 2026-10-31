@@ -18,6 +18,7 @@ import com.dc2026.exhibition.project.domain.entity.QProject.project
 import com.dc2026.exhibition.project.presentation.dto.ProjectSummaryResponse
 import com.querydsl.core.group.GroupBy
 import com.querydsl.core.types.Projections
+import com.querydsl.core.types.dsl.Expressions
 import com.querydsl.jpa.impl.JPAQueryFactory
 import jakarta.persistence.LockModeType
 import org.springframework.data.domain.PageImpl
@@ -72,8 +73,10 @@ class DesignerRepositoryImpl(
     ): PageImpl<DesignerSummaryResponse> {
         val predicate = designer.deletedAt.isNull.and(majorType?.let(designer.majorType::eq))
             .and(keyword?.let { designer.name.containsIgnoreCase(it).or(designer.englishName.containsIgnoreCase(it)) })
+        // UTF-8 byte order preserves 가나다 order for precomposed Hangul, independent of the DB locale.
+        val sortableName = Expressions.stringTemplate("collate({0} as `C`)", designer.name)
         val nameOrder =
-            if (pageable.sort.getOrderFor("name")?.isDescending == true) designer.name.desc() else designer.name.asc()
+            if (pageable.sort.getOrderFor("name")?.isDescending == true) sortableName.desc() else sortableName.asc()
         // Apply pagination to designers before joining their one-to-many icons.
         val ids = query.select(designer.id).from(designer).where(predicate)
             .orderBy(nameOrder, designer.id.asc())
