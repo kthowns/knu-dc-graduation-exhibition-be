@@ -95,8 +95,7 @@ class DesignerService(
     }
 
     fun getDesignerContacts(designerId: UUID): List<DesignerContactResponse> {
-        if (!repository.existsActive(designerId)) notFound()
-        return repository.findContactResponses(listOf(designerId))
+        return repository.findContactResponses(designerId) ?: notFound()
     }
 
     @Transactional
@@ -130,8 +129,7 @@ class DesignerService(
     }
 
     fun getDesignerIcons(designerId: UUID): List<DesignerIconResponse> {
-        if (!repository.existsActive(designerId)) notFound()
-        return repository.findIconResponses(listOf(designerId))
+        return repository.findIconResponses(designerId) ?: notFound()
     }
 
     @Transactional

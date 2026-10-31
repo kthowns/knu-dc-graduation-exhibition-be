@@ -66,10 +66,7 @@ data class ProfessorResponse(
     val profileImageUrl: String?,
     val primaryMajor: String?,
     val secondaryMajor: String?
-) {
-    constructor(id: UUID, name: String, campus: String, labAddress: String, createdAt: Instant, priority: Long, profileImageUrl: String?, primaryMajor: String?, secondaryMajor: String?) :
-        this(id, name, campus, labAddress, emptyList(), createdAt, priority, profileImageUrl, primaryMajor, secondaryMajor)
-}
+)
 
 data class ProfessorContactResponse(
     val id: UUID,

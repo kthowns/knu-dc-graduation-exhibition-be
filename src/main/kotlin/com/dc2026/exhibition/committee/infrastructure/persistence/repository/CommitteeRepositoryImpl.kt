@@ -9,6 +9,7 @@ import com.dc2026.exhibition.committee.entity.QCommitteeTeam.committeeTeam
 import com.dc2026.exhibition.committee.presentation.dto.CommitteeTeamResponse
 import com.dc2026.exhibition.committee.presentation.dto.CommitteeMemberResponse
 import com.querydsl.core.types.Projections
+import com.querydsl.core.group.GroupBy
 import com.querydsl.core.types.dsl.CaseBuilder
 import com.querydsl.jpa.impl.JPAQueryFactory
 import jakarta.persistence.LockModeType
@@ -21,26 +22,29 @@ class CommitteeRepositoryImpl(
     private val teams: CommitteeTeamJpaRepository,
     private val members: CommitteeMemberJpaRepository
 ) : CommitteeRepository {
-    private val teamProjection = Projections.constructor(CommitteeTeamResponse::class.java,
-        committeeTeam.id, committeeTeam.name, committeeTeam.createdAt)
     private val memberProjection = Projections.constructor(CommitteeMemberResponse::class.java,
         committee.id, committee.committeeTeam.id, committee.name, committee.type, committee.createdAt)
+    private val teamProjection = Projections.constructor(CommitteeTeamResponse::class.java,
+        committeeTeam.id, committeeTeam.name, GroupBy.list(memberProjection.skipNulls()), committeeTeam.createdAt)
     private val leaderFirst = CaseBuilder().`when`(committee.type.eq(CommitteeMemberType.LEADER)).then(0).otherwise(1).asc()
 
-    override fun findTeamResponses(): List<CommitteeTeamResponse> = withMembers(query.select(teamProjection)
-        .from(committeeTeam).where(committeeTeam.deletedAt.isNull)
-        .orderBy(committeeTeam.createdAt.desc(), committeeTeam.id.desc()).fetch())
+    private fun responseQuery() = query.from(committeeTeam)
+        .leftJoin(committee).on(committee.committeeTeam.id.eq(committeeTeam.id), committee.deletedAt.isNull)
 
-    override fun findTeamResponse(id: UUID): CommitteeTeamResponse? {
-        val row = query.select(teamProjection).from(committeeTeam)
-            .where(committeeTeam.id.eq(id), committeeTeam.deletedAt.isNull).fetchOne() ?: return null
-        return withMembers(listOf(row)).single()
-    }
+    override fun findTeamResponses(): List<CommitteeTeamResponse> = responseQuery()
+        .where(committeeTeam.deletedAt.isNull)
+        .orderBy(committeeTeam.createdAt.desc(), committeeTeam.id.desc(), leaderFirst, committee.name.asc(), committee.id.asc())
+        .transform(GroupBy.groupBy(committeeTeam.id).list(teamProjection))
 
-    private fun withMembers(teams: List<CommitteeTeamResponse>): List<CommitteeTeamResponse> {
-        val members = findMemberResponses(teams.map { it.id }).groupBy { it.committeeTeamId }
-        return teams.map { it.copy(members = members[it.id].orEmpty()) }
-    }
+    override fun findTeamResponse(id: UUID): CommitteeTeamResponse? = responseQuery()
+        .where(committeeTeam.id.eq(id), committeeTeam.deletedAt.isNull)
+        .orderBy(leaderFirst, committee.name.asc(), committee.id.asc())
+        .transform(GroupBy.groupBy(committeeTeam.id).`as`(teamProjection))[id]
+
+    override fun findMemberResponses(teamId: UUID): List<CommitteeMemberResponse>? = responseQuery()
+        .where(committeeTeam.id.eq(teamId), committeeTeam.deletedAt.isNull)
+        .orderBy(leaderFirst, committee.name.asc(), committee.id.asc())
+        .transform(GroupBy.groupBy(committeeTeam.id).`as`(GroupBy.list(memberProjection.skipNulls())))[teamId]
 
     override fun findMemberResponses(teamIds: Collection<UUID>): List<CommitteeMemberResponse> =
         if (teamIds.isEmpty()) emptyList() else query.select(memberProjection).from(committee)
@@ -55,8 +59,6 @@ class CommitteeRepositoryImpl(
     override fun existsActiveTeam(name: String, excludingId: UUID?): Boolean = query.selectOne().from(committeeTeam)
         .where(committeeTeam.name.eq(name), committeeTeam.deletedAt.isNull,
             excludingId?.let(committeeTeam.id::ne)).fetchFirst() != null
-    override fun existsActiveTeam(id: UUID): Boolean = query.selectOne().from(committeeTeam)
-        .where(committeeTeam.id.eq(id), committeeTeam.deletedAt.isNull).fetchFirst() != null
     override fun findActiveMembers(teamIds: Collection<UUID>): List<Committee> =
         if (teamIds.isEmpty()) emptyList() else query.selectFrom(committee)
             .where(committee.committeeTeam.id.`in`(teamIds), committee.deletedAt.isNull)

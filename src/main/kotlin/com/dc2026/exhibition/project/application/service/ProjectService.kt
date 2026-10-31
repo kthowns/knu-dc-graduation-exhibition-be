@@ -35,16 +35,9 @@ class ProjectService(private val repository: ProjectRepository, private val desi
         }
         return PageResponse.of(repository.findResponses(pageable(page, size, Sort.by(direction, "title")), designerId, type))
     }
-    fun getProject(id: UUID): ProjectDetailResponse {
-        val project = repository.findResponse(id) ?: notFound()
-        val designer = designers.findResponse(project.designer) ?: notFound()
-        return ProjectDetailResponse(project.id, project.title, designer, project.type, project.content, project.views,
-            repository.findHashtagResponses(id), repository.findFileResponses(id), project.createdAt,
-            project.thumbnailUrl, project.boothImageUrl)
-    }
+    fun getProject(id: UUID): ProjectDetailResponse = repository.findDetailResponse(id) ?: notFound()
     fun getFiles(id: UUID): List<ProjectFileResponse> {
-        if (repository.findResponse(id) == null) notFound()
-        return repository.findFileResponses(id)
+        return repository.findFileResponses(id) ?: notFound()
     }
     fun getHashtags(page: Int, size: Int, keyword: String?): PageResponse<HashtagResponse> {
         if (keyword != null && keyword.length > 255) badRequest()

@@ -11,6 +11,7 @@ import com.dc2026.exhibition.auth.application.service.DesignerAccountDeletion
 import com.dc2026.exhibition.auth.domain.entity.User
 import com.dc2026.exhibition.auth.domain.model.UserRole
 import com.dc2026.exhibition.designer.application.repository.DesignerRepository
+import com.dc2026.exhibition.designer.presentation.dto.DesignerOptionResponse
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.dao.DataIntegrityViolationException
 
@@ -21,10 +22,7 @@ class DesignerAccountService(private val repository: DesignerAccountRepository,
                              private val designers: DesignerRepository,
                              private val encoder: PasswordEncoder) : DesignerAccountDeletion {
     fun getAccounts() = repository.findAccounts()
-    fun getAvailableDesigners(): List<com.dc2026.exhibition.designer.presentation.dto.DesignerOptionResponse> {
-        val linked = repository.findAccounts().mapNotNull { it.designerId }.toSet()
-        return designers.findOptions().filter { it.id !in linked }
-    }
+    fun getAvailableDesigners(): List<DesignerOptionResponse> = repository.findAvailableDesigners()
 
     @Transactional
     fun create(username: String, designerId: UUID, expiration: Instant): IssuedAccountPassword {

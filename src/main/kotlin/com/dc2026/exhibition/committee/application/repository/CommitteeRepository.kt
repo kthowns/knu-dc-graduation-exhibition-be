@@ -10,10 +10,10 @@ interface CommitteeRepository {
     fun findTeamResponses(): List<CommitteeTeamResponse>
     fun findTeamResponse(id: UUID): CommitteeTeamResponse?
     fun findMemberResponses(teamIds: Collection<UUID>): List<CommitteeMemberResponse>
+    fun findMemberResponses(teamId: UUID): List<CommitteeMemberResponse>?
     fun findActiveTeam(id: UUID): CommitteeTeam?
     fun findActiveForUpdate(id: UUID): CommitteeTeam?
     fun existsActiveTeam(name: String, excludingId: UUID?): Boolean
-    fun existsActiveTeam(id: UUID): Boolean
     fun findActiveMembers(teamIds: Collection<UUID>): List<Committee>
     fun findActiveMember(teamId: UUID, memberId: UUID): Committee?
     fun saveAndFlush(team: CommitteeTeam): CommitteeTeam

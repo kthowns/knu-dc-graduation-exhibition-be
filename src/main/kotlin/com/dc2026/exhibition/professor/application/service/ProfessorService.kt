@@ -26,8 +26,7 @@ class ProfessorService(private val repository: ProfessorRepository) {
     }
     fun getProfessor(id: UUID): ProfessorResponse = repository.findResponse(id) ?: notFound()
     fun getContacts(id: UUID): List<ProfessorContactResponse> {
-        if (!repository.existsActive(id)) notFound()
-        return repository.findContactResponses(listOf(id))
+        return repository.findContactResponses(id) ?: notFound()
     }
 
     @Transactional @PreAuthorize("hasRole('ADMIN')")
