@@ -22,9 +22,10 @@ class DesignerProjectDeletionImpl(private val entityManager: EntityManager, priv
         // Future project writes must acquire the designer lock before the project lock.
         query.select(project.id).from(project).where(project.designer.id.eq(designerId))
             .orderBy(project.id.asc()).setLockMode(LockModeType.PESSIMISTIC_WRITE).fetch()
-        val tags = query.select(projectHashtag.hashtag.id, projectHashtag.hashtag.name).from(projectHashtag)
-            .where(projectHashtag.project.designer.id.eq(designerId), projectHashtag.deletedAt.isNull).fetch()
-        usage.lockNames(tags.map { requireNotNull(it.get(projectHashtag.hashtag.name)) })
+        val tagCounts = query.select(projectHashtag.hashtag.id, projectHashtag.id.count()).from(projectHashtag)
+            .where(projectHashtag.project.designer.id.eq(designerId), projectHashtag.deletedAt.isNull,
+                projectHashtag.project.deletedAt.isNull, projectHashtag.hashtag.deletedAt.isNull)
+            .groupBy(projectHashtag.hashtag.id).fetch()
         for (table in listOf("project_files", "project_hashtags")) {
             entityManager.createNativeQuery(
                 """
@@ -44,6 +45,8 @@ class DesignerProjectDeletionImpl(private val entityManager: EntityManager, priv
             """.trimIndent()
         ).setParameter("now", now).setParameter("actor", deletedBy)
             .setParameter("designerId", designerId).executeUpdate()
-        usage.refreshCounts(tags.map { requireNotNull(it.get(projectHashtag.hashtag.id)) })
+        usage.adjustCounts(tagCounts.associate {
+            requireNotNull(it.get(projectHashtag.hashtag.id)) to -requireNotNull(it.get(projectHashtag.id.count()))
+        })
     }
 }

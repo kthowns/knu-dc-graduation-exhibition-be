@@ -94,11 +94,10 @@ class ProjectService(private val repository: ProjectRepository, private val desi
     fun delete(id: UUID, actorId: UUID) {
         val project = activeProjectForUpdate(id)
         val links = repository.findLinks(id)
-        usage.lockNames(links.map { it.hashtag.name })
         repository.findFiles(id).forEach { it.delete(actorId) }
         links.forEach { it.delete(actorId) }
         project.delete(actorId)
-        usage.refreshCounts(links.map { requireNotNull(it.hashtag.id) })
+        usage.adjustCounts(links.groupingBy { requireNotNull(it.hashtag.id) }.eachCount().mapValues { -it.value.toLong() })
     }
 
     // Use the same Designer -> Project lock order as cascading Designer deletion.
@@ -123,15 +122,19 @@ class ProjectService(private val repository: ProjectRepository, private val desi
 
     private fun synchronizeTags(project: Project, names: List<String>, actorId: UUID) {
         val existing = repository.findLinks(requireNotNull(project.id))
-        usage.lockNames(existing.map { it.hashtag.name } + names)
         val tags = names.sorted().map { repository.getOrCreateHashtag(it, actorId) }
         val ids = tags.map { requireNotNull(it.id) }.toSet()
-        existing.filter { it.hashtag.id !in ids }.forEach { it.delete(actorId) }
+        val removed = existing.filter { it.hashtag.id !in ids }
+        val added = tags.filter { tag -> existing.none { it.hashtag.id == tag.id } }
+        removed.forEach { it.delete(actorId) }
         repository.flush()
-        tags.filter { tag -> existing.none { it.hashtag.id == tag.id } }.forEach {
+        added.forEach {
             repository.saveAndFlush(ProjectHashtag(project, it))
         }
-        usage.refreshCounts(existing.map { requireNotNull(it.hashtag.id) } + ids)
+        usage.adjustCounts(buildMap {
+            removed.forEach { put(requireNotNull(it.hashtag.id), -1L) }
+            added.forEach { put(requireNotNull(it.id), 1L) }
+        })
     }
 
     private fun validate(title: String, content: String) {

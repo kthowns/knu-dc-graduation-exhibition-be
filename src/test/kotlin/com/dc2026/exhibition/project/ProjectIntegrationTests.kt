@@ -155,6 +155,28 @@ class ProjectIntegrationTests {
         assertEquals(0L, usageCount(id))
     }
 
+    @Test fun `concurrent project deletions atomically decrement a shared tag to zero`() {
+        val name = UUID.randomUUID().toString().take(8)
+        val first = create(tags = listOf(name))
+        val second = create(tags = listOf(name))
+        val id = first.hashtags.single().hashtagId
+        assertEquals(2L, usageCount(id))
+        val ready = CountDownLatch(2)
+        val start = CountDownLatch(1)
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val deletions = listOf(first, second).map { project -> pool.submit {
+                ready.countDown()
+                check(start.await(10, TimeUnit.SECONDS))
+                asAdmin { service.delete(project.id, actorId) }
+            } }
+            assertTrue(ready.await(10, TimeUnit.SECONDS))
+            start.countDown()
+            deletions.forEach { it.get(20, TimeUnit.SECONDS) }
+            assertEquals(0L, usageCount(id))
+        } finally { start.countDown(); pool.shutdownNow() }
+    }
+
     @Test fun `concurrent opposite tag edits preserve both usage counts without deadlocks`() {
         val firstName = UUID.randomUUID().toString().take(8)
         val secondName = UUID.randomUUID().toString().take(8)
