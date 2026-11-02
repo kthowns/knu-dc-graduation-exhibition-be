@@ -73,7 +73,6 @@ nav a.active { background: #284d47; color: #d4f1e8; font-weight: 650; box-shadow
 .support-dialog-actions { justify-content: flex-end; }
 .support-dialog textarea { width: 100%; }
 .support-dialog .muted { font-size: 12px; }
-.report-alert { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
 .report-content { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 240px; max-width: 600px; }
 .status-dot { display: inline-block; width: 6px; height: 6px; margin-right: 6px; background: #67c4a9; border-radius: 50%; }
 .workspace { min-width: 0; display: flex; flex-direction: column; }
@@ -138,7 +137,6 @@ td { padding: 22px; }
 @media (max-width: 1100px) { .module-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .banner-word { display: none; } }
 @media (max-width: 760px) {
   .support-dialog { padding: 20px; }
-  .report-alert { align-items: flex-start; flex-direction: column; }
   .admin-shell { grid-template-columns: minmax(0, 1fr); }
   .sidebar { padding: 16px; }
   .sidebar > .brand { margin: 0 0 15px; }

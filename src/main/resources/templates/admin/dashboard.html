@@ -6,9 +6,17 @@
     <div><p class="eyebrow">EXHIBITION MANAGEMENT</p><h1>운영 대시보드</h1><p class="muted">전시 콘텐츠를 관리할 영역을 선택하세요.</p></div>
     <span class="badge badge-neutral">DC 2026</span>
   </div>
-  <a class="notice report-alert" role="status" th:if="${isAdmin and unreadReportCount > 0}" th:href="@{/admin/reports(checked=false)}">
-    <span>확인하지 않은 문의사항 <strong th:text="${unreadReportCount}">0</strong>건이 있습니다.</span><span>확인하러 가기 →</span>
-  </a>
+  <th:block th:if="${isAdmin and unreadReportCount > 0}">
+    <dialog id="unread-report-dialog" class="support-dialog" aria-labelledby="unread-report-title" aria-describedby="unread-report-description">
+      <h2 id="unread-report-title">미확인 문의사항</h2>
+      <p id="unread-report-description">확인하지 않은 문의사항 <strong th:text="${unreadReportCount}">0</strong>건이 있습니다.</p>
+      <div class="support-dialog-actions">
+        <form method="dialog"><button type="submit" class="button" autofocus>닫기</button></form>
+        <a class="button button-primary" th:href="@{/admin/reports(checked=false)}">확인하러 가기</a>
+      </div>
+    </dialog>
+    <script th:src="@{/admin/assets/unread-report.js}" defer></script>
+  </th:block>
   <section class="overview-banner">
     <div><span class="badge" th:text="${isDesigner ? '디자이너 전용' : '관리자 전용'}">관리자 전용</span><h2>하나의 전시, 하나의 관리 공간</h2><p th:text="${isDesigner ? '본인의 디자이너 정보와 작품을 관리합니다.' : '디자이너부터 운영위원회까지 전시에 필요한 정보를 한 곳에서 관리합니다.'}"></p></div>
     <span class="banner-word" aria-hidden="true">DC26</span>

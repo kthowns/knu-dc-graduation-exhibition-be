@@ -137,6 +137,8 @@ class SupportReportIntegrationTests {
         val dashboard = mvc.perform(get("/admin").with(authentication(admin))).andExpect(status().isOk).andReturn()
         assertEquals(baseline + 1, dashboard.modelAndView!!.model["unreadReportCount"])
         assertTrue(dashboard.response.contentAsString.contains("확인하지 않은 문의사항"))
+        assertTrue(dashboard.response.contentAsString.contains("id=\"unread-report-dialog\""))
+        assertTrue(dashboard.response.contentAsString.contains("/admin/assets/unread-report.js"))
         mvc.perform(get("/admin/reports").with(authentication(admin))).andExpect(status().isOk)
         assertEquals(baseline + 1, unread())
         mvc.perform(post("/admin/reports/$id/check").with(authentication(admin))).andExpect(status().isForbidden)
@@ -151,6 +153,7 @@ class SupportReportIntegrationTests {
         assertEquals(baseline, unread())
         val after = mvc.perform(get("/admin").with(authentication(admin))).andExpect(status().isOk).andReturn()
         assertEquals(baseline, after.modelAndView!!.model["unreadReportCount"])
+        if (baseline == 0L) assertFalse(after.response.contentAsString.contains("id=\"unread-report-dialog\""))
     }
 
     @Test fun `DESIGNER cannot list or check reports and receives no unread report information`() {
@@ -161,6 +164,7 @@ class SupportReportIntegrationTests {
         mvc.perform(post("/admin/reports/$id/check").with(authentication(designer)).with(csrf())).andExpect(status().isForbidden)
         val page = mvc.perform(get("/admin").with(authentication(designer))).andExpect(status().isOk).andReturn()
         assertFalse(page.response.contentAsString.contains("확인하지 않은 문의사항"))
+        assertFalse(page.response.contentAsString.contains("id=\"unread-report-dialog\""))
         assertFalse(page.response.contentAsString.contains("href=\"/admin/reports"))
         assertEquals(0L, page.modelAndView!!.model["unreadReportCount"])
         acting(designer) {
