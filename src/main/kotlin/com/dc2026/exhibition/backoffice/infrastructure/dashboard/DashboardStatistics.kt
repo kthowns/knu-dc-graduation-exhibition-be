@@ -1,6 +1,7 @@
 package com.dc2026.exhibition.backoffice.infrastructure.dashboard
 
 import com.dc2026.exhibition.auth.application.service.BackofficeAccess
+import com.dc2026.exhibition.backoffice.application.report.SupportReportRepository
 import com.dc2026.exhibition.auth.domain.entity.QUser.user
 import com.dc2026.exhibition.auth.domain.model.UserRole
 import com.dc2026.exhibition.committee.entity.QCommittee.committee
@@ -16,7 +17,8 @@ import org.springframework.transaction.annotation.Transactional
 data class DashboardStatistic(val label: String, val count: Long)
 
 @Component
-class DashboardStatistics(private val query: JPAQueryFactory, private val access: BackofficeAccess) {
+class DashboardStatistics(private val query: JPAQueryFactory, private val access: BackofficeAccess,
+                          private val reports: SupportReportRepository) {
     @Transactional(readOnly = true)
     fun find(): Map<String, List<DashboardStatistic>> {
         val designerId = access.scopedDesignerId(null)
@@ -40,6 +42,7 @@ class DashboardStatistics(private val query: JPAQueryFactory, private val access
         )
         statistics["users"] = listOf(DashboardStatistic("디자이너 계정 수", query.select(user.count()).from(user)
             .where(user.deletedAt.isNull, user.role.eq(UserRole.DESIGNER)).fetchOne() ?: 0L))
+        statistics["reports"] = listOf(DashboardStatistic("미확인 리포트", reports.countUnchecked()))
         return statistics
     }
 }

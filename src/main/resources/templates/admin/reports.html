@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/layout :: layout(${pageTitle}, ${activeSection}, ~{::content})}">
+<body><main class="page-content" th:fragment="content">
+  <div class="page-heading"><div><p class="eyebrow">SUPPORT</p><h1>문의사항</h1><p class="muted">문의사항과 버그 리포트를 확인합니다. 확인한 항목은 확인 완료로 표시해주세요.</p></div></div>
+  <p class="notice" role="status" th:if="${message}" th:text="${message}"></p>
+  <section class="data-panel">
+    <div class="panel-toolbar"><h2 th:text="'전체 ' + ${reports.totalElements} + '건'">문의사항 목록</h2>
+      <form method="get" th:action="@{/admin/reports}" class="button-group"><label class="sr-only" for="report-filter">확인 상태</label><select id="report-filter" name="checked"><option value="">전체</option><option value="false" th:selected="${checked == false}">미확인</option><option value="true" th:selected="${checked == true}">확인 완료</option></select><button class="button button-small">조회</button></form>
+    </div>
+    <div class="table-scroll"><table><thead><tr><th>작성자</th><th>내용</th><th>작성 시간 (KST)</th><th>확인 상태</th><th>관리</th></tr></thead><tbody>
+      <tr th:each="report : ${reports.content}">
+        <td th:text="${report.authorName}"></td><td class="report-content" th:text="${report.content}"></td>
+        <td th:text="${#temporals.format(report.createdAt.atZone(T(java.time.ZoneId).of('Asia/Seoul')), 'yyyy-MM-dd HH:mm')}"></td>
+        <td><span class="badge" th:classappend="${report.checked} ? 'badge-neutral'" th:text="${report.checked ? '확인 완료' : '미확인'}"></span></td>
+        <td><form th:unless="${report.checked}" method="post" th:action="@{/admin/reports/{id}/check(id=${report.id})}"><input type="hidden" name="page" th:value="${reports.page}"><input type="hidden" name="checked" th:if="${checked != null}" th:value="${checked}"><button class="button button-small">확인 완료</button></form></td>
+      </tr>
+      <tr th:if="${reports.content.isEmpty()}"><td colspan="5"><div class="empty-state"><h3>접수된 문의사항이 없습니다.</h3></div></td></tr>
+    </tbody></table></div>
+    <div class="panel-footer"><span th:text="${reports.page + 1} + ' 페이지'"></span><div class="button-group"><a class="button button-small" th:if="${reports.page > 0}" th:href="@{/admin/reports(page=${reports.page - 1},checked=${checked})}">이전</a><a class="button button-small" th:if="${reports.hasNext}" th:href="@{/admin/reports(page=${reports.page + 1},checked=${checked})}">다음</a></div></div>
+  </section>
+</main></body></html>

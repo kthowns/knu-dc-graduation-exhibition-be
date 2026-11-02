@@ -103,7 +103,9 @@ class ProjectService(private val repository: ProjectRepository, private val desi
         repository.findFiles(id).forEach { it.delete(actorId) }
         links.forEach { it.delete(actorId) }
         project.delete(actorId)
-        usage.adjustCounts(links.groupingBy { requireNotNull(it.hashtag.id) }.eachCount().mapValues { -it.value.toLong() })
+        val ids = links.map { requireNotNull(it.hashtag.id) }.toSet()
+        val stillUsed = usage.findUsedTagIds(requireNotNull(project.designer.id), ids)
+        usage.adjustCounts((ids - stillUsed).associateWith { -1L })
     }
 
     // 디자이너 연쇄 삭제와 동일하게 디자이너 → 프로젝트 순서로 잠금
@@ -132,14 +134,19 @@ class ProjectService(private val repository: ProjectRepository, private val desi
         val ids = tags.map { requireNotNull(it.id) }.toSet()
         val removed = existing.filter { it.hashtag.id !in ids }
         val added = tags.filter { tag -> existing.none { it.hashtag.id == tag.id } }
+        val addedIds = added.map { requireNotNull(it.id) }.toSet()
+        val removedIds = removed.map { requireNotNull(it.hashtag.id) }.toSet()
+        val designerId = requireNotNull(project.designer.id)
+        val alreadyUsed = usage.findUsedTagIds(designerId, addedIds)
         removed.forEach { it.delete(actorId) }
         repository.flush()
         added.forEach {
             repository.saveAndFlush(ProjectHashtag(project, it))
         }
+        val stillUsed = usage.findUsedTagIds(designerId, removedIds)
         usage.adjustCounts(buildMap {
-            removed.forEach { put(requireNotNull(it.hashtag.id), -1L) }
-            added.forEach { put(requireNotNull(it.id), 1L) }
+            (removedIds - stillUsed).forEach { put(it, -1L) }
+            (addedIds - alreadyUsed).forEach { put(it, 1L) }
         })
     }
 

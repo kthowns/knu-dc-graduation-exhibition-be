@@ -1,6 +1,6 @@
 # 전시 API·백오피스 기능 현황
 
-> **최신화일**: 2026-10-26
+> **최신화일**: 2026-11-02
 > **기준**: 현재 Controller, Service, DTO 및 DB 스키마
 
 ## 1. 구성
@@ -16,6 +16,9 @@
 - 교수 등록·수정 시 주전공 필수·부전공 선택, 각각 최대 64자. 빈 부전공은 null로 저장한다. 기존 전공 미지정 데이터는 주전공 null을 유지하며 관리 화면에서 입력하여 저장
 - 작품 백오피스: 목록·등록·수정·삭제, 이미지 업로드·YouTube 영상·파일 순서·태그 연결 관리
 - 해시태그는 작품 편집에서 관리하며 별도 관리자 메뉴·페이지 없음
+- 문의·버그 제보: ADMIN·DESIGNER 공통 좌측 하단 버튼으로 모달 작성·제출. 텍스트 필수·최대 5,000자, 작성자와 감사 정보는 세션 계정 기준 기록
+- 문의사항 대시보드: ADMIN만 작성자·내용·KST 작성 시간·확인 여부 조회. 미확인 우선·같은 상태는 최신순, 20건 페이지 및 확인 상태 필터 지원
+- ADMIN 메인 대시보드에 미확인 리포트 수와 목록 링크 표시. 확인 완료 버튼을 누르면 checked와 수정 감사 정보 갱신. 목록 열람만으로는 확인 처리하지 않으며 제출자용 목록·수정·삭제 기능 없음
 
 명세: [REST API](api.md)
 
@@ -67,6 +70,9 @@
 | GET /admin/committee-teams | 운영위원회 | 팀 목록·팀 등록 |
 | GET /admin/committee-teams/{id} | 운영위원회 팀 | 팀 이름 수정·팀원 CRUD·팀 삭제 |
 | GET /admin/users | 계정 | 활성 DESIGNER 계정 목록·생성·비밀번호 재설정·soft delete·KST 만료 시각 관리 |
+| POST /admin/reports | 문의·버그 제보 | ADMIN·DESIGNER 제출, CSRF 필수, 성공 201 JSON |
+| GET /admin/reports | 문의사항 | ADMIN 전용 작성자·내용·작성 시간·확인 상태 목록 |
+| POST /admin/reports/{id}/check | 문의 확인 | ADMIN 전용 확인 완료 처리, CSRF 필수 |
 | POST /admin/users | 계정 생성 | 로그인 ID·Designer·KST 만료 시각 입력, UUIDv4 비밀번호 1회 표시 |
 | POST /admin/users/{id}/reset-password | 비밀번호 재설정 | UUIDv4 재생성, BCrypt 저장, 1회 표시 |
 | POST /admin/users/{id}/delete | 계정 삭제 | soft delete |

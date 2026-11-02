@@ -57,6 +57,13 @@ class HashtagUsageMigrationTests {
                             assertTrue(it.next()); assertEquals(if (index == 0) 2L else 0L, it.getLong(1))
                         }
                     }
+                    migrate("20261102.01")
+                    assertEquals(before, snapshot())
+                    tags.forEachIndexed { index, id ->
+                        statement.executeQuery("select usage_count from hashtags where id='$id'").use {
+                            assertTrue(it.next()); assertEquals(if (index == 0) 1L else 0L, it.getLong(1))
+                        }
+                    }
                     statement.executeUpdate("insert into hashtags(id,name) values(gen_random_uuid(),'신규')")
                     statement.executeQuery("select usage_count from hashtags where name='신규'").use {
                         assertTrue(it.next()); assertEquals(0L, it.getLong(1))
