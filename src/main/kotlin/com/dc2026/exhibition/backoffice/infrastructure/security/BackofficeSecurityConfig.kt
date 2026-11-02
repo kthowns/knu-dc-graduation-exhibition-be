@@ -37,6 +37,7 @@ class BackofficeSecurityConfig {
                 authorize("/admin/projects", hasAnyRole("ADMIN", "DESIGNER"))
                 authorize("/admin/projects/**", hasAnyRole("ADMIN", "DESIGNER"))
                 authorize("/admin/uploads/images", hasAnyRole("ADMIN", "DESIGNER"))
+                authorize(org.springframework.http.HttpMethod.POST, "/admin/reports", hasAnyRole("ADMIN", "DESIGNER"))
                 authorize(anyRequest, hasRole("ADMIN"))
             }
             formLogin {

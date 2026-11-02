@@ -18,6 +18,12 @@
          th:text="${entry.title}" th:classappend="${entry.path == activeSection} ? 'active'"
          th:attr="aria-current=${entry.path == activeSection ? 'page' : null}">관리 메뉴</a>
     </nav>
+    <div class="sidebar-actions">
+      <button type="button" class="support-trigger" id="support-report-open" aria-haspopup="dialog" aria-controls="support-report-dialog">
+        <svg class="support-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-3 2V11.5A8.5 8.5 0 0 1 9.5 3h3a8.5 8.5 0 0 1 8.5 8.5Z"/><path d="M11 7v5m0 3v1"/></svg>
+        <span>문의·버그 제보</span>
+      </button>
+    </div>
     <div class="sidebar-footer"><span class="status-dot"></span> KNU DC 졸업전시</div>
   </aside>
   <div class="workspace">
@@ -32,5 +38,18 @@
     <footer class="workspace-footer">DC 2026 · 전시 운영 관리</footer>
   </div>
 </div>
+<dialog id="support-report-dialog" class="support-dialog" aria-labelledby="support-report-title" aria-describedby="support-report-description">
+  <div class="support-dialog-heading"><h2 id="support-report-title">문의·버그 제보</h2><button type="button" class="button button-small" data-support-close aria-label="문의 창 닫기">닫기</button></div>
+  <p id="support-report-description" class="muted">궁금한 점이나 사용 중 발견한 버그를 알려주세요. 문제가 발생한 화면과 상황을 함께 적어주시면 확인에 도움이 됩니다.</p>
+  <form id="support-report-form" class="editor-form" method="post" th:action="@{/admin/reports}" th:attr="data-csrf-header=${_csrf.headerName},data-csrf-token=${_csrf.token}">
+    <label for="support-report-content">내용</label>
+    <textarea id="support-report-content" name="content" rows="7" maxlength="5000" required aria-describedby="support-report-help" placeholder="어떤 화면에서 무엇을 하다가 문제가 발생했나요?"></textarea>
+    <p id="support-report-help" class="muted">최대 5,000자 · 제출한 내용은 관리자만 확인할 수 있습니다.</p>
+    <p id="support-report-status" class="notice notice-error" role="alert" hidden></p>
+    <div class="support-dialog-actions"><button type="button" class="button" data-support-close>취소</button><button type="submit" class="button button-primary">제출하기</button></div>
+  </form>
+  <div id="support-report-success" hidden role="status"><p>리포트를 제출했습니다. 알려주셔서 감사합니다.</p><button type="button" class="button button-primary" data-support-close>닫기</button></div>
+</dialog>
+<script th:src="@{/admin/assets/support-report.js}" defer></script>
 </body>
 </html>

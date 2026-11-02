@@ -26,7 +26,9 @@ class AdminPageController(private val access: BackofficeAccess, private val stat
     fun dashboard(model: Model): String {
         model.addAttribute("pageTitle", "운영 대시보드")
         model.addAttribute("activeSection", "dashboard")
-        model.addAttribute("statistics", statistics.find())
+        val counts = statistics.find()
+        model.addAttribute("statistics", counts)
+        model.addAttribute("unreadReportCount", counts["reports"]?.firstOrNull()?.count ?: 0L)
         return "admin/dashboard"
     }
 
@@ -40,5 +42,6 @@ enum class AdminSection(
     PROFESSORS("professors", "교수", "교수 정보, 연구실과 연락처를 관리합니다."),
     GUESTBOOKS("guestbooks", "방명록", "방문자가 남긴 메시지를 관리합니다."),
     COMMITTEE("committee-teams", "운영위원회", "위원회 팀과 팀원을 관리합니다."),
-    USERS("users", "계정", "디자이너 계정의 만료 시각을 관리합니다.")
+    USERS("users", "계정", "디자이너 계정의 만료 시각을 관리합니다."),
+    REPORTS("reports", "문의사항", "문의사항과 버그 리포트를 확인합니다.")
 }
