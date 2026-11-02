@@ -212,15 +212,79 @@ class ProjectIntegrationTests {
         assertEquals(1L, usageCount(newId))
     }
 
+    @Test fun `one designer contributes once until their last project stops using the tag`() {
+        val owner = owner()
+        val name = UUID.randomUUID().toString().take(8)
+        val first = create(owner.id, tags = listOf(name))
+        val second = create(owner.id, tags = listOf(name))
+        val third = create(owner.id, tags = listOf(name))
+        val id = first.hashtags.single().hashtagId
+        assertEquals(1L, usageCount(id))
+        update(first, emptyList(), emptyList())
+        assertEquals(1L, usageCount(id))
+        asAdmin { service.delete(second.id, actorId) }
+        assertEquals(1L, usageCount(id))
+        asAdmin { service.delete(third.id, actorId) }
+        assertEquals(0L, usageCount(id))
+        create(owner.id, tags = listOf(name))
+        assertEquals(1L, usageCount(id))
+    }
+
+    @Test fun `replacing a tag already used by the same designer does not increment it again`() {
+        val owner = owner()
+        val firstName = UUID.randomUUID().toString().take(8)
+        val secondName = UUID.randomUUID().toString().take(8)
+        val first = create(owner.id, tags = listOf(firstName))
+        val second = create(owner.id, tags = listOf(secondName))
+        val firstId = first.hashtags.single().hashtagId
+        val secondId = second.hashtags.single().hashtagId
+        update(first, emptyList(), listOf(secondName))
+        assertEquals(0L, usageCount(firstId))
+        assertEquals(1L, usageCount(secondId))
+        update(second, emptyList(), listOf(firstName))
+        assertEquals(1L, usageCount(firstId))
+        assertEquals(1L, usageCount(secondId))
+    }
+
+    @Test fun `same designer concurrent first connections and last removals contribute exactly once`() {
+        val owner = owner()
+        val name = UUID.randomUUID().toString().take(8)
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val ready = CountDownLatch(2)
+            val start = CountDownLatch(1)
+            val creations = (1..2).map { pool.submit<ProjectDetailResponse> {
+                ready.countDown()
+                check(start.await(10, TimeUnit.SECONDS))
+                create(owner.id, tags = listOf(name))
+            } }
+            assertTrue(ready.await(10, TimeUnit.SECONDS))
+            start.countDown()
+            val results = creations.map { it.get(20, TimeUnit.SECONDS) }
+            val id = results.first().hashtags.single().hashtagId
+            assertEquals(1L, usageCount(id))
+            val deleteReady = CountDownLatch(2)
+            val deleteStart = CountDownLatch(1)
+            val deletions = results.map { result -> pool.submit {
+                deleteReady.countDown()
+                check(deleteStart.await(10, TimeUnit.SECONDS))
+                asAdmin { service.delete(result.id, actorId) }
+            } }
+            assertTrue(deleteReady.await(10, TimeUnit.SECONDS))
+            deleteStart.countDown()
+            deletions.forEach { it.get(20, TimeUnit.SECONDS) }
+            assertEquals(0L, usageCount(id))
+        } finally { pool.shutdownNow() }
+    }
+
     @Test fun `hashtag list orders usage descending with stable Korean ties and filtered pagination`() {
         val prefix = UUID.randomUUID().toString().take(5)
         val names = listOf("가", "나", "다", "라").map { "$prefix$it" }
-        val ownerId = owner().id
-        create(ownerId, tags = names.take(3))
-        create(ownerId, tags = names.subList(1, 3))
-        val third = create(ownerId, tags = listOf(names[2]))
-        create(ownerId, tags = listOf(names[0]))
-        val unused = create(ownerId, tags = listOf(names[3]))
+        create(tags = names.take(3))
+        create(tags = names.subList(1, 3))
+        val third = create(tags = listOf(names[2]))
+        create(tags = listOf(names[0]))
+        val unused = create(tags = listOf(names[3]))
         update(unused, emptyList(), emptyList())
         val firstPage = service.getHashtags(0, 2, prefix)
         assertEquals(listOf(names[2], names[0]), firstPage.content.map { it.name })
@@ -245,7 +309,7 @@ class ProjectIntegrationTests {
         create(firstOwner.id, tags = listOf(name))
         create(secondOwner.id, tags = listOf(name))
         val id = first.hashtags.single().hashtagId
-        assertEquals(3L, usageCount(id))
+        assertEquals(2L, usageCount(id))
         asAdmin { designers.deleteDesigner(firstOwner.id, actorId) }
         assertEquals(1L, usageCount(id))
         asAdmin { designers.deleteDesigner(secondOwner.id, actorId) }
