@@ -565,6 +565,36 @@ class ProjectIntegrationTests {
             designers.getDesigner(owner.id).projects.map { it.title })
     }
 
+    @Test fun `keyword matches designer names and active tags without duplicating projects or totals`() {
+        val owner = owner()
+        val key = UUID.randomUUID().toString().take(6)
+        val first = create(owner.id, "a-${UUID.randomUUID()}", tags = listOf("${key}A", "${key}B"))
+        val second = create(owner.id, "b-${UUID.randomUUID()}", tags = listOf("${key}A"))
+        val removed = create(owner.id, tags = listOf("${key}A"))
+        update(removed, emptyList(), emptyList())
+        val hidden = create(owner.id, tags = listOf("${key}C"))
+        jdbc.update("update hashtags set deleted_at = now() where id = ?", hidden.hashtags.single().hashtagId)
+        val firstPage = service.getProjects(0, 1, owner.id, ProjectType.VISUAL, keyword = key.uppercase())
+        assertEquals(listOf(first.id), firstPage.content.map { it.id })
+        assertEquals(2L, firstPage.totalElements)
+        assertEquals(2, firstPage.totalPages)
+        assertTrue(firstPage.hasNext)
+        val secondPage = service.getProjects(1, 1, owner.id, ProjectType.VISUAL, keyword = key)
+        assertEquals(listOf(second.id), secondPage.content.map { it.id })
+        assertFalse(secondPage.hasNext)
+        assertTrue(service.getProjects(0, 20, owner.id, ProjectType.DS, keyword = key).content.isEmpty())
+        assertEquals(2L, service.getProjects(0, 20, owner.id, null, keyword = key,
+            hashtagId = second.hashtags.single().hashtagId).totalElements)
+        val nameKey = "검색-$key"
+        val englishKey = "Author-$key"
+        jdbc.update("update designers set name = ?, english_name = ? where id = ?", nameKey, englishKey, owner.id)
+        for (keyword in listOf(nameKey, englishKey.lowercase())) {
+            assertEquals(4L, service.getProjects(0, 20, owner.id, null, keyword = keyword).totalElements)
+        }
+        jdbc.update("update designers set deleted_at = now() where id = ?", owner.id)
+        assertEquals(0L, service.getProjects(0, 20, owner.id, null, keyword = key).totalElements)
+    }
+
     @Test fun `project search combines title type tag and pagination with filtered totals`() {
         val owner = owner()
         val tag = UUID.randomUUID().toString().take(10)
