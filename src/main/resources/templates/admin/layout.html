@@ -18,12 +18,6 @@
          th:text="${entry.title}" th:classappend="${entry.path == activeSection} ? 'active'"
          th:attr="aria-current=${entry.path == activeSection ? 'page' : null}">관리 메뉴</a>
     </nav>
-    <div class="sidebar-actions">
-      <button type="button" class="support-trigger" id="support-report-open" aria-haspopup="dialog" aria-controls="support-report-dialog">
-        <svg class="support-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-3 2V11.5A8.5 8.5 0 0 1 9.5 3h3a8.5 8.5 0 0 1 8.5 8.5Z"/><path d="M11 7v5m0 3v1"/></svg>
-        <span>문의·버그 제보</span>
-      </button>
-    </div>
     <div class="sidebar-footer"><span class="status-dot"></span> KNU DC 졸업전시</div>
   </aside>
   <div class="workspace">
@@ -31,6 +25,10 @@
       <div><span class="muted" th:text="${isDesigner == true ? '디자이너' : '관리자'}">관리자</span><span class="breadcrumb-separator">/</span><span th:text="${pageTitle}">대시보드</span></div>
       <div class="topbar-actions">
         <span class="badge" th:text="${isDesigner == true ? 'DESIGNER' : 'ADMIN'}">ADMIN</span>
+        <button type="button" class="button button-small support-trigger" id="support-report-open" aria-haspopup="dialog" aria-controls="support-report-dialog">
+          <svg class="support-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-3 2V11.5A8.5 8.5 0 0 1 9.5 3h3a8.5 8.5 0 0 1 8.5 8.5Z"/><path d="M11 7v5m0 3v1"/></svg>
+          <span>문의·버그 제보</span>
+        </button>
         <form th:action="@{/admin/logout}" method="post"><button class="button button-small" type="submit">로그아웃</button></form>
       </div>
     </header>
