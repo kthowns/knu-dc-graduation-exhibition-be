@@ -12,6 +12,7 @@ import com.dc2026.exhibition.project.domain.entity.Project
 import com.dc2026.exhibition.project.domain.model.ProjectType
 import com.dc2026.exhibition.project.presentation.dto.CreateProjectRequest
 import com.dc2026.exhibition.project.presentation.dto.UpdateProjectRequest
+import com.dc2026.exhibition.project.presentation.dto.ProjectDetailResponse
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.*
 import java.util.UUID
@@ -153,5 +154,44 @@ class ProjectServiceTests {
         verify(repository).findDesignerForUpdate(projectId)
         verifyNoMoreInteractions(repository)
         verifyNoInteractions(designers, usage)
+    }
+
+    @Test fun `shortcut URL rejects unsafe malformed and oversized values before any write`() {
+        val invalidUrls = listOf("javascript:alert(1)", "data:text/html,test", "ftp://example.com",
+            "/relative", "https://", "https://user:password@example.com", "https://example.com/has space",
+            "https://example.com/" + "a".repeat(255))
+
+        for (url in invalidUrls) {
+            assertEquals(CommonErrorCode.BAD_REQUEST, assertFailsWith<BusinessException> {
+                service.create(CreateProjectRequest(UUID.randomUUID(), "Title", ProjectType.VISUAL,
+                    emptyList(), "Body", url = url), actorId)
+            }.errorCode)
+            assertEquals(CommonErrorCode.BAD_REQUEST, assertFailsWith<BusinessException> {
+                service.update(projectId, UpdateProjectRequest("Title", ProjectType.VISUAL,
+                    emptyList(), "Body", url = url), actorId)
+            }.errorCode)
+        }
+        verifyNoInteractions(repository, designers, access, usage)
+    }
+
+    @Test fun `update trims a shortcut URL and clears it when blank or omitted`() {
+        val designer = mock(Designer::class.java)
+        val project = mock(Project::class.java)
+        val detail = mock(ProjectDetailResponse::class.java)
+        `when`(designer.id).thenReturn(UUID.randomUUID())
+        `when`(project.id).thenReturn(projectId)
+        `when`(project.designer).thenReturn(designer)
+        `when`(repository.findDesignerForUpdate(projectId)).thenReturn(designer)
+        `when`(repository.findActiveForUpdate(projectId)).thenReturn(project)
+        `when`(repository.findDetailResponse(projectId)).thenReturn(detail)
+        val request = UpdateProjectRequest("Title", ProjectType.VISUAL, emptyList(), "Body")
+        val maxLengthUrl = "https://example.com/".let { it + "a".repeat(255 - it.length) }
+
+        for ((input, expected) in listOf(" https://example.com/work?q=1#demo " to "https://example.com/work?q=1#demo",
+            "http://example.com" to "http://example.com", maxLengthUrl to maxLengthUrl, "   " to null, null to null)) {
+            clearInvocations(project)
+            assertEquals(detail, service.update(projectId, request.copy(url = input), actorId))
+            verify(project).url = expected
+        }
     }
 }

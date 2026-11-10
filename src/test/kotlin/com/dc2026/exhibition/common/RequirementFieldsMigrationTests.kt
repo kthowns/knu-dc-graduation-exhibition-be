@@ -30,8 +30,8 @@ class RequirementFieldsMigrationTests {
                     statement.executeQuery("select english_name from designers").use { rows ->
                         assertTrue(rows.next()); assertEquals("", rows.getString(1))
                     }
-                    statement.executeQuery("select thumbnail_url from projects").use { rows ->
-                        assertTrue(rows.next()); assertNull(rows.getString(1))
+                    statement.executeQuery("select thumbnail_url, url from projects").use { rows ->
+                        assertTrue(rows.next()); assertNull(rows.getString(1)); assertNull(rows.getString(2))
                     }
                     statement.executeQuery("select designer_id from users").use { rows ->
                         assertTrue(rows.next()); assertNull(rows.getObject(1))

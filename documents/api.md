@@ -131,6 +131,7 @@
 - 작품 이미지는 최대 10개, YouTube 영상 링크는 최대 1개. 모든 이미지 업로드는 개당 8MB 이하
 - thumbnailUrl은 작품 파일 중 선택하는 목록 썸네일, boothImageUrl은 부스용 독립 이미지 URL이며 둘 다 nullable
 - boothImageUrl은 작품 이미지 파일 10개 제한과 별개이며 `/api/images/` 경로 또는 http(s) URL을 허용
+- url은 작품 바로가기 주소이며 nullable, 최대 255자다. http(s) URL만 허용하며 앞뒤 공백을 제거하고 빈 값은 null로 저장한다. 생성·수정 및 백오피스 폼에서 설정하고 `ProjectDetailResponse`에만 포함한다. `ProjectSummaryResponse`와 디자이너 상세의 작품 요약에는 포함하지 않는다.
 - 영상 파일 업로드·다운로드·YouTube API 키 사용 없음. 웹에서 iframe의 src에 embedUrl 사용
 - 없는 작품·삭제된 작품·삭제된 디자이너의 작품: 404 COMMON_0004. 잘못된 UUID·type·페이지: 400 COMMON_0002
 - 공개 단건 조회 성공 시 `projects.views`를 SQL로 원자적 +1 처리하고 증가한 값을 응답. 목록·파일·디자이너 상세 내 작품 목록·백오피스 조회는 증가하지 않음. 작품 상세 내 디자이너의 조회수도 증가하지 않음
@@ -250,7 +251,7 @@
 | `DesignerContactResponse` | `id: UUID`, `designerId: UUID`, `type: DesignerContactType`, `content: String`, `createdAt: Instant`, `url: String?` |
 | `DesignerIconResponse` | `id: UUID`, `designerId: UUID`, `url: String`, `type: DesignerIconType`, `createdAt: Instant` |
 | `ProjectSummaryResponse` | `id: UUID`, `title: String`, `designerId: UUID`, `designerName: String`, `designerEnglishName: String`, `type: ProjectType`, `thumbnailUrl: String?`, `boothImageUrl: String?`, `createdAt: Instant` |
-| `ProjectDetailResponse` | `id: UUID`, `title: String`, `designer: DesignerResponse`, `type: ProjectType`, `content: String`, `views: Long`, `hashtags: List<ProjectHashtagResponse> = emptyList()`, `files: List<ProjectFileResponse> = emptyList()`, `createdAt: Instant`, `thumbnailUrl: String?`, `boothImageUrl: String?` |
+| `ProjectDetailResponse` | `id: UUID`, `title: String`, `designer: DesignerResponse`, `type: ProjectType`, `content: String`, `views: Long`, `hashtags: List<ProjectHashtagResponse> = emptyList()`, `files: List<ProjectFileResponse> = emptyList()`, `createdAt: Instant`, `thumbnailUrl: String?`, `boothImageUrl: String?`, `url: String?` |
 | `ProjectFileResponse` | `id: UUID`, `fileType: ProjectFileType`, `priority: Int`, `url: String`, `embedUrl: String?`, `createdAt: Instant` |
 | `ProjectHashtagResponse` | `id: UUID`, `hashtagId: UUID`, `hashtagName: String`, `createdAt: Instant` |
 | `HashtagResponse` | `id: UUID`, `name: String`, `createdAt: Instant` |

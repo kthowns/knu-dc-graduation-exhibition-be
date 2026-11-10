@@ -54,7 +54,7 @@ class AdminProjectController(private val service: ProjectService, private val ac
         model.addAttribute("form", ProjectForm(title = project.title, type = project.type, content = project.content,
             hashtags = project.hashtags.joinToString(", ") { it.hashtagName },
             files = project.files.map { ProjectFileForm(it.fileType, it.priority, it.url) }.toMutableList(),
-            thumbnailUrl = project.thumbnailUrl, boothImageUrl = project.boothImageUrl))
+            thumbnailUrl = project.thumbnailUrl, boothImageUrl = project.boothImageUrl, url = project.url))
         return formPage(id, model, project)
     }
     @PostMapping
@@ -65,7 +65,7 @@ class AdminProjectController(private val service: ProjectService, private val ac
         if (errors.hasErrors()) return formPage(null, model)
         val project = try {
             service.create(CreateProjectRequest(requireNotNull(form.designerId), form.title, requireNotNull(form.type),
-                files(form), form.content, tags(form), form.thumbnailUrl, form.boothImageUrl), actor.id)
+                files(form), form.content, tags(form), form.thumbnailUrl, form.boothImageUrl, form.url), actor.id)
         } catch (exception: BusinessException) {
             if (exception.errorCode == com.dc2026.exhibition.common.exception.CommonErrorCode.FORBIDDEN) throw exception
             errors.reject("project", exception.errorCode.message())
@@ -80,7 +80,7 @@ class AdminProjectController(private val service: ProjectService, private val ac
         if (errors.hasErrors()) return formPage(id, model)
         try {
             service.update(id, UpdateProjectRequest(form.title, requireNotNull(form.type),
-                files(form), form.content, tags(form), form.thumbnailUrl, form.boothImageUrl), actor.id)
+                files(form), form.content, tags(form), form.thumbnailUrl, form.boothImageUrl, form.url), actor.id)
         } catch (exception: BusinessException) {
             if (exception.errorCode == com.dc2026.exhibition.common.exception.CommonErrorCode.FORBIDDEN) throw exception
             errors.reject("project", exception.errorCode.message())

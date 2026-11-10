@@ -68,6 +68,7 @@ Table projects {
   content text [not null, note: '본문']
   thumbnail_url varchar(255) [note: '작품 이미지 중 선택']
   booth_image_url varchar(255) [note: '부스 소개 이미지']
+  url varchar(255) [note: '작품 바로가기 URL, 선택 사항']
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, default: `now()`]
   deleted_at timestamptz [note: 'Soft delete']
