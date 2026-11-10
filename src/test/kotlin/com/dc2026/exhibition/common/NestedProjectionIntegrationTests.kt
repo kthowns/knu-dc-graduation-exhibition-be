@@ -80,6 +80,25 @@ class NestedProjectionIntegrationTests {
         assertEquals(CommonErrorCode.RESOURCE_NOT_FOUND, assertFailsWith<BusinessException> { read() }.errorCode)
     }
 
+    @Test fun `backoffice ownership is applied in each DTO query without an authorization lookup`() {
+        val suffix = UUID.randomUUID().toString()
+        val own = Designer("own-$suffix", "intro", DesignerMajorType.VISUAL, "Own").also(em::persist)
+        val other = Designer("other-$suffix", "intro", DesignerMajorType.VISUAL, "Other").also(em::persist)
+        val ownProject = Project(own, "own-project-$suffix", ProjectType.VISUAL, "body").also(em::persist)
+        val otherProject = Project(other, "other-project-$suffix", ProjectType.VISUAL, "body").also(em::persist)
+        em.flush()
+        em.clear()
+        val ownId = requireNotNull(own.id)
+        SecurityContextHolder.getContext().authentication = UsernamePasswordAuthenticationToken.authenticated(
+            AuthUser(actor, UserRole.DESIGNER, ownId), null, listOf(SimpleGrantedAuthority("ROLE_DESIGNER")))
+
+        assertEquals(ownId, queries(1) { designerReads.getBackofficeDesigner(ownId) }.id)
+        missing { designerReads.getBackofficeDesigner(requireNotNull(other.id)) }
+        assertEquals(ownProject.id, queries(1) { projects.getBackofficeProject(requireNotNull(ownProject.id)) }.id)
+        missing { projects.getBackofficeProject(requireNotNull(otherProject.id)) }
+        assertEquals(listOf(ownId), queries(1) { projects.getDesignerOptions() }.map { it.id })
+    }
+
     @Test fun `all dictionary ordered queries use consistent Korean and numbered string ordering`() {
         val suffix = UUID.randomUUID().toString().take(4)
         val names = listOf("나", "가나", "가2", "가가", "가1").map { "$it-$suffix" }

@@ -21,7 +21,7 @@ class BackofficeAccess(private val users: AdminUserRepository) {
         if (!isAdmin()) denied()
     }
 
-    fun ownDesignerId(): UUID {
+    private fun ownDesignerId(): UUID {
         if (!isDesigner()) denied()
         val principal = SecurityContextHolder.getContext().authentication?.principal as? AuthUser ?: denied()
         val state = users.findSessionState(principal.id) ?: denied()
@@ -32,9 +32,15 @@ class BackofficeAccess(private val users: AdminUserRepository) {
     fun requireDesigner(id: UUID) {
         if (isDesigner()) { if (ownDesignerId() != id) denied() } else requireAdmin()
     }
+
+    fun queryDesignerId(): UUID? {
+        if (!isDesigner()) { requireAdmin(); return null }
+        val principal = SecurityContextHolder.getContext().authentication?.principal as? AuthUser ?: denied()
+        return principal.designerId ?: denied()
+    }
+
     fun scopedDesignerId(requested: UUID?): UUID? {
-        if (!isDesigner()) { requireAdmin(); return requested }
-        val own = ownDesignerId()
+        val own = queryDesignerId() ?: return requested
         if (requested != null && requested != own) denied()
         return own
     }

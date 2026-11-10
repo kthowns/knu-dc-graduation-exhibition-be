@@ -1,7 +1,6 @@
 package com.dc2026.exhibition.backoffice.infrastructure.security
 
 import com.dc2026.exhibition.auth.application.repository.AdminUserRepository
-import com.dc2026.exhibition.auth.domain.model.UserRole
 import com.dc2026.exhibition.common.model.AuthUser
 import org.springframework.security.authentication.AuthenticationProvider
 import org.springframework.security.authentication.BadCredentialsException

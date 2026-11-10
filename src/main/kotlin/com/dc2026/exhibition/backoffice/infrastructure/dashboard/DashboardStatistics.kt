@@ -21,7 +21,7 @@ class DashboardStatistics(private val query: JPAQueryFactory, private val access
                           private val reports: SupportReportRepository) {
     @Transactional(readOnly = true)
     fun find(): Map<String, List<DashboardStatistic>> {
-        val designerId = access.scopedDesignerId(null)
+        val designerId = access.queryDesignerId()
         val statistics = linkedMapOf(
             "designers" to listOf(DashboardStatistic("디자이너 수", query.select(designer.count()).from(designer)
                 .where(designer.deletedAt.isNull, designerId?.let(designer.id::eq)).fetchOne() ?: 0L)),

@@ -15,15 +15,14 @@ import com.dc2026.exhibition.designer.presentation.dto.DesignerIconResponse
 import com.dc2026.exhibition.designer.presentation.dto.DesignerOptionResponse
 
 interface DesignerRepository {
-    fun findOptions(): List<DesignerOptionResponse>
+    fun findOptions(designerId: UUID? = null): List<DesignerOptionResponse>
     fun findSummaries(pageable: Pageable, majorType: DesignerMajorType?, keyword: String? = null): Page<DesignerSummaryResponse>
     fun findResponses(pageable: Pageable, majorType: DesignerMajorType?): Page<DesignerResponse>
     fun findResponse(id: UUID): DesignerResponse?
-    fun findDetailResponse(id: UUID): DesignerDetailResponse?
+    fun findDetailResponse(id: UUID, designerId: UUID? = null): DesignerDetailResponse?
     fun incrementViews(id: UUID): Long
     fun findContactResponses(designerId: UUID): List<DesignerContactResponse>?
     fun findIconResponses(designerId: UUID): List<DesignerIconResponse>?
-    fun findActive(id: UUID): Designer?
     fun findActiveForUpdate(id: UUID): Designer?
     fun exists(name: String, majorType: DesignerMajorType, excludingId: UUID? = null): Boolean
     fun saveAndFlush(designer: Designer): Designer

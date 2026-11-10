@@ -127,7 +127,7 @@ class DesignerAccessIntegrationTests {
         assertTrue(page.contains("readonly"))
         assertFalse(page.contains("/icons"))
         assertFalse(page.contains("/${own.id}/delete"))
-        mvc.perform(get("/admin/designers/${other.id}").with(authentication(designer))).andExpect(status().isForbidden)
+        mvc.perform(get("/admin/designers/${other.id}").with(authentication(designer))).andExpect(status().isNotFound)
         mvc.perform(post("/admin/designers/${other.id}/contacts").with(authentication(designer)).with(csrf())
             .param("type", "ETC").param("content", "tampered")).andExpect(status().isForbidden)
         for (path in listOf("/admin/designers/new", "/admin/designers/${own.id}/icons", "/admin/designers/${own.id}/delete")) {
@@ -174,7 +174,7 @@ class DesignerAccessIntegrationTests {
         assertFalse(page.contains(otherProject.title))
         mvc.perform(get("/admin/projects").param("designerId", other.id.toString()).with(authentication(designer)))
             .andExpect(status().isForbidden)
-        mvc.perform(get("/admin/projects/${otherProject.id}").with(authentication(designer))).andExpect(status().isForbidden)
+        mvc.perform(get("/admin/projects/${otherProject.id}").with(authentication(designer))).andExpect(status().isNotFound)
         mvc.perform(post("/admin/projects").with(authentication(designer)).with(csrf()).param("designerId", other.id.toString())
             .param("title", "forged").param("type", "VISUAL").param("content", "body")).andExpect(status().isForbidden)
         for (path in listOf("/admin/projects/${otherProject.id}", "/admin/projects/${otherProject.id}/delete")) {

@@ -6,8 +6,6 @@ import com.dc2026.exhibition.project.domain.model.ProjectType
 import com.dc2026.exhibition.project.domain.model.YouTubeVideo
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotBlank
-import jakarta.validation.constraints.NotEmpty
-import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.Size
 import java.time.Instant
@@ -38,29 +36,6 @@ data class CreateProjectFileRequest(
     val fileType: ProjectFileType,
     @field:Min(0) val priority: Int,
     @field:NotBlank @field:Size(max = 255) val url: String
-)
-
-data class UpdateProjectFileRequest(
-    val fileType: ProjectFileType,
-    @field:Min(0) val priority: Int,
-    @field:NotBlank @field:Size(max = 255) val url: String
-)
-
-data class UpdateProjectFilesPriorityRequest(@field:NotEmpty val fileIds: List<UUID>)
-data class CreateHashtagRequest(@field:NotBlank @field:Size(max = 10) val name: String)
-data class UpdateHashtagRequest(@field:NotBlank @field:Size(max = 10) val name: String)
-
-data class ProjectResponse(
-    val id: UUID,
-    val title: String,
-    val designer: UUID,
-    val designerName: String,
-    val type: ProjectType,
-    val content: String,
-    val views: Long,
-    val createdAt: Instant,
-    val thumbnailUrl: String? = null,
-    val boothImageUrl: String? = null
 )
 
 data class ProjectSummaryResponse(

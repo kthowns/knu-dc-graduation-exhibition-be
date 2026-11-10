@@ -57,12 +57,12 @@ class DesignerRepositoryImpl(
         project.type, project.thumbnailUrl, project.boothImageUrl, project.createdAt
     ).skipNulls()
 
-    override fun findOptions(): List<DesignerOptionResponse> = query.select(
+    override fun findOptions(designerId: UUID?): List<DesignerOptionResponse> = query.select(
         Projections.constructor(
             DesignerOptionResponse::class.java,
             designer.id, designer.name, designer.majorType
         )
-    ).from(designer).where(designer.deletedAt.isNull)
+    ).from(designer).where(designer.deletedAt.isNull, designerId?.let(designer.id::eq))
         .orderBy(designer.name.asc(), designer.id.asc()).fetch()
 
     override fun findSummaries(
@@ -131,7 +131,7 @@ class DesignerRepositoryImpl(
         .set(designer.views, designer.views.add(1L))
         .where(designer.id.eq(id), designer.deletedAt.isNull).execute()
 
-    override fun findDetailResponse(id: UUID): DesignerDetailResponse? {
+    override fun findDetailResponse(id: UUID, designerId: UUID?): DesignerDetailResponse? {
         val projection = Projections.constructor(
             DesignerDetailResponse::class.java,
             designer.id, designer.name, designer.description, designer.majorType,
@@ -140,7 +140,7 @@ class DesignerRepositoryImpl(
         )
         return designerQuery()
             .leftJoin(project).on(project.designer.id.eq(designer.id), project.deletedAt.isNull)
-            .where(designer.id.eq(id), designer.deletedAt.isNull)
+            .where(designer.id.eq(id), designer.deletedAt.isNull, designerId?.let(designer.id::eq))
             .orderBy(
                 project.title.asc(), project.id.asc(), designerContact.createdAt.asc(), designerContact.id.asc(),
                 designerIcon.createdAt.asc(), designerIcon.id.asc()
@@ -159,10 +159,6 @@ class DesignerRepositoryImpl(
         .where(designer.id.eq(designerId), designer.deletedAt.isNull)
         .orderBy(designerIcon.createdAt.asc(), designerIcon.id.asc())
         .transform(GroupBy.groupBy(designer.id).`as`(GroupBy.list(iconProjection.skipNulls())))[designerId]
-
-    override fun findActive(id: UUID): Designer? = query.selectFrom(designer)
-        .where(designer.id.eq(id), designer.deletedAt.isNull).fetchOne()
-
 
     override fun findActiveForUpdate(id: UUID): Designer? = query.selectFrom(designer)
         .where(designer.id.eq(id), designer.deletedAt.isNull).setLockMode(LockModeType.PESSIMISTIC_WRITE).fetchOne()

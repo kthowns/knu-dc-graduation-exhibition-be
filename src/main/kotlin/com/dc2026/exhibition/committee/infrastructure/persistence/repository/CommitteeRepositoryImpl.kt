@@ -51,8 +51,6 @@ class CommitteeRepositoryImpl(
             .where(committee.committeeTeam.id.`in`(teamIds), committee.deletedAt.isNull)
             .orderBy(leaderFirst, committee.name.asc(), committee.id.asc()).fetch()
 
-    override fun findActiveTeam(id: UUID): CommitteeTeam? = query.selectFrom(committeeTeam)
-        .where(committeeTeam.id.eq(id), committeeTeam.deletedAt.isNull).fetchOne()
     override fun findActiveForUpdate(id: UUID): CommitteeTeam? = query.selectFrom(committeeTeam)
         .where(committeeTeam.id.eq(id), committeeTeam.deletedAt.isNull)
         .setLockMode(LockModeType.PESSIMISTIC_WRITE).fetchOne()

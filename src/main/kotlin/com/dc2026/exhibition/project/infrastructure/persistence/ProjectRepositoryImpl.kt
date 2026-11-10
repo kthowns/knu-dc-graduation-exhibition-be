@@ -1,6 +1,7 @@
 package com.dc2026.exhibition.project.infrastructure.persistence
 
 import com.dc2026.exhibition.designer.domain.entity.QDesignerContact.designerContact
+import com.dc2026.exhibition.designer.domain.entity.Designer
 import com.dc2026.exhibition.designer.domain.entity.QDesignerIcon.designerIcon
 import com.dc2026.exhibition.designer.presentation.dto.DesignerContactResponse
 import com.dc2026.exhibition.designer.presentation.dto.DesignerIconResponse
@@ -19,7 +20,6 @@ import com.dc2026.exhibition.project.presentation.dto.HashtagResponse
 import com.dc2026.exhibition.project.presentation.dto.ProjectDetailResponse
 import com.dc2026.exhibition.project.presentation.dto.ProjectFileResponse
 import com.dc2026.exhibition.project.presentation.dto.ProjectHashtagResponse
-import com.dc2026.exhibition.project.presentation.dto.ProjectResponse
 import com.dc2026.exhibition.project.presentation.dto.ProjectSummaryResponse
 import com.github.f4b6a3.uuid.UuidCreator
 import com.querydsl.core.group.GroupBy
@@ -49,11 +49,6 @@ class ProjectRepositoryImpl(
         ProjectSummaryResponse::class.java, project.id, project.title,
         project.designer.id, project.designer.name, project.designer.englishName, project.type, project.thumbnailUrl,
         project.boothImageUrl, project.createdAt
-    )
-    private val detail = Projections.constructor(
-        ProjectResponse::class.java, project.id, project.title,
-        project.designer.id, project.designer.name, project.type, project.content, project.views, project.createdAt,
-        project.thumbnailUrl, project.boothImageUrl
     )
     private val fileProjection = Projections.constructor(
         ProjectFileResponse::class.java,
@@ -109,7 +104,7 @@ class ProjectRepositoryImpl(
         )
         .execute()
 
-    override fun findDetailResponse(id: UUID): ProjectDetailResponse? {
+    override fun findDetailResponse(id: UUID, designerId: UUID?): ProjectDetailResponse? {
         val contact = Projections.constructor(
             DesignerContactResponse::class.java,
             designerContact.id, designerContact.designer.id, designerContact.type, designerContact.content,
@@ -146,7 +141,7 @@ class ProjectRepositoryImpl(
                 projectHashtag.project.id.eq(project.id), projectHashtag.deletedAt.isNull,
                 projectHashtag.hashtag.deletedAt.isNull
             )
-            .where(project.id.eq(id), visible)
+            .where(project.id.eq(id), visible, designerId?.let(project.designer.id::eq))
             .orderBy(
                 projectHashtag.hashtag.name.asc(),
                 projectHashtag.id.asc(),
@@ -160,8 +155,18 @@ class ProjectRepositoryImpl(
             .transform(GroupBy.groupBy(project.id).`as`(projection))[id]
     }
 
-    override fun findResponse(id: UUID): ProjectResponse? = query.select(detail).from(project)
-        .where(project.id.eq(id), visible).fetchOne()
+    override fun findDesignerForUpdate(projectId: UUID): Designer? =
+        query.selectFrom(designerEntity)
+            .where(
+                designerEntity.deletedAt.isNull,
+                JPAExpressions.selectOne().from(project)
+                    .where(
+                        project.id.eq(projectId), project.deletedAt.isNull,
+                        project.designer.id.eq(designerEntity.id)
+                    ).exists()
+            )
+            .setLockMode(LockModeType.PESSIMISTIC_WRITE)
+            .fetchOne()
 
     override fun findFileResponses(id: UUID): List<ProjectFileResponse>? = query.from(project)
         .leftJoin(projectFile).on(projectFile.project.id.eq(project.id), projectFile.deletedAt.isNull)

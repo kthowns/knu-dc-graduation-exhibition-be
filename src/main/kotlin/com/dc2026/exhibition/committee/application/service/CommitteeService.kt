@@ -33,7 +33,7 @@ class CommitteeService(private val repository: CommitteeRepository) {
 
     @Transactional @PreAuthorize("hasRole('ADMIN')")
     fun updateTeam(id: UUID, request: UpdateCommitteeTeamRequest): CommitteeTeamResponse {
-        val team = activeTeam(id, forUpdate = true)
+        val team = activeTeamForUpdate(id)
         validateName(request.name)
         checkTeamName(request.name, id)
         team.name = request.name
@@ -43,14 +43,14 @@ class CommitteeService(private val repository: CommitteeRepository) {
 
     @Transactional @PreAuthorize("hasRole('ADMIN')")
     fun deleteTeam(id: UUID, actorId: UUID) {
-        val team = activeTeam(id, forUpdate = true)
+        val team = activeTeamForUpdate(id)
         repository.findActiveMembers(listOf(id)).forEach { it.delete(actorId) }
         team.delete(actorId)
     }
 
     @Transactional @PreAuthorize("hasRole('ADMIN')")
     fun createMember(teamId: UUID, request: CreateCommitteeMemberRequest): CommitteeMemberResponse {
-        val team = activeTeam(teamId, forUpdate = true)
+        val team = activeTeamForUpdate(teamId)
         validateName(request.name)
         checkMember(teamId, request.name, request.type)
         return persist { repository.saveAndFlush(Committee(team, request.name, request.type)).response() }
@@ -58,7 +58,7 @@ class CommitteeService(private val repository: CommitteeRepository) {
 
     @Transactional @PreAuthorize("hasRole('ADMIN')")
     fun updateMember(teamId: UUID, memberId: UUID, request: UpdateCommitteeMemberRequest): CommitteeMemberResponse {
-        activeTeam(teamId, forUpdate = true)
+        activeTeamForUpdate(teamId)
         val member = repository.findActiveMember(teamId, memberId) ?: notFound()
         validateName(request.name)
         checkMember(teamId, request.name, request.type, memberId)
@@ -70,13 +70,13 @@ class CommitteeService(private val repository: CommitteeRepository) {
 
     @Transactional @PreAuthorize("hasRole('ADMIN')")
     fun deleteMember(teamId: UUID, memberId: UUID, actorId: UUID) {
-        activeTeam(teamId, forUpdate = true)
+        activeTeamForUpdate(teamId)
         val member = repository.findActiveMember(teamId, memberId) ?: notFound()
         member.delete(actorId)
     }
 
-    private fun activeTeam(id: UUID, forUpdate: Boolean = false) =
-        (if (forUpdate) repository.findActiveForUpdate(id) else repository.findActiveTeam(id)) ?: notFound()
+    private fun activeTeamForUpdate(id: UUID) =
+        repository.findActiveForUpdate(id) ?: notFound()
 
     private fun validateName(name: String) {
         if (name.isBlank() || name.length > 32) throw BusinessException(CommonErrorCode.BAD_REQUEST)
