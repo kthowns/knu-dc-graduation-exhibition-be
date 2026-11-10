@@ -7,23 +7,35 @@ import com.dc2026.exhibition.guestbook.application.repository.GuestbookRepositor
 import com.dc2026.exhibition.guestbook.domain.model.GuestbookWritingPeriod
 import com.dc2026.exhibition.guestbook.domain.entity.Guestbook
 import com.dc2026.exhibition.guestbook.presentation.dto.*
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
+import java.time.OffsetDateTime
 import java.util.UUID
 
 @Service
 @Transactional(readOnly = true)
-class GuestbookService(private val repository: GuestbookRepository, private val clock: Clock) {
+class GuestbookService(
+    private val repository: GuestbookRepository,
+    private val clock: Clock,
+    @Value("\${app.guestbook.writing.starts-at}") startsAt: String,
+    @Value("\${app.guestbook.writing.ends-at}") endsAt: String
+) {
+    private val writingPeriod = GuestbookWritingPeriod(
+        OffsetDateTime.parse(startsAt).toInstant(),
+        OffsetDateTime.parse(endsAt).toInstant()
+    )
+
     fun getGuestbooks(page: Int, size: Int, sort: String): PageResponse<GuestbookResponse> =
         PageResponse.of(repository.findActive(pageable(page, size, sort)))
 
     @Transactional
     fun create(request: CreateGuestbookRequest): GuestbookResponse {
-        GuestbookWritingPeriod.requireOpen(clock.instant())
+        writingPeriod.requireOpen(clock.instant())
         return repository.save(Guestbook(request.authorName, request.content)).response()
     }
 
