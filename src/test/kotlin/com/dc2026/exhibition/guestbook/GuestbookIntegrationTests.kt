@@ -40,7 +40,10 @@ import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException
 import org.springframework.security.core.context.SecurityContextHolder
 
-@SpringBootTest
+@SpringBootTest(properties = [
+    "app.guestbook.writing.starts-at=2030-01-02T00:00:00+09:00",
+    "app.guestbook.writing.ends-at=2030-01-04T00:00:00+09:00"
+])
 @ActiveProfiles("integration")
 @Import(PostgreSqlTestConfiguration::class, GuestbookIntegrationTests.TimeConfiguration::class)
 class GuestbookIntegrationTests {
@@ -48,6 +51,10 @@ class GuestbookIntegrationTests {
     @Autowired private lateinit var jdbc: JdbcTemplate
     @Autowired private lateinit var clock: TestClock
     @Autowired private lateinit var service: GuestbookService
+    private val writingPeriod = GuestbookWritingPeriod(
+        Instant.parse("2030-01-01T15:00:00Z"),
+        Instant.parse("2030-01-03T15:00:00Z")
+    )
     private lateinit var mvc: MockMvc
     private val mapper = JsonMapper.builder().build()
     private val actorId = UUID.randomUUID()
@@ -57,7 +64,7 @@ class GuestbookIntegrationTests {
 
     @BeforeEach fun setup() {
         com.dc2026.exhibition.support.persistSessionAdmin(context, actorId)
-        clock.now = GuestbookWritingPeriod.startsAt
+        clock.now = writingPeriod.startsAt
         mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
     }
 
@@ -87,10 +94,10 @@ class GuestbookIntegrationTests {
 
     @Test fun `writing is allowed only during domain period including start excluding end`() {
         for ((instant, expected) in listOf(
-            GuestbookWritingPeriod.startsAt.minusNanos(1) to 403,
-            GuestbookWritingPeriod.startsAt to 201,
-            GuestbookWritingPeriod.endsAt.minusNanos(1) to 201,
-            GuestbookWritingPeriod.endsAt to 403
+            writingPeriod.startsAt.minusNanos(1) to 403,
+            writingPeriod.startsAt to 201,
+            writingPeriod.endsAt.minusNanos(1) to 201,
+            writingPeriod.endsAt to 403
         )) {
             clock.now = instant
             val response = mvc.perform(post("/api/v1/guestbooks").contentType("application/json")
@@ -141,7 +148,7 @@ class GuestbookIntegrationTests {
         @Bean @Primary fun testClock() = TestClock()
     }
     class TestClock : Clock() {
-        var now: Instant = GuestbookWritingPeriod.startsAt
+        var now: Instant = Instant.EPOCH
         override fun instant() = now
         override fun getZone(): ZoneId = ZoneOffset.UTC
         override fun withZone(zone: ZoneId): Clock = Clock.fixed(now, zone)
