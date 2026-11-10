@@ -46,7 +46,7 @@ class AdminProfessorController(private val service: ProfessorService) {
     fun edit(@PathVariable id: UUID, model: Model): String {
         val professor = service.getProfessor(id)
         model.addAttribute("form", ProfessorForm(professor.name, professor.campus, professor.labAddress, professor.profileImageUrl.orEmpty(), professor.primaryMajor, professor.secondaryMajor))
-        return formPage(id, model)
+        return formPage(id, model, professor)
     }
     @PostMapping
     fun create(@Valid @ModelAttribute("form") form: ProfessorForm, errors: BindingResult,
@@ -104,9 +104,9 @@ class AdminProfessorController(private val service: ProfessorService) {
         }
         return "redirect:/admin/professors/$id"
     }
-    private fun formPage(id: UUID?, model: Model): String {
+    private fun formPage(id: UUID?, model: Model, loadedProfessor: ProfessorResponse? = null): String {
         model.addAttribute("pageTitle", if (id == null) "교수 등록" else "교수 수정")
-        model.addAttribute("professor", id?.let(service::getProfessor))
+        model.addAttribute("professor", loadedProfessor ?: id?.let(service::getProfessor))
         return "admin/professors/form"
     }
     @ExceptionHandler(BusinessException::class)

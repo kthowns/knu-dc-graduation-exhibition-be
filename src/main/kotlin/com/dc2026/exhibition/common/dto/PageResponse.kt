@@ -1,7 +1,6 @@
 package com.dc2026.exhibition.common.dto
 
 import org.springframework.data.domain.Page
-import org.springframework.data.domain.Slice
 
 data class PageResponse<T>(
     val content: List<T> = listOf(),
@@ -20,17 +19,6 @@ data class PageResponse<T>(
                 page.totalElements,
                 page.number,
                 page.hasNext()
-            )
-        }
-
-        fun <T : Any> of(slice: Slice<T>): PageResponse<T> {
-            return PageResponse(
-                slice.content,
-                null,
-                slice.size,
-                null,
-                slice.number,
-                slice.hasNext()
             )
         }
     }

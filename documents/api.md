@@ -1,6 +1,6 @@
 # 전시 REST API 명세서
 
-> **최신화일**: 2026-11-01
+> **최신화일**: 2026-11-10
 > **Base URL**: `/api/v1`
 > **기준**: 현재 Controller, DTO 및 Service 구현
 
@@ -18,6 +18,8 @@
 - OpenAPI JSON: `/api/api-spec`, YAML: `/api/api-spec.yaml`.
 - UI와 명세·설정·정적 리소스 모두 백오피스 세션으로 보호하며 JWT 헤더만으로는 접근할 수 없다. 계정 만료와 로그아웃 시 접근 권한도 해제된다.
 - 백오피스 세션은 Redis에 저장하며 쿠키 이름은 `JSESSIONID`, 미사용 만료 시간은 30분이다.
+- 백오피스 조회는 인증된 principal의 디자이너 ID를 데이터 조회 조건에 포함하며, 인가를 위한 계정·소유자 선행 조회는 하지 않는다. 권한 범위 밖의 디자이너·작품 상세는 404로 처리한다.
+- 백오피스 생성·수정·삭제는 조회한 엔티티의 소유권을 검증한 뒤 상태를 변경한다. 소유권 불일치는 403이며, 프로젝트 쓰기의 lock 순서는 Designer → Project다.
 - 문서에는 `/api/v1/**`만 포함한다. 백오피스 HTML 화면과 Actuator는 제외한다.
 - 문서 로그인 세션은 API 호출의 JWT 인증을 대체하지 않는다. Swagger의 Authorize에서 JWT를 선택적으로 지정할 수 있으며 공개 API는 토큰 없이 호출할 수 있다.
 - Try it out은 실제 서버로 요청한다. 운영 서버에서 방명록 작성 시 운영 데이터가 생성된다.
@@ -39,7 +41,7 @@
 }
 ```
 
-- Page 변환 시 전체 개수 제공, Slice 변환 시 totalPages·totalElements는 null
+- Page 변환 시 전체 개수 제공
 - 디자이너·프로젝트·교수·방명록 목록: page=0, size=20 기본값
 - Designer 공개 목록: page >= 0, size 1~100 검증, 기본 `name ASC → id ASC`. 백오피스 목록은 기존 createdAt·id 오름차순 유지
 - 해시태그: keyword 및 page=0, size=20 지원
@@ -248,7 +250,6 @@
 | `DesignerContactResponse` | `id: UUID`, `designerId: UUID`, `type: DesignerContactType`, `content: String`, `createdAt: Instant`, `url: String?` |
 | `DesignerIconResponse` | `id: UUID`, `designerId: UUID`, `url: String`, `type: DesignerIconType`, `createdAt: Instant` |
 | `ProjectSummaryResponse` | `id: UUID`, `title: String`, `designerId: UUID`, `designerName: String`, `designerEnglishName: String`, `type: ProjectType`, `thumbnailUrl: String?`, `boothImageUrl: String?`, `createdAt: Instant` |
-| `ProjectResponse` | `id: UUID`, `title: String`, `designer: UUID`, `designerName: String`, `type: ProjectType`, `content: String`, `views: Long`, `createdAt: Instant`, `thumbnailUrl: String?`, `boothImageUrl: String?` |
 | `ProjectDetailResponse` | `id: UUID`, `title: String`, `designer: DesignerResponse`, `type: ProjectType`, `content: String`, `views: Long`, `hashtags: List<ProjectHashtagResponse> = emptyList()`, `files: List<ProjectFileResponse> = emptyList()`, `createdAt: Instant`, `thumbnailUrl: String?`, `boothImageUrl: String?` |
 | `ProjectFileResponse` | `id: UUID`, `fileType: ProjectFileType`, `priority: Int`, `url: String`, `embedUrl: String?`, `createdAt: Instant` |
 | `ProjectHashtagResponse` | `id: UUID`, `hashtagId: UUID`, `hashtagName: String`, `createdAt: Instant` |
@@ -259,4 +260,4 @@
 | `CommitteeTeamResponse` | `id: UUID`, `name: String`, `members: List<CommitteeMemberResponse> = emptyList()`, `createdAt: Instant` |
 | `CommitteeMemberResponse` | `id: UUID`, `committeeTeamId: UUID`, `name: String`, `type: CommitteeMemberType`, `createdAt: Instant` |
 
-프로젝트 목록은 `ProjectSummaryResponse`를 반환하며 디자이너 ID 필드명은 `designerId`다. 디자이너 상세의 `projects`도 같은 요약 DTO를 사용한다. 프로젝트 상세의 `designer`는 `DesignerResponse` 객체이며, `ProjectResponse`의 `designer`는 UUID다. 위 응답 DTO에 deletedAt은 없으며 파일 응답에 projectId는 없다.
+프로젝트 목록은 `ProjectSummaryResponse`를 반환하며 디자이너 ID 필드명은 `designerId`다. 디자이너 상세의 `projects`도 같은 요약 DTO를 사용한다. 프로젝트 상세의 `designer`는 `DesignerResponse` 객체다. 위 응답 DTO에 deletedAt은 없으며 파일 응답에 projectId는 없다.

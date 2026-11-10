@@ -62,6 +62,9 @@ class DesignerService(
         return repository.findDetailResponse(designerId) ?: notFound()
     }
 
+    fun getBackofficeDesigner(designerId: UUID): DesignerDetailResponse =
+        repository.findDetailResponse(designerId, access.queryDesignerId()) ?: notFound()
+
     @Transactional
     @PreAuthorize("hasRole('ADMIN')")
     fun createDesigner(request: CreateDesignerRequest): DesignerResponse {
@@ -75,10 +78,10 @@ class DesignerService(
     @Transactional
     @PreAuthorize("hasAnyRole('ADMIN','DESIGNER')")
     fun updateDesigner(designerId: UUID, request: UpdateDesignerRequest): DesignerResponse {
-        access.requireDesigner(designerId)
         validateDescription(request.description)
         validateEnglishName(request.englishName)
-        val designer = activeDesigner(designerId, lock = true)
+        val designer = activeDesignerForUpdate(designerId)
+        access.requireDesigner(requireNotNull(designer.id))
         if (access.isDesigner() && request.name != designer.name) access.denied()
         checkDuplicate(request.name, request.majorType, designerId)
         designer.name = request.name
@@ -92,7 +95,7 @@ class DesignerService(
     @Transactional
     @PreAuthorize("hasRole('ADMIN')")
     fun deleteDesigner(designerId: UUID, actorId: UUID) {
-        val designer = activeDesigner(designerId, lock = true)
+        val designer = activeDesignerForUpdate(designerId)
         repository.findContacts(listOf(designerId)).forEach { it.delete(actorId) }
         repository.findIcons(listOf(designerId)).forEach { it.delete(actorId) }
         projectDeletion.deleteByDesigner(designerId, actorId)
@@ -107,16 +110,16 @@ class DesignerService(
     @Transactional
     @PreAuthorize("hasAnyRole('ADMIN','DESIGNER')")
     fun createDesignerContact(designerId: UUID, request: CreateDesignerContactRequest): DesignerContactResponse {
-        access.requireDesigner(designerId)
-        val designer = activeDesigner(designerId, lock = true)
+        val designer = activeDesignerForUpdate(designerId)
+        access.requireDesigner(requireNotNull(designer.id))
         return repository.saveAndFlush(DesignerContact(designer, request.type, request.content, normalizeContactUrl(request.url))).toResponse()
     }
 
     @Transactional
     @PreAuthorize("hasAnyRole('ADMIN','DESIGNER')")
     fun updateDesignerContact(designerId: UUID, contactId: UUID, request: UpdateDesignerContactRequest): DesignerContactResponse {
-        access.requireDesigner(designerId)
-        activeDesigner(designerId, lock = true)
+        val designer = activeDesignerForUpdate(designerId)
+        access.requireDesigner(requireNotNull(designer.id))
         val contact = repository.findContact(designerId, contactId) ?: notFound()
         contact.type = request.type
         contact.content = request.content
@@ -128,8 +131,8 @@ class DesignerService(
     @Transactional
     @PreAuthorize("hasAnyRole('ADMIN','DESIGNER')")
     fun deleteDesignerContact(designerId: UUID, contactId: UUID, actorId: UUID) {
-        access.requireDesigner(designerId)
-        activeDesigner(designerId, lock = true)
+        val designer = activeDesignerForUpdate(designerId)
+        access.requireDesigner(requireNotNull(designer.id))
         val contact = repository.findContact(designerId, contactId) ?: notFound()
         contact.delete(actorId)
     }
@@ -141,14 +144,14 @@ class DesignerService(
     @Transactional
     @PreAuthorize("hasRole('ADMIN')")
     fun createDesignerIcon(designerId: UUID, request: CreateDesignerIconRequest): DesignerIconResponse {
-        val designer = activeDesigner(designerId, lock = true)
+        val designer = activeDesignerForUpdate(designerId)
         return repository.saveAndFlush(DesignerIcon(designer, request.url, request.type)).toResponse()
     }
 
     @Transactional
     @PreAuthorize("hasRole('ADMIN')")
     fun updateDesignerIcon(designerId: UUID, iconId: UUID, request: UpdateDesignerIconRequest): DesignerIconResponse {
-        activeDesigner(designerId, lock = true)
+        activeDesignerForUpdate(designerId)
         val icon = repository.findIcon(designerId, iconId) ?: notFound()
         icon.url = request.url
         icon.type = request.type
@@ -159,13 +162,13 @@ class DesignerService(
     @Transactional
     @PreAuthorize("hasRole('ADMIN')")
     fun deleteDesignerIcon(designerId: UUID, iconId: UUID, actorId: UUID) {
-        activeDesigner(designerId, lock = true)
+        activeDesignerForUpdate(designerId)
         val icon = repository.findIcon(designerId, iconId) ?: notFound()
         icon.delete(actorId)
     }
 
-    private fun activeDesigner(id: UUID, lock: Boolean = false): Designer =
-        (if (lock) repository.findActiveForUpdate(id) else repository.findActive(id)) ?: notFound()
+    private fun activeDesignerForUpdate(id: UUID): Designer =
+        repository.findActiveForUpdate(id) ?: notFound()
 
     private fun checkDuplicate(name: String, majorType: DesignerMajorType, excludingId: UUID? = null) {
         if (repository.exists(name, majorType, excludingId)) throw BusinessException(DesignerErrorCode.DUPLICATE_DESIGNER)

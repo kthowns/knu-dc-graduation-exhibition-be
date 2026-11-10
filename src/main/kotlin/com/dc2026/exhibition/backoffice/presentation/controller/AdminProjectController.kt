@@ -45,32 +45,29 @@ class AdminProjectController(private val service: ProjectService, private val ac
     }
     @GetMapping("/new")
     fun newProject(model: Model): String {
-        model.addAttribute("form", ProjectForm(designerId = if (access.isDesigner()) access.ownDesignerId() else null))
+        model.addAttribute("form", ProjectForm(designerId = access.queryDesignerId()))
         return formPage(null, model)
     }
     @GetMapping("/{id}")
     fun edit(@PathVariable id: UUID, model: Model): String {
-        val project = service.getProject(id)
-        access.requireDesigner(project.designer.id)
+        val project = service.getBackofficeProject(id)
         model.addAttribute("form", ProjectForm(title = project.title, type = project.type, content = project.content,
             hashtags = project.hashtags.joinToString(", ") { it.hashtagName },
             files = project.files.map { ProjectFileForm(it.fileType, it.priority, it.url) }.toMutableList(),
             thumbnailUrl = project.thumbnailUrl, boothImageUrl = project.boothImageUrl))
-        return formPage(id, model)
+        return formPage(id, model, project)
     }
     @PostMapping
     fun create(@Valid @ModelAttribute("form") form: ProjectForm, errors: BindingResult,
                @AuthenticationPrincipal actor: AuthUser, model: Model, redirect: RedirectAttributes): String {
-        if (access.isDesigner()) {
-            access.scopedDesignerId(form.designerId)
-            form.designerId = access.ownDesignerId()
-        }
+        form.designerId = form.designerId ?: access.queryDesignerId()
         if (form.designerId == null) errors.rejectValue("designerId", "required", "디자이너를 선택해주세요.")
         if (errors.hasErrors()) return formPage(null, model)
         val project = try {
             service.create(CreateProjectRequest(requireNotNull(form.designerId), form.title, requireNotNull(form.type),
                 files(form), form.content, tags(form), form.thumbnailUrl, form.boothImageUrl), actor.id)
         } catch (exception: BusinessException) {
+            if (exception.errorCode == com.dc2026.exhibition.common.exception.CommonErrorCode.FORBIDDEN) throw exception
             errors.reject("project", exception.errorCode.message())
             return formPage(null, model)
         }
@@ -80,12 +77,12 @@ class AdminProjectController(private val service: ProjectService, private val ac
     @PostMapping("/{id}")
     fun update(@PathVariable id: UUID, @Valid @ModelAttribute("form") form: ProjectForm, errors: BindingResult,
                @AuthenticationPrincipal actor: AuthUser, model: Model, redirect: RedirectAttributes): String {
-        access.requireDesigner(service.getProject(id).designer.id)
         if (errors.hasErrors()) return formPage(id, model)
         try {
             service.update(id, UpdateProjectRequest(form.title, requireNotNull(form.type),
                 files(form), form.content, tags(form), form.thumbnailUrl, form.boothImageUrl), actor.id)
         } catch (exception: BusinessException) {
+            if (exception.errorCode == com.dc2026.exhibition.common.exception.CommonErrorCode.FORBIDDEN) throw exception
             errors.reject("project", exception.errorCode.message())
             return formPage(id, model)
         }
@@ -102,12 +99,10 @@ class AdminProjectController(private val service: ProjectService, private val ac
         CreateProjectFileRequest(requireNotNull(it.fileType), it.priority, it.url)
     }
     private fun tags(form: ProjectForm) = form.hashtags.split(',').map { it.trim() }.filter { it.isNotBlank() }
-    private fun formPage(id: UUID?, model: Model): String {
+    private fun formPage(id: UUID?, model: Model, loadedProject: ProjectDetailResponse? = null): String {
         model.addAttribute("pageTitle", if (id == null) "작품 등록" else "작품 수정")
-        val project = id?.let(service::getProject)
-        if (project != null) access.requireDesigner(project.designer.id)
-        val options = if (id != null) emptyList() else if (access.isDesigner())
-            service.getDesignerOptions().filter { it.id == access.ownDesignerId() } else service.getDesignerOptions()
+        val project = loadedProject ?: id?.let(service::getBackofficeProject)
+        val options = if (id != null) emptyList() else service.getDesignerOptions()
         model.addAttribute("project", project)
         model.addAttribute("designerOptions", options)
         return "admin/projects/form"

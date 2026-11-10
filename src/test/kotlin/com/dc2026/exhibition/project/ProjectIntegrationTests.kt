@@ -518,7 +518,7 @@ class ProjectIntegrationTests {
         assertEquals(2, service.getFiles(first.id).size)
         assertEquals(owner.id, service.getProject(first.id).designer.id)
         assertEquals(1, service.getHashtags(0, 100, first.hashtags.single().hashtagName).content.size)
-        assertTrue(service.getDesignerOptions().any { it.id == owner.id })
+        assertTrue(asAdmin { service.getDesignerOptions() }.any { it.id == owner.id })
         assertEquals(0, em.unwrap(Session::class.java).statistics.entityCount)
         val json = mvc.perform(get("/api/v1/projects/${first.id}/files")).andExpect(status().isOk).andReturn().response.contentAsString
         assertTrue(json.contains("https://www.youtube.com/embed/$videoId"))

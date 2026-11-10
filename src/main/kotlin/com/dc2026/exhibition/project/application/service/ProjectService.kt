@@ -46,6 +46,8 @@ class ProjectService(private val repository: ProjectRepository, private val desi
     }
 
     fun getProject(id: UUID): ProjectDetailResponse = repository.findDetailResponse(id) ?: notFound()
+    fun getBackofficeProject(id: UUID): ProjectDetailResponse =
+        repository.findDetailResponse(id, access.queryDesignerId()) ?: notFound()
     fun getFiles(id: UUID): List<ProjectFileResponse> {
         return repository.findFileResponses(id) ?: notFound()
     }
@@ -53,17 +55,17 @@ class ProjectService(private val repository: ProjectRepository, private val desi
         if (keyword != null && keyword.length > 255) badRequest()
         return PageResponse.of(repository.findHashtags(pageable(page, size), keyword))
     }
-    fun getDesignerOptions() = designers.findOptions()
+    fun getDesignerOptions() = designers.findOptions(access.queryDesignerId())
 
     @Transactional @PreAuthorize("hasAnyRole('ADMIN','DESIGNER')")
     fun create(request: CreateProjectRequest, actorId: UUID): ProjectDetailResponse {
-        access.requireDesigner(request.designerId)
         validate(request.title, request.content)
         val files = normalizeFiles(request.files)
         val thumbnail = normalizeThumbnail(request.thumbnailUrl, files)
         val boothImage = normalizeStandaloneImageUrl(request.boothImageUrl)
         val tags = normalizeTags(request.hashtags)
         val designer = designers.findActiveForUpdate(request.designerId) ?: notFound()
+        access.requireDesigner(requireNotNull(designer.id))
         checkTitle(request.title)
         val project = persist { repository.saveAndFlush(Project(designer, request.title, request.type, request.content).apply {
             thumbnailUrl = thumbnail
@@ -110,9 +112,8 @@ class ProjectService(private val repository: ProjectRepository, private val desi
 
     // 디자이너 연쇄 삭제와 동일하게 디자이너 → 프로젝트 순서로 잠금
     private fun activeProjectForUpdate(id: UUID): Project {
-        val observed = repository.findResponse(id) ?: notFound()
-        access.requireDesigner(observed.designer)
-        designers.findActiveForUpdate(observed.designer) ?: notFound()
+        val designer = repository.findDesignerForUpdate(id) ?: notFound()
+        access.requireDesigner(requireNotNull(designer.id))
         return repository.findActiveForUpdate(id) ?: notFound()
     }
 

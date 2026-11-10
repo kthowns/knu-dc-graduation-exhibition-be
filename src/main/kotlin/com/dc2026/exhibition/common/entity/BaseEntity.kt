@@ -54,8 +54,4 @@ abstract class BaseEntity {
         this.deletedBy = deletedBy
     }
 
-    fun restore() {
-        this.deletedAt = null
-        this.deletedBy = null
-    }
 }
