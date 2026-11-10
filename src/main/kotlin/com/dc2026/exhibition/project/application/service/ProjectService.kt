@@ -63,6 +63,7 @@ class ProjectService(private val repository: ProjectRepository, private val desi
         val files = normalizeFiles(request.files)
         val thumbnail = normalizeThumbnail(request.thumbnailUrl, files)
         val boothImage = normalizeStandaloneImageUrl(request.boothImageUrl)
+        val url = normalizeUrl(request.url)
         val tags = normalizeTags(request.hashtags)
         val designer = designers.findActiveForUpdate(request.designerId) ?: notFound()
         access.requireDesigner(requireNotNull(designer.id))
@@ -70,6 +71,7 @@ class ProjectService(private val repository: ProjectRepository, private val desi
         val project = persist { repository.saveAndFlush(Project(designer, request.title, request.type, request.content).apply {
             thumbnailUrl = thumbnail
             boothImageUrl = boothImage
+            this.url = url
         }) }
         synchronizeFiles(project, files, actorId)
         synchronizeTags(project, tags, actorId)
@@ -83,6 +85,7 @@ class ProjectService(private val repository: ProjectRepository, private val desi
         val files = normalizeFiles(request.files)
         val thumbnail = normalizeThumbnail(request.thumbnailUrl, files)
         val boothImage = normalizeStandaloneImageUrl(request.boothImageUrl)
+        val url = normalizeUrl(request.url)
         val tags = normalizeTags(request.hashtags)
         val project = activeProjectForUpdate(id)
         checkTitle(request.title, id)
@@ -91,6 +94,7 @@ class ProjectService(private val repository: ProjectRepository, private val desi
         project.content = request.content
         project.thumbnailUrl = thumbnail
         project.boothImageUrl = boothImage
+        project.url = url
         persist { repository.flush() }
         synchronizeFiles(project, files, actorId)
         synchronizeTags(project, tags, actorId)
@@ -181,6 +185,14 @@ class ProjectService(private val repository: ProjectRepository, private val desi
     private fun normalizeThumbnail(value: String?, files: List<CreateProjectFileRequest>): String? {
         val url = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         if (files.none { it.fileType == ProjectFileType.IMAGE && it.url == url }) badRequest()
+        return url
+    }
+
+    private fun normalizeUrl(value: String?): String? {
+        val url = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        if (url.length > 255) badRequest()
+        val uri = try { URI(url) } catch (_: Exception) { badRequest() }
+        if (uri.scheme?.lowercase() !in setOf("https", "http") || uri.host == null || uri.userInfo != null) badRequest()
         return url
     }
 

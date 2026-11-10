@@ -20,7 +20,8 @@ data class ProjectForm(
     var hashtags: String = "",
     @field:Valid var files: MutableList<ProjectFileForm> = mutableListOf(),
     @field:Size(max = 255) var thumbnailUrl: String? = null,
-    @field:Size(max = 255) var boothImageUrl: String? = null
+    @field:Size(max = 255) var boothImageUrl: String? = null,
+    @field:Size(max = 255) var url: String? = null
 ) {
     @get:AssertTrue(message = "해시태그는 최대 3개, 각 10자 이내로 입력해주세요.")
     val isHashtagsValid: Boolean

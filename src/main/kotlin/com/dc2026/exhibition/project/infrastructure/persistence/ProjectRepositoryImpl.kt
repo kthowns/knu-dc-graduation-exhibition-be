@@ -130,7 +130,7 @@ class ProjectRepositoryImpl(
             ProjectDetailResponse::class.java,
             project.id, project.title, designer, project.type, project.content, project.views,
             GroupBy.set(tagProjection.skipNulls()), GroupBy.set(fileProjection.skipNulls()),
-            project.createdAt, project.thumbnailUrl, project.boothImageUrl
+            project.createdAt, project.thumbnailUrl, project.boothImageUrl, project.url
         )
         return query.from(project)
             .leftJoin(designerContact)

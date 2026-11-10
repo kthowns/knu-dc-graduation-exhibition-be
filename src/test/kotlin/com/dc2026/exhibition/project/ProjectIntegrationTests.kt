@@ -369,6 +369,7 @@ class ProjectIntegrationTests {
             .param("designerId", owner.id.toString()).param("title", "<작품-${UUID.randomUUID()}>")
             .param("type", "VISUAL").param("content", "본문").param("hashtags", "공유, #전시")
             .param("boothImageUrl", "/api/images/admin-booth.png")
+            .param("url", "https://example.com/created")
             .param("files[0].fileType", "VIDEO").param("files[0].priority", "0").param("files[0].url", "https://youtu.be/$videoId"))
             .andExpect(status().is3xxRedirection).andReturn().response.redirectedUrl!!
         val id = UUID.fromString(created.substringAfterLast('/'))
@@ -378,21 +379,45 @@ class ProjectIntegrationTests {
         assertTrue(!page.contains("name=\"designerId\""))
         assertTrue(page.contains("value=\"/api/images/admin-booth.png\""))
         assertEquals("/api/images/admin-booth.png", service.getProject(id).boothImageUrl)
+        assertTrue(page.contains("value=\"https://example.com/created\""))
+        assertEquals("https://example.com/created", service.getProject(id).url)
         val other = owner()
         mvc.perform(post(created).with(authentication(admin())).with(csrf()).param("designerId", other.id.toString())
             .param("title", "수정-${UUID.randomUUID()}").param("type", "DS").param("content", "수정 본문")
-            .param("boothImageUrl", "/api/images/updated-booth.png"))
+            .param("boothImageUrl", "/api/images/updated-booth.png").param("url", "https://example.com/updated"))
             .andExpect(status().is3xxRedirection)
         val edited = service.getProject(id)
         assertEquals(owner.id, edited.designer.id)
         assertEquals(ProjectType.DS, edited.type)
         assertEquals("/api/images/updated-booth.png", edited.boothImageUrl)
+        assertEquals("https://example.com/updated", edited.url)
         assertTrue(edited.files.isEmpty())
         mvc.perform(get("/admin/projects").with(authentication(admin()))).andExpect(status().isOk)
         mvc.perform(get("/api/v1/projects/$id")).andExpect(status().isOk)
         mvc.perform(post("$created/delete").with(authentication(admin())).with(csrf())).andExpect(status().is3xxRedirection)
         assertEquals(1, jdbc.queryForObject("select count(*) from projects where id = ? and deleted_at is not null", Int::class.java, id))
         mvc.perform(get("/api/v1/projects/$id")).andExpect(status().isNotFound)
+    }
+
+    @Test fun `shortcut URL is nullable persisted editable and only exposed in project detail`() {
+        val owner = owner()
+        val existing = create(owner.id)
+        assertNull(existing.url)
+        val project = asAdmin { service.create(request(owner.id).copy(url = " https://example.com/work?q=1#demo "), actorId) }
+        assertEquals("https://example.com/work?q=1#demo", project.url)
+        assertEquals(project.url, jdbc.queryForObject("select url from projects where id = ?", String::class.java, project.id))
+        mvc.perform(get("/api/v1/projects/${project.id}")).andExpect(status().isOk)
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.url").value(project.url))
+        mvc.perform(get("/api/v1/projects").param("designerId", owner.id.toString())).andExpect(status().isOk)
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.content[*].url").isEmpty)
+        mvc.perform(get("/api/v1/designers/${owner.id}")).andExpect(status().isOk)
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.projects[*].url").isEmpty)
+
+        val request = UpdateProjectRequest(project.title, project.type, emptyList(), "Body", url = "http://example.com/updated")
+        assertEquals(request.url, asAdmin { service.update(project.id, request, actorId) }.url)
+        assertNull(asAdmin { service.update(project.id, request.copy(url = " "), actorId) }.url)
+        assertNull(jdbc.queryForObject("select url from projects where id = ?", String::class.java, project.id))
+        assertNull(asAdmin { service.update(project.id, request.copy(url = null), actorId) }.url)
     }
 
     @Test fun `thumbnail must be an image and media counts are limited on create and update`() {

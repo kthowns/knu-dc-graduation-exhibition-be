@@ -5,6 +5,7 @@ import com.dc2026.exhibition.backoffice.infrastructure.query.BackofficeViewCount
 import com.dc2026.exhibition.backoffice.presentation.controller.AdminDesignerController
 import com.dc2026.exhibition.backoffice.presentation.controller.AdminProjectController
 import com.dc2026.exhibition.backoffice.presentation.controller.AdminProfessorController
+import com.dc2026.exhibition.backoffice.presentation.dto.ProjectForm
 import com.dc2026.exhibition.designer.application.service.DesignerService
 import com.dc2026.exhibition.designer.domain.model.DesignerMajorType
 import com.dc2026.exhibition.designer.presentation.dto.DesignerDetailResponse
@@ -51,13 +52,14 @@ class BackofficeReadControllerTests {
             createdAt = Instant.EPOCH, updatedAt = Instant.EPOCH, englishName = "Name")
         val projectId = UUID.randomUUID()
         val detail = ProjectDetailResponse(projectId, "Title", owner, ProjectType.VISUAL, "Body", 0,
-            createdAt = Instant.EPOCH)
+            createdAt = Instant.EPOCH, url = "https://example.com/project")
         `when`(projects.getBackofficeProject(projectId)).thenReturn(detail)
         val model = ExtendedModelMap()
 
         assertEquals("admin/projects/form", projectController.edit(projectId, model))
 
         assertEquals(detail, model["project"])
+        assertEquals(detail.url, (model["form"] as ProjectForm).url)
         verify(projects).getBackofficeProject(projectId)
         verifyNoMoreInteractions(projects)
         verifyNoInteractions(access, views)

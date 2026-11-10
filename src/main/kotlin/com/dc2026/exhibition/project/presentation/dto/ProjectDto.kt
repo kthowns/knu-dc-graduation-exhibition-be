@@ -19,7 +19,8 @@ data class CreateProjectRequest(
     @field:NotBlank @field:Size(max = 500) val content: String,
     @field:Size(max = 3) val hashtags: List<String> = emptyList(),
     @field:Size(max = 255) val thumbnailUrl: String? = null,
-    @field:Size(max = 255) val boothImageUrl: String? = null
+    @field:Size(max = 255) val boothImageUrl: String? = null,
+    @field:Size(max = 255) val url: String? = null
 )
 
 data class UpdateProjectRequest(
@@ -29,7 +30,8 @@ data class UpdateProjectRequest(
     @field:NotBlank @field:Size(max = 500) val content: String,
     @field:Size(max = 3) val hashtags: List<String> = emptyList(),
     @field:Size(max = 255) val thumbnailUrl: String? = null,
-    @field:Size(max = 255) val boothImageUrl: String? = null
+    @field:Size(max = 255) val boothImageUrl: String? = null,
+    @field:Size(max = 255) val url: String? = null
 )
 
 data class CreateProjectFileRequest(
@@ -61,12 +63,13 @@ data class ProjectDetailResponse(
     val files: List<ProjectFileResponse> = emptyList(),
     val createdAt: Instant,
     val thumbnailUrl: String? = null,
-    val boothImageUrl: String? = null
+    val boothImageUrl: String? = null,
+    val url: String? = null
 ) {
     constructor(id: UUID, title: String, designer: DesignerResponse, type: ProjectType, content: String,
                 views: Long, hashtags: Set<ProjectHashtagResponse>, files: Set<ProjectFileResponse>,
-                createdAt: Instant, thumbnailUrl: String?, boothImageUrl: String?) :
-        this(id, title, designer, type, content, views, hashtags.toList(), files.toList(), createdAt, thumbnailUrl, boothImageUrl)
+                createdAt: Instant, thumbnailUrl: String?, boothImageUrl: String?, url: String? = null) :
+        this(id, title, designer, type, content, views, hashtags.toList(), files.toList(), createdAt, thumbnailUrl, boothImageUrl, url)
 }
 
 data class ProjectFileResponse(
