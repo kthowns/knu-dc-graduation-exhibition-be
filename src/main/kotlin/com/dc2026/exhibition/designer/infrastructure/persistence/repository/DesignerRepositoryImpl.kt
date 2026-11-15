@@ -103,7 +103,12 @@ class DesignerRepositoryImpl(
             if (pageable.sort.getOrderFor("name")?.isDescending == true) designer.name.desc() else designer.name.asc()
         val viewsOrder =
             if (pageable.sort.getOrderFor("views")?.isDescending == true) designer.views.desc() else designer.views.asc()
-        val primaryOrder = if (pageable.sort.getOrderFor("views") != null) viewsOrder else nameOrder
+        val createdAtOrder = designer.createdAt.asc()
+        val primaryOrder = when {
+            pageable.sort.getOrderFor("views") != null -> viewsOrder
+            pageable.sort.getOrderFor("name") != null -> nameOrder
+            else -> createdAtOrder
+        }
         val ids = query.select(designer.id).from(designer).where(predicate)
             .orderBy(primaryOrder, designer.id.asc())
             .offset(pageable.offset).limit(pageable.pageSize.toLong()).fetch()

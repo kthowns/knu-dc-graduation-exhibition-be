@@ -45,16 +45,21 @@ class DesignerService(
         ))
     }
 
-    fun getDesigners(page: Int, size: Int, majorType: DesignerMajorType?, sort: String = "name,asc"): PageResponse<DesignerResponse> {
+    fun getDesigners(page: Int, size: Int, majorType: DesignerMajorType?, sort: String = "createdAt,asc"): PageResponse<DesignerResponse> {
         if (page < 0 || size !in 1..100) throw BusinessException(CommonErrorCode.BAD_REQUEST)
         val direction = when (sort) {
             "name,asc" -> Sort.Direction.ASC
             "name,desc" -> Sort.Direction.DESC
+            "createdAt,asc" -> Sort.Direction.ASC
             "views,asc" -> Sort.Direction.ASC
             "views,desc" -> Sort.Direction.DESC
             else -> throw BusinessException(CommonErrorCode.BAD_REQUEST)
         }
-        val property = if (sort.startsWith("views,")) "views" else "name"
+        val property = when {
+            sort.startsWith("views,") -> "views"
+            sort.startsWith("name,") -> "name"
+            else -> "createdAt"
+        }
         return PageResponse.of(repository.findResponses(
             PageRequest.of(page, size, Sort.by(direction, property).and(Sort.by("id"))), majorType
         ))

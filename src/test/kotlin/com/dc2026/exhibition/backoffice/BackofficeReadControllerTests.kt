@@ -70,7 +70,7 @@ class BackofficeReadControllerTests {
         `when`(access.queryDesignerId()).thenReturn(designerId)
 
         assertEquals("redirect:/admin/designers/$designerId",
-            designerController.list(0, null, ExtendedModelMap()))
+            designerController.list(0, null, "name,asc", ExtendedModelMap()))
 
         verifyNoInteractions(designers, views)
     }

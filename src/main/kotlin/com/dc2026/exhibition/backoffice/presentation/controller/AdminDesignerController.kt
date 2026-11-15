@@ -39,7 +39,7 @@ class AdminDesignerController(private val designers: DesignerService, private va
     @GetMapping
     fun list(@RequestParam(defaultValue = "0") page: Int,
              @RequestParam(required = false) majorType: DesignerMajorType?,
-             @RequestParam(defaultValue = "name,asc") sort: String, model: Model): String {
+             @RequestParam(defaultValue = "createdAt,asc") sort: String, model: Model): String {
         if (access.isDesigner()) return "redirect:/admin/designers/${access.queryDesignerId()}"
         model.addAttribute("pageTitle", "디자이너")
         val result = designers.getDesigners(page, 20, majorType, sort)
