@@ -89,7 +89,10 @@ class ProjectRepositoryImpl(
             })
         val titleOrder =
             if (pageable.sort.getOrderFor("title")?.isDescending == true) project.title.desc() else project.title.asc()
-        val content = query.select(summary).from(project).where(predicate).orderBy(titleOrder, project.id.asc())
+        val viewsOrder =
+            if (pageable.sort.getOrderFor("views")?.isDescending == true) project.views.desc() else project.views.asc()
+        val primaryOrder = if (pageable.sort.getOrderFor("views") != null) viewsOrder else titleOrder
+        val content = query.select(summary).from(project).where(predicate).orderBy(primaryOrder, project.id.asc())
             .offset(pageable.offset).limit(pageable.pageSize.toLong()).fetch()
         val count = query.select(project.count()).from(project).where(predicate).fetchOne() ?: 0L
         return PageImpl(content, pageable, count)

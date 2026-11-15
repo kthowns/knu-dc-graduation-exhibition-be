@@ -58,10 +58,10 @@
 | GET /admin/login | 로그인 | 계정·비밀번호 입력, 실패·로그아웃 안내 |
 | POST /admin/login | 로그인 처리 | ADMIN·DESIGNER 계정 인증, 세션 생성 |
 | GET /admin | 대시보드 | 관리 메뉴·영역별 바로가기 및 디자이너·작품·교수·방명록·디자이너 계정 수, 운영위원회 팀·팀원 수. 삭제 항목 제외, DESIGNER는 본인 디자이너·작품 수만 표시 |
-| GET /admin/designers | 디자이너 | 전공 필터·20건 단위 페이지 목록·ADMIN 조회수 표시 |
+| GET /admin/designers | 디자이너 | 전공 필터·등록일 오름차순(기본)·이름/조회수 오름차순·내림차순·20건 단위 페이지 목록·ADMIN 조회수 표시 |
 | GET /admin/designers/new | 디자이너 등록 | 이름·영문 이름·소개·전공 입력 |
 | GET /admin/designers/{id} | 디자이너 수정 | 기본 정보·연락처·이미지 관리 |
-| GET /admin/projects | 작품 | 디자이너·유형 필터·20건 단위 목록·ADMIN 조회수 표시 |
+| GET /admin/projects | 작품 | 디자이너·유형 필터·작품명/조회수 오름차순·내림차순·20건 단위 목록·ADMIN 조회수 표시 |
 | GET /admin/projects/new | 작품 등록 | 디자이너·작품명·유형·본문·파일·태그 입력 |
 | GET /admin/projects/{id} | 작품 수정 | 작품 정보·파일·태그 수정, 디자이너는 읽기 전용 |
 | GET /admin/professors | 교수 | 캠퍼스 필터·20건 단위 목록·↑↓ 순서 변경 |

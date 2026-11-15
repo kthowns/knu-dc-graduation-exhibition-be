@@ -61,8 +61,9 @@ class AdminCommonImageController(private val service: CommonImageService) {
     @PostMapping
     fun create(@Valid @ModelAttribute("form") form: CommonImageForm, errors: BindingResult, model: Model): String {
         if (errors.hasErrors()) return formPage(null, model)
-        val id = service.create(form.name, form.url, requireNotNull(form.type))
-        return "redirect:/admin/common-images/$id"
+        val type = requireNotNull(form.type)
+        service.create(form.name, form.url, type)
+        return "redirect:/admin/common-images/new?type=$type"
     }
 
     @PostMapping("/{id}")

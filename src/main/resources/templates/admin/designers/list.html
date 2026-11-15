@@ -6,12 +6,16 @@
   <p class="notice notice-error" role="alert" th:if="${error}" th:text="${error}"></p>
   <section class="data-panel">
     <div class="panel-toolbar"><h2 th:text="'전체 ' + ${designers.totalElements} + '명'">목록</h2>
-      <form method="get" th:action="@{/admin/designers}" class="button-group"><label class="sr-only" for="major-filter">전공</label><select id="major-filter" name="majorType"><option value="">전체 전공</option><option th:each="major : ${majorTypes}" th:value="${major}" th:selected="${major == majorType}" th:text="${major.name() == 'VISUAL' ? '시각디자인' : '산업디자인'}"></option></select><button class="button button-small">조회</button></form>
+      <form method="get" th:action="@{/admin/designers}" class="button-group">
+        <label class="sr-only" for="major-filter">전공</label><select id="major-filter" name="majorType"><option value="">전체 전공</option><option th:each="major : ${majorTypes}" th:value="${major}" th:selected="${major == majorType}" th:text="${major.name() == 'VISUAL' ? '시각디자인' : '산업디자인'}"></option></select>
+        <label class="sr-only" for="designer-sort">정렬</label><select id="designer-sort" name="sort" onchange="this.form.requestSubmit()"><option value="createdAt,asc" th:selected="${sort == 'createdAt,asc'}">등록일 오름차순</option><option value="name,asc" th:selected="${sort == 'name,asc'}">이름 오름차순</option><option value="name,desc" th:selected="${sort == 'name,desc'}">이름 내림차순</option><option value="views,desc" th:selected="${sort == 'views,desc'}">조회수 내림차순</option><option value="views,asc" th:selected="${sort == 'views,asc'}">조회수 오름차순</option></select>
+        <button class="button button-small">조회</button>
+      </form>
     </div>
     <div class="table-scroll"><table><thead><tr><th>이름</th><th>전공</th><th>연락처 · 이미지</th><th th:if="${isAdmin}">조회수</th><th>관리</th></tr></thead><tbody>
       <tr th:each="designer : ${designers.content}"><td><a class="text-link" th:href="@{/admin/designers/{id}(id=${designer.id})}" th:text="${designer.name}"></a></td><td th:text="${designer.majorType.name() == 'VISUAL' ? '시각디자인' : '산업디자인'}"></td><td th:text="'연락처 ' + ${designer.contacts.size()} + '개 · 이미지 ' + ${designer.icons.size()} + '개'"></td><td th:if="${isAdmin}" th:text="${designerViews.getOrDefault(designer.id, 0)}"></td><td><a class="button button-small" th:href="@{/admin/designers/{id}(id=${designer.id})}">수정</a></td></tr>
       <tr th:if="${designers.content.isEmpty()}"><td colspan="4" th:colspan="${isAdmin ? 5 : 4}"><div class="empty-state"><h3>등록된 디자이너가 없습니다.</h3><p>디자이너를 등록하거나 전공 필터를 변경해주세요.</p></div></td></tr>
     </tbody></table></div>
-    <div class="panel-footer"><span th:text="${designers.page + 1} + ' 페이지'"></span><div class="button-group"><a class="button button-small" th:if="${designers.page > 0}" th:href="@{/admin/designers(page=${designers.page - 1},majorType=${majorType})}">이전</a><a class="button button-small" th:if="${designers.hasNext}" th:href="@{/admin/designers(page=${designers.page + 1},majorType=${majorType})}">다음</a></div></div>
+    <div class="panel-footer"><span th:text="${designers.page + 1} + ' 페이지'"></span><div class="button-group"><a class="button button-small" th:if="${designers.page > 0}" th:href="@{/admin/designers(page=${designers.page - 1},majorType=${majorType},sort=${sort})}">이전</a><a class="button button-small" th:if="${designers.hasNext}" th:href="@{/admin/designers(page=${designers.page + 1},majorType=${majorType},sort=${sort})}">다음</a></div></div>
   </section>
 </main></body></html>

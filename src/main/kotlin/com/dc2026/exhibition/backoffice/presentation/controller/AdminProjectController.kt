@@ -32,15 +32,17 @@ class AdminProjectController(private val service: ProjectService, private val ac
 
     @GetMapping
     fun list(@RequestParam(defaultValue = "0") page: Int, @RequestParam(required = false) designerId: UUID?,
-             @RequestParam(required = false) type: ProjectType?, model: Model): String {
+             @RequestParam(required = false) type: ProjectType?,
+             @RequestParam(defaultValue = "title,asc") sort: String, model: Model): String {
         val scopedId = access.scopedDesignerId(designerId)
         model.addAttribute("pageTitle", "작품")
-        val result = service.getProjects(page, 20, scopedId, type)
+        val result = service.getProjects(page, 20, scopedId, type, sort)
         model.addAttribute("projects", result)
         model.addAttribute("projectViews", if (access.isAdmin()) viewCounts.findProjectViews(result.content.map { it.id }) else emptyMap<UUID, Long>())
         model.addAttribute("designerOptions", if (access.isDesigner()) emptyList<Any>() else service.getDesignerOptions())
         model.addAttribute("selectedDesigner", scopedId)
         model.addAttribute("selectedType", type)
+        model.addAttribute("sort", sort)
         return "admin/projects/list"
     }
     @GetMapping("/new")
