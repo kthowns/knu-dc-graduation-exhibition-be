@@ -99,14 +99,19 @@ class DesignerRepositoryImpl(
 
     override fun findResponses(pageable: Pageable, majorType: DesignerMajorType?): PageImpl<DesignerResponse> {
         val predicate = designer.deletedAt.isNull.and(majorType?.let(designer.majorType::eq))
+        val nameOrder =
+            if (pageable.sort.getOrderFor("name")?.isDescending == true) designer.name.desc() else designer.name.asc()
+        val viewsOrder =
+            if (pageable.sort.getOrderFor("views")?.isDescending == true) designer.views.desc() else designer.views.asc()
+        val primaryOrder = if (pageable.sort.getOrderFor("views") != null) viewsOrder else nameOrder
         val ids = query.select(designer.id).from(designer).where(predicate)
-            .orderBy(designer.createdAt.asc(), designer.id.asc())
+            .orderBy(primaryOrder, designer.id.asc())
             .offset(pageable.offset).limit(pageable.pageSize.toLong()).fetch()
         val total = query.select(designer.count()).from(designer).where(predicate).fetchOne() ?: 0L
         if (ids.isEmpty()) return PageImpl(emptyList(), pageable, total)
         val content = designerQuery().where(designer.id.`in`(ids), designer.deletedAt.isNull)
             .orderBy(
-                designer.createdAt.asc(), designer.id.asc(), designerContact.createdAt.asc(), designerContact.id.asc(),
+                primaryOrder, designer.id.asc(), designerContact.createdAt.asc(), designerContact.id.asc(),
                 designerIcon.createdAt.asc(), designerIcon.id.asc()
             )
             .transform(GroupBy.groupBy(designer.id).list(designerProjection))

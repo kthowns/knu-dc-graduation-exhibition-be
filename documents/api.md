@@ -43,7 +43,7 @@
 
 - Page 변환 시 전체 개수 제공
 - 디자이너·프로젝트·교수·방명록·공용 이미지 목록: page=0, size=20 기본값
-- Designer 공개 목록: page >= 0, size 1~100 검증, 기본 `name ASC → id ASC`. 백오피스 목록은 기존 createdAt·id 오름차순 유지
+- Designer 공개 목록: page >= 0, size 1~100 검증, 기본 `name ASC → id ASC`. 백오피스는 이름·조회수 오름차순/내림차순을 선택할 수 있고 기본 정렬은 `name ASC → id ASC`
 - 해시태그: keyword 및 page=0, size=20 지원
 - includeDeleted·includeMembers 파라미터 없음
 

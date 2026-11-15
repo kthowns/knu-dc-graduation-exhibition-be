@@ -35,9 +35,12 @@ class ProjectService(private val repository: ProjectRepository, private val desi
         val direction = when (sort) {
             "title,asc" -> Sort.Direction.ASC
             "title,desc" -> Sort.Direction.DESC
+            "views,asc" -> Sort.Direction.ASC
+            "views,desc" -> Sort.Direction.DESC
             else -> badRequest()
         }
-        return PageResponse.of(repository.findResponses(pageable(page, size, Sort.by(direction, "title")), designerId, type, normalizedKeyword, hashtagId))
+        val property = if (sort.startsWith("views,")) "views" else "title"
+        return PageResponse.of(repository.findResponses(pageable(page, size, Sort.by(direction, property)), designerId, type, normalizedKeyword, hashtagId))
     }
     @Transactional
     fun getPublicProject(id: UUID): ProjectDetailResponse {
