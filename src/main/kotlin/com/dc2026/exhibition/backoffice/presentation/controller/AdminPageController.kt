@@ -40,6 +40,7 @@ enum class AdminSection(
     DESIGNERS("designers", "디자이너", "디자이너 소개, 연락처와 아이콘을 관리합니다."),
     PROJECTS("projects", "작품", "작품 정보, 파일과 해시태그 연결을 관리합니다."),
     PROFESSORS("professors", "교수", "교수 정보, 연구실과 연락처를 관리합니다."),
+    COMMON_IMAGES("common-images", "공용 이미지", "제작과정과 전경 이미지를 관리합니다."),
     GUESTBOOKS("guestbooks", "방명록", "방문자가 남긴 메시지를 관리합니다."),
     COMMITTEE("committee-teams", "운영위원회", "위원회 팀과 팀원을 관리합니다."),
     USERS("users", "계정", "디자이너 계정의 만료 시각을 관리합니다."),

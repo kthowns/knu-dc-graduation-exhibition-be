@@ -10,6 +10,7 @@ import com.dc2026.exhibition.designer.domain.entity.QDesigner.designer
 import com.dc2026.exhibition.guestbook.domain.entity.QGuestbook.guestbook
 import com.dc2026.exhibition.professor.domain.entity.QProfessor.professor
 import com.dc2026.exhibition.project.domain.entity.QProject.project
+import com.dc2026.exhibition.commonimage.domain.entity.QCommonImage.commonImage
 import com.querydsl.jpa.impl.JPAQueryFactory
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
@@ -30,6 +31,8 @@ class DashboardStatistics(private val query: JPAQueryFactory, private val access
                     designerId?.let(project.designer.id::eq)).fetchOne() ?: 0L))
         )
         if (designerId != null) return statistics
+        statistics["common-images"] = listOf(DashboardStatistic("이미지 수", query.select(commonImage.count()).from(commonImage)
+            .where(commonImage.deletedAt.isNull).fetchOne() ?: 0L))
         statistics["professors"] = listOf(DashboardStatistic("교수 수", query.select(professor.count()).from(professor)
             .where(professor.deletedAt.isNull).fetchOne() ?: 0L))
         statistics["guestbooks"] = listOf(DashboardStatistic("방명록 수", query.select(guestbook.count()).from(guestbook)
