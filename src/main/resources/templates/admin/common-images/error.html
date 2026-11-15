@@ -1,0 +1,3 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/layout :: layout(${pageTitle}, ${activeSection}, ~{::content})}">
+<body><main class="page-content" th:fragment="content"><section class="data-panel editor-panel"><h1 th:text="${pageTitle}"></h1><p class="notice notice-error" role="alert" th:text="${error}"></p><a class="button" th:href="@{/admin/common-images}">목록으로</a></section></main></body></html>

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/layout :: layout(${pageTitle}, ${activeSection}, ~{::content})}">
+<body><main class="page-content" th:fragment="content">
+  <div class="page-heading"><div><p class="eyebrow">COMMON IMAGES</p><h1>공용 이미지</h1><p class="muted">제작과정과 전경 이미지를 관리합니다.</p></div><a class="button button-primary" th:href="@{/admin/common-images/new(type=${type})}">이미지 등록</a></div>
+  <p class="notice" th:if="${message}" th:text="${message}"></p>
+  <section class="data-panel">
+    <div class="panel-toolbar"><h2 th:text="${type.label} + ' · ' + ${images.totalElements} + '개'"></h2><form method="get" th:action="@{/admin/common-images}"><label for="type-filter">이미지 종류</label><select id="type-filter" name="type" onchange="this.form.requestSubmit()"><option th:each="option : ${types}" th:value="${option}" th:selected="${option == type}" th:text="${option.label}"></option></select></form></div>
+    <p class="muted">위·아래 버튼으로 순서를 바꿀 수 있습니다. 새 이미지는 해당 종류의 마지막에 추가됩니다.</p>
+    <div class="table-scroll"><table><thead><tr><th>표시 순서</th><th>이미지</th><th>이름</th><th>관리</th></tr></thead><tbody>
+      <tr th:each="image, state : ${images.content}">
+        <td><div class="priority-controls"><span class="badge badge-neutral" th:text="${image.priority}"></span><form class="button-group" method="post" th:action="@{/admin/common-images/{id}/move(id=${image.id})}"><button class="button button-small" name="direction" value="up" th:disabled="${images.page == 0 and state.first}" th:attr="aria-label=${image.name + ' 위로 이동'}">↑</button><button class="button button-small" name="direction" value="down" th:disabled="${!images.hasNext and state.last}" th:attr="aria-label=${image.name + ' 아래로 이동'}">↓</button></form></div></td>
+        <td><img class="professor-thumb" th:src="${image.url}" th:alt="${image.name}"></td><td th:text="${image.name}"></td><td><a class="button button-small" th:href="@{/admin/common-images/{id}(id=${image.id})}">수정</a></td>
+      </tr><tr th:if="${images.content.isEmpty()}"><td colspan="4"><div class="empty-state">등록된 이미지가 없습니다.</div></td></tr>
+    </tbody></table></div>
+    <div class="panel-footer"><span th:text="${images.page + 1} + ' 페이지'"></span><div class="button-group"><a class="button button-small" th:if="${images.page > 0}" th:href="@{/admin/common-images(type=${type},page=${images.page - 1})}">이전</a><a class="button button-small" th:if="${images.hasNext}" th:href="@{/admin/common-images(type=${type},page=${images.page + 1})}">다음</a></div></div>
+  </section>
+</main></body></html>

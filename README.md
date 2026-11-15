@@ -8,7 +8,7 @@
 ## 개발 방식
 
 - Trunk-Based Development(TBD) 지향: 작은 작업 단위의 브랜치와 PR을 활용해 `main`에 자주 통합
-- 통합 기준 브랜치: `main` · 확인한 병합 PR #1~#33 모두 `main` 대상
+- 통합 기준 브랜치: `main`
 - 작업 흐름: 작업 브랜치에서 구현·검증 → PR → `main` 병합
 - 브랜치 이름: `<type>/<short-kebab-case-description>` · 예: `fix/designer-name-collation`
 - 변경 단위: 기능 추가와 리팩터링을 별도 PR로 분리 · 예: 디자이너 상세 프로젝트 목록(#32) · 중첩 DTO 조회 개선(#33)
@@ -25,6 +25,7 @@ src/main/kotlin/com/dc2026/exhibition/
   backoffice/                # Thymeleaf 관리자 화면 · 계정 · 이미지 저장
   committee/                 # 운영위원회
   common/                    # 공통 응답 · 예외 · 설정
+  commonimage/               # 공용 이미지 · 제작과정 · 전경
   designer/                  # 디자이너 · 연락처 · 아이콘
   guestbook/                 # 방명록
   professor/                 # 교수
@@ -38,7 +39,7 @@ scripts/                     # 로컬 실행 · 운영 배포
 documents/                   # API · 백오피스 · 배포 문서
 ```
 
-- 도메인별 구성: Controller · Service · Repository · Entity · DTO
+- 도메인별 구성: presentation의 Controller·DTO, application의 Service·Repository 인터페이스, infrastructure의 Repository 구현체, domain의 Entity·Model
 - 공개 조회: QueryDSL DTO projection 사용
 - 스키마 관리: Flyway 마이그레이션 · JPA `ddl-auto=validate`
 - 상세 명세: [API 문서](documents/api.md) · [백오피스 기능](documents/admin-backoffice-features.md)
@@ -49,10 +50,17 @@ documents/                   # API · 백오피스 · 배포 문서
 | --- | --- |
 | `/api/v1/designers` | 디자이너 목록 |
 | `/api/v1/designers/{designerId}` | 디자이너 상세 |
+| `/api/v1/common-images/making-process` | 제작과정 이미지 목록 · 페이지 조회 |
+| `/api/v1/common-images/exhibition-view` | 전경 이미지 목록 · 페이지 조회 |
 | `/admin/login` | 백오피스 로그인 |
+| `/admin/common-images` | 공용 이미지 등록·수정·삭제·순서 관리 · ADMIN 전용 |
 | `/api/my-docs` | Swagger UI · ADMIN 세션 필요 |
 | `/api/api-spec` | OpenAPI 명세 · ADMIN 세션 필요 |
 | `/api/images/…` | 업로드 이미지 |
+
+공용 이미지 목록은 인증 없이 조회하며 `page=0`, `size=20`이 기본값이다. `page >= 0`, `size`는 1~100이며 타입별 `priority ASC`로 정렬한다. 타입은 경로로 구분하므로 `type` 파라미터는 없다.
+
+백오피스에서는 타입을 선택하면 목록을 바로 조회한다. 새 이미지는 해당 타입의 활성 `MAX(priority) + 1`로 추가하고, 위·아래 이동으로 순서를 교환한다. 쓰기 작업은 타입별 PostgreSQL transaction advisory lock을 사용하며 대기 제한은 1초다. 다른 타입의 작업은 독립적으로 진행한다.
 
 ## 로컬 Docker 실행
 
@@ -92,11 +100,14 @@ bash scripts/run-local.sh
 | `JWT_ACCESS_EXP` | 설정 필요 | 액세스 토큰 유효기간 · 밀리초 |
 | `API_DOCS_ENABLED` | `true` | Swagger UI · OpenAPI 명세 활성화 |
 | `HASHTAG_CLEANUP_CRON` | `-` | 미사용 해시태그 정리 cron · Asia/Seoul 기준 · `-`면 비활성화 |
+| `GUESTBOOK_WRITING_STARTS_AT` | `2026-11-12T00:00:00+09:00` | 방명록 작성 시작 시각 · 포함 |
+| `GUESTBOOK_WRITING_ENDS_AT` | `2026-11-25T00:00:00+09:00` | 방명록 작성 종료 시각 · 미포함 |
 
 - Compose 실행 기준 · 필수값이 비어 있으면 실행 중단
 - 운영 설정 원본: GitHub Repository secret `ENV_FILE`
 - 서버 `.env` 직접 수정 시: 다음 배포의 덮어쓰기 방지를 위해 `ENV_FILE`도 함께 수정
 - JVM 직접 실행 시 `REDIS_HOST`(기본 localhost), `REDIS_PORT`(기본 6379), `REDIS_PASSWORD`로 연결 설정. Compose는 Redis 서비스 주소를 자동 지정
+- `bootRun`은 `.env`를 자동으로 읽지 않으므로 DB·Redis·JWT 설정을 실행 환경에 별도로 전달해야 한다. JVM을 호스트에서 실행하면 Redis 주소는 Compose 서비스명 대신 `localhost`를 사용한다.
 - Redis 세션 키 namespace는 `SESSION_REDIS_NAMESPACE`(기본 `dc-exhibition:session`)로 지정. 같은 Redis를 공유하는 별도 환경은 서로 다른 namespace 사용
 - 백오피스·Swagger 로그인 세션은 Redis에 저장. 쿠키는 `JSESSIONID`, 미사용 만료는 30분이며 요청 시 갱신. 공개 REST API는 기존 JWT 정책 유지
 - 태그 정리 주기 예: `HASHTAG_CLEANUP_CRON='0 0 3 * * SUN'`(매주 일요일 03:00), `'0 0 3 * * *'`(매일 03:00). 값 변경 후 앱 컨테이너 재생성 필요

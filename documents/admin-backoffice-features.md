@@ -277,6 +277,19 @@
 - users.designer_id는 nullable UUID·Designer FK. 조회 API는 인증 불필요
 - 스키마: V20261011_02__PROJECT_DESIGNER_USER_FIELDS.sql
 
+### 공용 이미지
+
+- ADMIN 전용 `/admin/common-images`에서 제작과정·전경 이미지의 등록·수정·삭제·표시 순서 변경 지원
+- 타입 선택 시 첫 페이지를 바로 조회하며, 별도 조회 버튼 없음
+- 등록은 기존 이미지 업로드 API의 URL을 사용하고, 해당 타입의 활성 `MAX(priority) + 1`로 native INSERT. 활성 이미지가 없으면 1
+- 공개 API: `/api/v1/common-images/making-process`, `/api/v1/common-images/exhibition-view`. `page`·`size`를 받으며 QueryDSL DTO Projection으로 priority 오름차순 조회
+- 쓰기 작업은 READ COMMITTED 트랜잭션에서 타입별 advisory lock 획득 후 수행. `(100, 1)`은 제작과정, `(100, 2)`는 전경이며 namespace 100은 공용 이미지 기능에 예약
+- 등록·수정·순서 교환·삭제 모두 같은 잠금 규칙 적용. 다른 타입 작업은 독립적으로 진행
+- 타입 변경은 출발·도착 키를 오름차순으로 획득. 잠금 대기 중 원래 타입이 달라졌으면 409로 처리
+- 순서 이동은 인접 이미지와 priority 교환. 중간 유니크 충돌을 피하도록 임시 음수 값을 사용하며 전체 작업은 한 트랜잭션
+- 잠금은 커밋·롤백 시 자동 해제. 대기는 1초로 제한하고 시간 초과 시 충돌 화면 표시. 파일 업로드는 잠금 범위 밖에서 처리
+- `(type, priority)` partial unique index는 유지. 별도 순번 테이블과 version 컬럼은 후속 `V20261116_01__COMMON_IMAGE_ADVISORY_LOCK.sql`에서 제거하며, 이미 적용된 이전 마이그레이션 파일은 보존
+
 ### DESIGNER 접근 권한
 
 - 공동 로그인: /admin/login. DESIGNER는 활성 계정·활성 Designer 연결·미만료 상태여야 로그인 및 세션 접근 가능

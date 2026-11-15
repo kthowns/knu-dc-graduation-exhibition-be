@@ -1,6 +1,6 @@
 # 전시 REST API 명세서
 
-> **최신화일**: 2026-11-10
+> **최신화일**: 2026-11-16
 > **Base URL**: `/api/v1`
 > **기준**: 현재 Controller, DTO 및 Service 구현
 
@@ -42,7 +42,7 @@
 ```
 
 - Page 변환 시 전체 개수 제공
-- 디자이너·프로젝트·교수·방명록 목록: page=0, size=20 기본값
+- 디자이너·프로젝트·교수·방명록·공용 이미지 목록: page=0, size=20 기본값
 - Designer 공개 목록: page >= 0, size 1~100 검증, 기본 `name ASC → id ASC`. 백오피스 목록은 기존 createdAt·id 오름차순 유지
 - 해시태그: keyword 및 page=0, size=20 지원
 - includeDeleted·includeMembers 파라미터 없음
@@ -224,6 +224,45 @@
 - 활성 팀장 최대 한 명, 팀장 없는 팀 허용
 - 이름 중복·팀장 중복은 활성 행에만 적용. 삭제 후 같은 이름으로 재생성 가능
 
+### 공용 이미지
+
+소스: [CommonImageController.kt](../src/main/kotlin/com/dc2026/exhibition/commonimage/presentation/controller/CommonImageController.kt), [CommonImageDto.kt](../src/main/kotlin/com/dc2026/exhibition/commonimage/presentation/dto/CommonImageDto.kt)
+
+| Method | 경로 | Query | 응답 data 타입 |
+|---|---|---|---|
+| GET | `/common-images/making-process` | `page=0`, `size=20` | `PageResponse<CommonImageResponse>` |
+| GET | `/common-images/exhibition-view` | `page=0`, `size=20` | `PageResponse<CommonImageResponse>` |
+
+- 인증 없이 조회 가능하며 삭제된 이미지는 제외한다.
+- 제작과정 경로는 `MAKING_PROCESS`, 전경 경로는 `EXHIBITION_VIEW`만 조회한다. 별도 `type`·`types` 파라미터는 받지 않는다.
+- page는 0부터 시작하며 `page >= 0`, `size`는 1~100이다. 범위 오류는 HTTP 400, `COMMON_0002`다.
+- 정렬은 타입 내 `priority ASC`로 고정한다. 정렬 파라미터는 제공하지 않는다.
+- 각 엔드포인트는 자기 타입의 전체 개수·페이지 정보를 반환한다. 결과가 없으면 HTTP 200과 빈 content 페이지를 반환한다.
+- 조회는 QueryDSL DTO Projection을 사용한다. 공개 등록·수정·삭제 REST API는 없으며 ADMIN 백오피스에서 관리한다.
+
+요청 예: `GET /api/v1/common-images/making-process?page=0&size=20`
+
+```json
+{
+  "message": "요청 성공",
+  "data": {
+    "content": [{
+      "id": "019a8000-0000-7000-8000-000000000001",
+      "name": "작품 제작과정",
+      "url": "/api/images/example.jpg",
+      "type": "MAKING_PROCESS",
+      "priority": 1,
+      "createdAt": "2026-11-16T00:00:00Z"
+    }],
+    "totalPages": 1,
+    "size": 20,
+    "totalElements": 1,
+    "page": 0,
+    "hasNext": false
+  }
+}
+```
+
 ## 4. Enum 값
 
 | 타입 | 허용 값 |
@@ -234,6 +273,7 @@
 | `ProjectType` | `VISUAL`, `INDUSTRIAL`, `DS` |
 | `ProjectFileType` | `IMAGE`, `VIDEO` |
 | `ProfessorContactType` | `PHONE`, `EMAIL`, `INSTAGRAM` |
+| `CommonImageType` | `MAKING_PROCESS`(제작과정), `EXHIBITION_VIEW`(전경) |
 | `CommitteeMemberType` | `LEADER`, `MEMBER` |
 | `UserRole` | `ADMIN`, `DESIGNER` |
 
@@ -257,6 +297,7 @@
 | `HashtagResponse` | `id: UUID`, `name: String`, `createdAt: Instant` |
 | `ProfessorResponse` | `id: UUID`, `name: String`, `campus: String`, `labAddress: String`, `contacts: List<ProfessorContactResponse> = emptyList()`, `createdAt: Instant`, `priority: Long`, `profileImageUrl: String?`, `primaryMajor: String?`, `secondaryMajor: String?` |
 | `ProfessorContactResponse` | `id: UUID`, `professorId: UUID`, `contactType: ProfessorContactType`, `contactValue: String`, `createdAt: Instant` |
+| `CommonImageResponse` | `id: UUID`, `name: String`, `url: String`, `type: CommonImageType`, `priority: Int`, `createdAt: Instant` |
 | `GuestbookResponse` | `id: UUID`, `authorName: String`, `content: String`, `createdAt: Instant` |
 | `CommitteeTeamResponse` | `id: UUID`, `name: String`, `members: List<CommitteeMemberResponse> = emptyList()`, `createdAt: Instant` |
 | `CommitteeMemberResponse` | `id: UUID`, `committeeTeamId: UUID`, `name: String`, `type: CommitteeMemberType`, `createdAt: Instant` |
