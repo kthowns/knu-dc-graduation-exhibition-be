@@ -4,12 +4,37 @@
 - Spring Security는 GET `/actuator/health`, `/actuator/prometheus`를 인증 없이 허용하고 나머지 Actuator 경로는 기존 인증 유지
 - 운영 Nginx는 `/api`만 Spring Boot로 전달하는 기존 구성을 사용해 `/actuator` 외부 접근 차단
 - Prometheus는 15초 간격 수집, 최대 7일 또는 2GB 기준으로 보관. 실제 디스크 사용량에는 WAL 등 추가 공간 필요
-- Grafana 데이터소스와 `Exhibition Overview` 대시보드 자동 등록
+- Grafana 데이터소스와 운영용 `Exhibition Operations`, 부하 테스트용 `Exhibition Load Test` 대시보드 자동 등록
+- 운영용 첫 화면은 API·DB 상태·5xx 비율·p95 카드 4개와 CPU·heap·DB 풀 사용률 게이지 3개만 표시. RPS·p99·엔드포인트 표·추이·TPS·JVM·DB 상세는 접힌 진단 영역에서 확인. 기본 시간 범위는 최근 6시간
 - 대시보드: API 상태, 요청량, HTTP p95, 5xx, 프로세스 CPU, JVM heap, Hikari 활성·대기 커넥션
 - HTTP p95는 공통 설정의 histogram 기반. 요청이 없으면 일부 패널에 데이터가 표시되지 않을 수 있음
 - 엔드포인트별 평균·p95·p99 응답시간 패널 제공. 최근 5분 기준, HTTP method와 URI 템플릿별 구분, Actuator 요청 제외
 - 평균은 응답시간 합계/요청 수로 계산하고 p95·p99는 histogram으로 추정. 요청이 없는 구간은 응답시간을 표시하지 않음
 - 메트릭·Grafana 데이터는 각각 Docker named volume에 보관
+
+## 운영 대시보드의 상세 영역
+
+- `JVM details`: Michael Weirauch의 커뮤니티 대시보드 [4701 revision 10](https://grafana.com/grafana/dashboards/4701-jvm-micrometer/) 기반. uptime·메모리·CPU·스레드·GC·클래스·버퍼 풀 확인
+- `PostgreSQL details`: Lucas Estienne의 커뮤니티 대시보드 [9628 revision 8](https://grafana.com/grafana/dashboards/9628-postgresql-database/) 기반. DB 설정·세션·트랜잭션·잠금·캐시·데드락·임시 파일 확인
+- 상세 영역은 `Exhibition Operations` 화면 하단의 접힌 행으로 제공. 펼치면 상세 지표 확인 가능
+- 두 원본의 구형 graph·singlestat 패널을 Grafana 12의 timeseries·stat으로 변환하고 Prometheus 데이터소스 UID를 고정
+- JVM의 application 라벨과 PostgreSQL의 Kubernetes namespace·release 필터를 현재 job·instance 필터로 변경
+- JVM 부가 라이브러리·미수집 Tomcat 지표와 PostgreSQL 17에서 제공되지 않는 기존 checkpoint 지표 제외
+- 원본 PostgreSQL 화면의 Exporter 프로세스 CPU·메모리·FD 패널은 DB 서버 자체 지표가 아니므로 제외
+- API instance·DB instance·Database·시간 범위를 한 화면에서 지정. 메트릭이 발생하지 않은 구간은 No data로 표시되며 p95·p99는 histogram 기반 추정값
+- 자동 등록 JSON 파일로 관리하므로 UI 수정 대신 저장소의 파일을 수정. 파일은 30초 간격으로 확인하며 provisioning 설정 변경은 Grafana 재시작 필요. 운영은 배포 후 반영
+
+## 부하 테스트 대시보드
+
+- 기존 Spring·PostgreSQL 메트릭을 부하 분석용으로 배치. 테스트 결과를 별도로 전송하지 않고 외부에서 부하를 주는 동안 이 화면을 관찰
+- 제공된 예시의 패널 크기·밀도를 참고: 상단 전체 폭 RPS·평균·p95·p99 그래프 → 요청 수·5xx 수·최대 RPS·응답시간 요약 → 요청량·TPS → HTTP 그래프 3열·엔드포인트 표 → CPU·힙·GC·DB 풀 2×2 배치 → DB 연결 요약·경합 상세
+- 그래프는 같은 시간 범위와 공유 커서 사용. 엔드포인트 표는 RPS·평균·p95·p99를 제공하며 p99 내림차순으로 정렬
+- 요청·오류·타임아웃 수는 선택 시간 범위의 counter 증가량 추정값, 최대 RPS는 같은 범위의 집계 요청률 최대값. 수집·집계 간격에 따라 실제 요청 수나 순간 최대 처리량과 차이 가능
+- 힙 그래프의 Eden·Old 비율은 각 풀 자체의 최대 용량이 아닌 전체 힙 최대 용량 대비 사용량으로 표시. 최대 용량이 -1인 풀의 잘못된 비율 계산 방지
+- 테스트를 수행한 시간 범위와 API instance·DB instance·Database를 선택. 기본 최근 30분, 화면 갱신 5초이며 실제 수집은 기존 15초 간격
+- 부하 화면의 rate·histogram 집계 구간은 Grafana `$__rate_interval` 사용. 짧은 테스트도 최소 두 번 이상의 수집이 필요하고 수집·집계 간격만큼 변화가 완만하게 표시될 수 있음
+- 측정값은 서버 측 응답시간과 자원 상태이며 VU·Checks·클라이언트 네트워크 시간은 포함하지 않음. k6 등 부하 도구는 별도로 실행하고 그 결과는 해당 도구에서 확인
+- Test ID 필터, k6 전용 메트릭, Remote Write 수신, 테스트 실행 서비스·시나리오는 추가하지 않음
 
 ## DB TPS
 
@@ -53,7 +78,7 @@ docker compose --env-file .env -f compose.prod.yml up -d
 docker compose --env-file .env -f compose.local.yml up -d --build
 ```
 
-- Grafana: `http://localhost:3001` → Exhibition → Exhibition Overview
+- Grafana: `http://localhost:3001` → Exhibition → Exhibition Operations / Exhibition Load Test
 - Prometheus: `http://localhost:9090/targets` → exhibition 상태 `UP` 확인
 - 로컬 UI 포트는 `127.0.0.1`에만 바인딩. 로컬 bootRun 인스턴스는 자동 수집하지 않음
 - 로그 수집과 호스트·컨테이너별 리소스 수집은 포함하지 않음. CPU는 API 프로세스 지표
