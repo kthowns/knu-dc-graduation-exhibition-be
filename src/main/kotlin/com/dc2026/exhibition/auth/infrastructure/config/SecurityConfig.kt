@@ -7,6 +7,8 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.web.servlet.FilterRegistrationBean
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.http.HttpMethod.GET
+import org.springframework.http.HttpMethod.HEAD
 import org.springframework.security.authentication.AuthenticationManager
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity
@@ -38,9 +40,11 @@ class SecurityConfig(
             cors { }
             sessionManagement { sessionCreationPolicy = SessionCreationPolicy.STATELESS }
             authorizeHttpRequests {
+                authorize(GET, "/actuator/health", permitAll)
+                authorize(GET, "/actuator/prometheus", permitAll)
                 authorize("/api/v1/**", permitAll)
-                authorize(org.springframework.http.HttpMethod.GET, "/api/images/**", permitAll)
-                authorize(org.springframework.http.HttpMethod.HEAD, "/api/images/**", permitAll)
+                authorize(GET, "/api/images/**", permitAll)
+                authorize(HEAD, "/api/images/**", permitAll)
                 authorize(anyRequest, authenticated)
             }
             addFilterBefore<UsernamePasswordAuthenticationFilter>(jwtAuthenticationFilter())
