@@ -39,7 +39,9 @@ docker compose --env-file .env -f compose.prod.yml up -d
 - 초기 관리자 비밀번호는 최초 Grafana 데이터 생성 시 적용. 이후 비밀번호 변경은 Grafana에서 수행
 - 운영 API는 호스트에 포트를 publish하지 않고 기존 Docker 네트워크에서만 접근
 - 운영 Prometheus·Grafana는 호스트 포트를 공개하지 않음
-- 운영 Nginx를 같은 `dc-exhibition-be-net` 네트워크에 연결하고 별도 Grafana 도메인 upstream을 `grafana:3000`으로 지정. 도메인·HTTPS 설정은 서버 Nginx에 반영 필요
+- 운영 Grafana는 `/admin/monitor/grafana/` 하위 경로 사용. 외부 URL은 `.env`의 `GRAFANA_ROOT_URL`로 변경 가능하며 기본값은 `https://kjdc2026.com/admin/monitor/grafana/`
+- 운영 Nginx를 같은 `dc-exhibition-be-net` 네트워크에 연결하고 해당 경로를 `http://dc-exhibition-grafana:3000`으로 프록시. `proxy_pass` 끝에 `/`를 붙이지 않아 원래 경로를 유지하고 Host·X-Forwarded-Proto 헤더 전달
+- 환경변수 변경 후 `docker compose --env-file .env -f compose.prod.yml up -d --force-recreate grafana`로 반영. GitHub `ENV_FILE` secret에도 URL 변경 반영
 - Prometheus 수집은 `dc-exhibition-api:8080/actuator/prometheus`, Grafana 데이터소스는 `prometheus:9090`으로 연결
 
 ## 로컬 실행
