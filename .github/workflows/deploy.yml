@@ -65,7 +65,7 @@ jobs:
           port: ${{ secrets.SSH_PORT || '22' }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
-          source: compose.prod.yml,.env
+          source: compose.prod.yml,monitoring,.env
           target: ${{ secrets.WORK_DIRECTORY }}
           overwrite: true
 

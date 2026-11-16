@@ -1,9 +1,9 @@
-name: dc-exhibit-local
+name: dc-exhibition-local
 
 services:
   dc-exhibition-redis:
     image: redis:7.4-alpine
-    container_name: dc-exhibition-redis
+    container_name: dc-exhibition-redis-local
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD is required}"]
     environment:
@@ -20,7 +20,7 @@ services:
 
   dc-exhibition-db:
     image: postgres:17
-    container_name: dc-exhibition-db
+    container_name: dc-exhibition-db-local
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
@@ -71,6 +71,51 @@ services:
         condition: service_healthy
     stop_grace_period: 30s
 
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.20.1
+    container_name: dc-exhibition-postgres-exporter-local
+    restart: unless-stopped
+    environment:
+      DATA_SOURCE_URI: dc-exhibition-db:5432/${POSTGRES_DB:?POSTGRES_DB is required}?sslmode=disable
+      DATA_SOURCE_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      DATA_SOURCE_PASS: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    depends_on:
+      dc-exhibition-db:
+        condition: service_healthy
+
+  prometheus:
+    image: prom/prometheus:v3.10.0
+    container_name: dc-exhibition-prometheus-local
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.size=2GB
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+
+  grafana:
+    image: grafana/grafana:12.4.0
+    container_name: dc-exhibition-grafana-local
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-local-monitoring}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    ports:
+      - "127.0.0.1:3001:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
+
 volumes:
+  prometheus-data:
+  grafana-data:
   redis-data:
   postgres-data:

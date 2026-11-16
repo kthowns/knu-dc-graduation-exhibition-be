@@ -19,3 +19,6 @@ printf '%s' "${GHCR_PAT:?GHCR_PAT is required}" \
 
 compose pull dc-exhibition-api
 compose up -d --wait --wait-timeout 300
+# Bind-mounted configuration changes do not recreate existing containers.
+compose kill --signal SIGHUP prometheus
+compose restart --no-deps grafana
