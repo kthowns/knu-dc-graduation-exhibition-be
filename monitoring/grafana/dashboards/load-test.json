@@ -653,6 +653,10 @@
           }
         },
         {
+          "id": "merge",
+          "options": {}
+        },
+        {
           "id": "filterFieldsByName",
           "options": {
             "include": {
