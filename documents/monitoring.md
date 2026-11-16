@@ -5,7 +5,10 @@
 - 운영 Nginx는 `/api`만 Spring Boot로 전달하는 기존 구성을 사용해 `/actuator` 외부 접근 차단
 - Prometheus는 15초 간격 수집, 최대 7일 또는 2GB 기준으로 보관. 실제 디스크 사용량에는 WAL 등 추가 공간 필요
 - Grafana 데이터소스와 운영용 `Exhibition Operations`, 부하 테스트용 `Exhibition Load Test` 대시보드 자동 등록
-- 운영용 첫 화면은 API·DB 상태·5xx 비율·p95 카드 4개와 CPU·heap·DB 풀 사용률 게이지 3개만 표시. RPS·p99·엔드포인트 표·추이·TPS·JVM·DB 상세는 접힌 진단 영역에서 확인. 기본 시간 범위는 최근 6시간
+- 운영용 Service Health는 API·DB 상태·5xx 비율·p95·p99 카드 5개, Resource Utilization은 CPU·heap·DB 풀 사용률 게이지 3개 표시. 기본 시간 범위는 최근 6시간
+- Resource Utilization 아래 `Performance Summary`에 RPS·평균/p95/p99 응답시간·4xx/5xx 오류율·DB commit/rollback TPS 그래프를 2×2 배치. RPS는 전체 파랑·2xx/3xx 초록·4xx 노랑·5xx 빨강, 오류율도 4xx 노랑·5xx 빨강으로 구분
+- Service Health에서 RPS 카드는 제외하고 p95·p99는 최근 5분 기준으로 표시. RPS는 Performance Summary에서 응답시간·오류율과 함께 관찰하며, 각 시점의 최근 5분 집계값으로 변화 추이를 표시
+- 엔드포인트 표·추가 추이·JVM·DB 상세는 접힌 진단 영역에서 확인
 - 대시보드: API 상태, 요청량, HTTP p95, 5xx, 프로세스 CPU, JVM heap, Hikari 활성·대기 커넥션
 - HTTP p95는 공통 설정의 histogram 기반. 요청이 없으면 일부 패널에 데이터가 표시되지 않을 수 있음
 - 엔드포인트별 평균·p95·p99 응답시간 패널 제공. 최근 5분 기준, HTTP method와 URI 템플릿별 구분, Actuator 요청 제외
@@ -24,11 +27,23 @@
 - API instance·DB instance·Database·시간 범위를 한 화면에서 지정. 메트릭이 발생하지 않은 구간은 No data로 표시되며 p95·p99는 histogram 기반 추정값
 - 자동 등록 JSON 파일로 관리하므로 UI 수정 대신 저장소의 파일을 수정. 파일은 30초 간격으로 확인하며 provisioning 설정 변경은 Grafana 재시작 필요. 운영은 배포 후 반영
 
+## 지표 조회·표시 기준
+
+- Heap·Non-heap 풀 패널은 area 조건을 명시해 All 선택 시에도 서로 다른 메모리 영역이 섞이지 않도록 조회
+- DB별 상세·TPS 패널은 Database 선택 범위에 맞춰 빈 DB 이름·template DB를 제외. PostgreSQL 전체 설정값은 DB별 필터를 적용하지 않음
+- Idle sessions에는 `idle in transaction (aborted)` 상태도 포함
+- Rows fetched는 PostgreSQL 누적 tuple fetch 개수. SQL 실행 횟수·응답 결과 행 수·바이트를 의미하지 않음
+- Buffer pools는 메모리 바이트를 왼쪽 축, 버퍼 개수를 오른쪽 축으로 구분. 임시 파일 쓰기 속도는 B/s, 로그 발생률은 초당 개수로 표시
+- Non-heap·JVM Total의 전체 max 선은 일부 풀의 상한 미정으로 제거하고 used·committed만 표시
+- JVM 상세 HTTP 지표도 Actuator 요청을 제외하고 모든 응답 상태를 포함. 오류 지표는 5xx로 구분. HTTP max는 Micrometer 통계 윈도우의 최대값
+
 ## 부하 테스트 대시보드
 
 - 기존 Spring·PostgreSQL 메트릭을 부하 분석용으로 배치. 테스트 결과를 별도로 전송하지 않고 외부에서 부하를 주는 동안 이 화면을 관찰
-- 제공된 예시의 패널 크기·밀도를 참고: 상단 전체 폭 RPS·평균·p95·p99 그래프 → 요청 수·5xx 수·최대 RPS·응답시간 요약 → 요청량·TPS → HTTP 그래프 3열·엔드포인트 표 → CPU·힙·GC·DB 풀 2×2 배치 → DB 연결 요약·경합 상세
+- 제공된 예시의 패널 크기·밀도를 참고: 상단 전체 폭 RPS·평균·p95·p99 그래프 → 요청 수·5xx 수·최대 RPS·응답시간 요약 → 요청량·TPS → 엔드포인트별 p95·p99 그래프·오류 비율·엔드포인트 표 → CPU·힙·GC·DB 풀 2×2 배치 → DB 연결 요약·경합 상세
 - 그래프는 같은 시간 범위와 공유 커서 사용. 엔드포인트 표는 RPS·평균·p95·p99를 제공하며 p99 내림차순으로 정렬
+- `RPS (Requests per Second)` 패널은 전체 파랑·2xx/3xx 초록·4xx 노랑·5xx 빨강으로 고정. 전체 RPS에는 오류 응답도 포함하며 각 선은 비율이 아닌 초당 완료 요청 수
+- HTTP 상세는 엔드포인트별 p95·p99 그래프를 좌우로 배치하고 method·URI 템플릿으로 구분. 오류 비율은 다음 행, API별 표는 그 아래에 배치
 - 요청·오류·타임아웃 수는 선택 시간 범위의 counter 증가량 추정값, 최대 RPS는 같은 범위의 집계 요청률 최대값. 수집·집계 간격에 따라 실제 요청 수나 순간 최대 처리량과 차이 가능
 - 힙 그래프의 Eden·Old 비율은 각 풀 자체의 최대 용량이 아닌 전체 힙 최대 용량 대비 사용량으로 표시. 최대 용량이 -1인 풀의 잘못된 비율 계산 방지
 - 테스트를 수행한 시간 범위와 API instance·DB instance·Database를 선택. 기본 최근 30분, 화면 갱신 5초이며 실제 수집은 기존 15초 간격
