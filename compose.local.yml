@@ -1,9 +1,9 @@
-name: dc-exhibit-local
+name: dc-exhibition-local
 
 services:
   dc-exhibition-redis:
     image: redis:7.4-alpine
-    container_name: dc-exhibition-redis
+    container_name: dc-exhibition-redis-local
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD is required}"]
     environment:
@@ -20,7 +20,7 @@ services:
 
   dc-exhibition-db:
     image: postgres:17
-    container_name: dc-exhibition-db
+    container_name: dc-exhibition-db-local
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
