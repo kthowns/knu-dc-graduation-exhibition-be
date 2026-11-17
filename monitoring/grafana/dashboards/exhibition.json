@@ -627,7 +627,8 @@
         "defaults": {
           "unit": "percentunit",
           "min": 0,
-          "noValue": "No data"
+          "noValue": "No data",
+          "max": 1
         },
         "overrides": [
           {
