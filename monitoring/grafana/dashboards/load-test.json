@@ -30,22 +30,22 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval]))",
+          "expr": "sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range]))",
           "legendFormat": "RPS"
         },
         {
           "refId": "B",
-          "expr": "sum(rate(http_server_requests_seconds_sum{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])) / (sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])) > 0)",
+          "expr": "sum(rate(http_server_requests_seconds_sum{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])) / (sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])) > 0)",
           "legendFormat": "Mean"
         },
         {
           "refId": "C",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])))",
           "legendFormat": "p95"
         },
         {
           "refId": "D",
-          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_requests_seconds_bucket{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_requests_seconds_bucket{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])))",
           "legendFormat": "p99"
         }
       ],
@@ -198,7 +198,7 @@
     },
     {
       "id": 5,
-      "title": "Peak RPS in selected range",
+      "title": "Peak rolling RPS",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
@@ -213,7 +213,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max_over_time((sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])))[$__range:15s])",
+          "expr": "max_over_time((sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])))[$__range:15s])",
           "instant": true
         }
       ],
@@ -236,7 +236,8 @@
         "colorMode": "value",
         "textMode": "auto",
         "orientation": "auto"
-      }
+      },
+      "description": "Maximum rolling RPS within the selected range. Each sample averages requests over the selected dashboard duration and can include data before the range start; this is not an instantaneous peak."
     },
     {
       "id": 6,
@@ -255,13 +256,13 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])))",
           "instant": true,
           "legendFormat": "p95"
         },
         {
           "refId": "B",
-          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_requests_seconds_bucket{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_requests_seconds_bucket{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])))",
           "instant": true,
           "legendFormat": "p99"
         }
@@ -304,22 +305,22 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval]))",
+          "expr": "sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range]))",
           "legendFormat": "All requests"
         },
         {
           "refId": "B",
-          "expr": "(sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"2..|3..\"}[$__rate_interval]))) or (0 * sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])))",
+          "expr": "(sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"2..|3..\"}[$__range]))) or (0 * sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])))",
           "legendFormat": "2xx / 3xx"
         },
         {
           "refId": "C",
-          "expr": "(sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"4..\"}[$__rate_interval]))) or (0 * sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])))",
+          "expr": "(sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"4..\"}[$__range]))) or (0 * sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])))",
           "legendFormat": "4xx"
         },
         {
           "refId": "D",
-          "expr": "(sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"5..\"}[$__rate_interval]))) or (0 * sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])))",
+          "expr": "(sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"5..\"}[$__range]))) or (0 * sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])))",
           "legendFormat": "5xx"
         }
       ],
@@ -425,12 +426,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (datname) (rate(pg_stat_database_xact_commit{job=\"postgres\",instance=~\"$pg_instance\",datname=~\"$database\",datname!=\"\",datname!~\"template.*\"}[$__rate_interval]))",
+          "expr": "sum by (datname) (rate(pg_stat_database_xact_commit{job=\"postgres\",instance=~\"$pg_instance\",datname=~\"$database\",datname!=\"\",datname!~\"template.*\"}[$__range]))",
           "legendFormat": "{{datname}} commit"
         },
         {
           "refId": "B",
-          "expr": "sum by (datname) (rate(pg_stat_database_xact_rollback{job=\"postgres\",instance=~\"$pg_instance\",datname=~\"$database\",datname!=\"\",datname!~\"template.*\"}[$__rate_interval]))",
+          "expr": "sum by (datname) (rate(pg_stat_database_xact_rollback{job=\"postgres\",instance=~\"$pg_instance\",datname=~\"$database\",datname!=\"\",datname!~\"template.*\"}[$__range]))",
           "legendFormat": "{{datname}} rollback"
         }
       ],
@@ -473,7 +474,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "histogram_quantile(0.95, sum by (le, method, uri) (rate(http_server_requests_seconds_bucket{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le, method, uri) (rate(http_server_requests_seconds_bucket{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])))",
           "legendFormat": "{{method}} {{uri}}"
         }
       ],
@@ -518,7 +519,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "histogram_quantile(0.99, sum by (le, method, uri) (rate(http_server_requests_seconds_bucket{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.99, sum by (le, method, uri) (rate(http_server_requests_seconds_bucket{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])))",
           "legendFormat": "{{method}} {{uri}}"
         }
       ],
@@ -563,12 +564,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "((sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"4..\"}[$__rate_interval]))) or (0 * sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])))) / (sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])) > 0)",
+          "expr": "((sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"4..\"}[$__range]))) or (0 * sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])))) / (sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])) > 0)",
           "legendFormat": "4xx"
         },
         {
           "refId": "B",
-          "expr": "((sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"5..\"}[$__rate_interval]))) or (0 * sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])))) / (sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])) > 0)",
+          "expr": "((sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"5..\"}[$__range]))) or (0 * sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])))) / (sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])) > 0)",
           "legendFormat": "5xx"
         }
       ],
@@ -597,7 +598,7 @@
     },
     {
       "id": 13,
-      "title": "Requests by endpoint \u2014 ordered by p99",
+      "title": "Requests by endpoint — ordered by p99",
       "type": "table",
       "datasource": {
         "type": "prometheus",
@@ -612,7 +613,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "label_replace(sum by (endpoint) (label_join(sum by (method, uri) (rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])), \"endpoint\", \" \", \"method\", \"uri\")), \"stat\", \"RPS\", \"endpoint\", \".*\")",
+          "expr": "label_replace(sum by (endpoint) (label_join(sum by (method, uri) (rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])), \"endpoint\", \" \", \"method\", \"uri\")), \"stat\", \"RPS\", \"endpoint\", \".*\")",
           "instant": true,
           "format": "time_series",
           "range": false,
@@ -620,7 +621,7 @@
         },
         {
           "refId": "B",
-          "expr": "label_replace(sum by (endpoint) (label_join(sum by (method, uri) (rate(http_server_requests_seconds_sum{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])) / (sum by (method, uri) (rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])) > 0), \"endpoint\", \" \", \"method\", \"uri\")), \"stat\", \"Mean\", \"endpoint\", \".*\")",
+          "expr": "label_replace(sum by (endpoint) (label_join(sum by (method, uri) (rate(http_server_requests_seconds_sum{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])) / (sum by (method, uri) (rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])) > 0), \"endpoint\", \" \", \"method\", \"uri\")), \"stat\", \"Mean\", \"endpoint\", \".*\")",
           "instant": true,
           "format": "time_series",
           "range": false,
@@ -628,7 +629,7 @@
         },
         {
           "refId": "C",
-          "expr": "label_replace(sum by (endpoint) (label_join(histogram_quantile(0.95, sum by (le, method, uri) (rate(http_server_requests_seconds_bucket{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval]))), \"endpoint\", \" \", \"method\", \"uri\")), \"stat\", \"p95\", \"endpoint\", \".*\")",
+          "expr": "label_replace(sum by (endpoint) (label_join(histogram_quantile(0.95, sum by (le, method, uri) (rate(http_server_requests_seconds_bucket{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range]))), \"endpoint\", \" \", \"method\", \"uri\")), \"stat\", \"p95\", \"endpoint\", \".*\")",
           "instant": true,
           "format": "time_series",
           "range": false,
@@ -636,7 +637,7 @@
         },
         {
           "refId": "D",
-          "expr": "label_replace(sum by (endpoint) (label_join(histogram_quantile(0.99, sum by (le, method, uri) (rate(http_server_requests_seconds_bucket{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval]))), \"endpoint\", \" \", \"method\", \"uri\")), \"stat\", \"p99\", \"endpoint\", \".*\")",
+          "expr": "label_replace(sum by (endpoint) (label_join(histogram_quantile(0.99, sum by (le, method, uri) (rate(http_server_requests_seconds_bucket{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range]))), \"endpoint\", \" \", \"method\", \"uri\")), \"stat\", \"p99\", \"endpoint\", \".*\")",
           "instant": true,
           "format": "time_series",
           "range": false,
@@ -743,7 +744,7 @@
           }
         }
       ],
-      "description": "Server-side duration grouped by method and URI template; Actuator excluded. Rate window adapts to the selected time range."
+      "description": "Server-side duration grouped by method and URI template; Actuator excluded. Aggregation window uses the selected dashboard duration."
     },
     {
       "title": "Infrastructure monitoring",
@@ -1119,7 +1120,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (pool) (rate(hikaricp_connections_acquire_seconds_sum{job=\"exhibition\",instance=~\"$jvm_instance\"}[$__rate_interval])) / (sum by (pool) (rate(hikaricp_connections_acquire_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\"}[$__rate_interval])) > 0)",
+          "expr": "sum by (pool) (rate(hikaricp_connections_acquire_seconds_sum{job=\"exhibition\",instance=~\"$jvm_instance\"}[$__range])) / (sum by (pool) (rate(hikaricp_connections_acquire_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\"}[$__range])) > 0)",
           "legendFormat": "{{pool}} mean wait"
         }
       ],
@@ -1163,7 +1164,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (pool) (rate(hikaricp_connections_timeout_total{job=\"exhibition\",instance=~\"$jvm_instance\"}[$__rate_interval]))",
+          "expr": "sum by (pool) (rate(hikaricp_connections_timeout_total{job=\"exhibition\",instance=~\"$jvm_instance\"}[$__range]))",
           "legendFormat": "{{pool}} timeouts"
         }
       ],
