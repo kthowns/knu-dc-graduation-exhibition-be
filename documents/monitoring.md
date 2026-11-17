@@ -7,11 +7,11 @@
 - Grafana 데이터소스와 운영용 `Exhibition Operations`, 부하 테스트용 `Exhibition Load Test` 대시보드 자동 등록
 - 운영용 Service Health는 API·DB 상태·5xx 비율·p95·p99 카드 5개, Resource Utilization은 CPU·heap·DB 풀 사용률 게이지 3개 표시. 기본 시간 범위는 최근 6시간
 - Resource Utilization 아래 `Performance Summary`에 RPS·평균/p95/p99 응답시간·4xx/5xx 오류율·DB commit/rollback TPS 그래프를 2×2 배치. RPS는 전체 파랑·2xx/3xx 초록·4xx 노랑·5xx 빨강, 오류율도 4xx 노랑·5xx 빨강으로 구분
-- Service Health에서 RPS 카드는 제외하고 p95·p99는 최근 5분 기준으로 표시. RPS는 Performance Summary에서 응답시간·오류율과 함께 관찰하며, 각 시점의 최근 5분 집계값으로 변화 추이를 표시
+- Service Health에서 RPS 카드는 제외하고 p95·p99는 선택 기간 전체 기준으로 표시. RPS는 Performance Summary에서 응답시간·오류율과 함께 관찰
 - 엔드포인트 표·추가 추이·JVM·DB 상세는 접힌 진단 영역에서 확인
 - 대시보드: API 상태, 요청량, HTTP p95, 5xx, 프로세스 CPU, JVM heap, Hikari 활성·대기 커넥션
 - HTTP p95는 공통 설정의 histogram 기반. 요청이 없으면 일부 패널에 데이터가 표시되지 않을 수 있음
-- 엔드포인트별 평균·p95·p99 응답시간 패널 제공. 최근 5분 기준, HTTP method와 URI 템플릿별 구분, Actuator 요청 제외
+- 엔드포인트별 평균·p95·p99 응답시간 패널 제공. 선택 기간 기준, HTTP method와 URI 템플릿별 구분, Actuator 요청 제외
 - 평균은 응답시간 합계/요청 수로 계산하고 p95·p99는 histogram으로 추정. 요청이 없는 구간은 응답시간을 표시하지 않음
 - 메트릭·Grafana 데이터는 각각 Docker named volume에 보관
 
@@ -44,10 +44,11 @@
 - 그래프는 같은 시간 범위와 공유 커서 사용. 엔드포인트 표는 RPS·평균·p95·p99를 제공하며 p99 내림차순으로 정렬
 - `RPS (Requests per Second)` 패널은 전체 파랑·2xx/3xx 초록·4xx 노랑·5xx 빨강으로 고정. 전체 RPS에는 오류 응답도 포함하며 각 선은 비율이 아닌 초당 완료 요청 수
 - HTTP 상세는 엔드포인트별 p95·p99 그래프를 좌우로 배치하고 method·URI 템플릿으로 구분. 오류 비율은 다음 행, API별 표는 그 아래에 배치
-- 요청·오류·타임아웃 수는 선택 시간 범위의 counter 증가량 추정값, 최대 RPS는 같은 범위의 집계 요청률 최대값. 수집·집계 간격에 따라 실제 요청 수나 순간 최대 처리량과 차이 가능
+- 요청·오류·타임아웃 수는 선택 시간 범위의 counter 증가량 추정값. `Peak rolling RPS`는 선택 기간 길이로 계산한 이동 평균 RPS의 최댓값이며 순간 최대 RPS와 다름. 수집·집계 간격에 따라 실제 요청 수와 차이 가능
 - 힙 그래프의 Eden·Old 비율은 각 풀 자체의 최대 용량이 아닌 전체 힙 최대 용량 대비 사용량으로 표시. 최대 용량이 -1인 풀의 잘못된 비율 계산 방지
 - 테스트를 수행한 시간 범위와 API instance·DB instance·Database를 선택. 기본 최근 30분, 화면 갱신 5초이며 실제 수집은 기존 15초 간격
-- 부하 화면의 rate·histogram 집계 구간은 Grafana `$__rate_interval` 사용. 짧은 테스트도 최소 두 번 이상의 수집이 필요하고 수집·집계 간격만큼 변화가 완만하게 표시될 수 있음
+- 두 화면의 rate·histogram·증가량·이동 평균 집계 구간은 Grafana `$__range` 사용. 5분·15분 고정 구간과 자동 rate 구간을 사용하지 않음
+- 요약·표는 선택 종료 시점에서 선택 기간 전체를 집계. 추이 그래프는 각 시점에서 선택 기간 길이만큼 뒤를 집계하므로 선택 시작 이전 데이터도 포함될 수 있고, 긴 기간을 선택하면 추이가 더 완만해짐
 - 측정값은 서버 측 응답시간과 자원 상태이며 VU·Checks·클라이언트 네트워크 시간은 포함하지 않음. k6 등 부하 도구는 별도로 실행하고 그 결과는 해당 도구에서 확인
 - Test ID 필터, k6 전용 메트릭, Remote Write 수신, 테스트 실행 서비스·시나리오는 추가하지 않음
 
