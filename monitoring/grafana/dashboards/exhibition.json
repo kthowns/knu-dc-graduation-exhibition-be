@@ -438,22 +438,22 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range]))",
+          "expr": "sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval]))",
           "legendFormat": "All requests"
         },
         {
           "refId": "B",
-          "expr": "(sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"2..|3..\"}[$__range]))) or (0 * sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])))",
+          "expr": "(sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"2..|3..\"}[$__rate_interval]))) or (0 * sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])))",
           "legendFormat": "2xx / 3xx"
         },
         {
           "refId": "C",
-          "expr": "(sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"4..\"}[$__range]))) or (0 * sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])))",
+          "expr": "(sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"4..\"}[$__rate_interval]))) or (0 * sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])))",
           "legendFormat": "4xx"
         },
         {
           "refId": "D",
-          "expr": "(sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"5..\"}[$__range]))) or (0 * sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])))",
+          "expr": "(sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"5..\"}[$__rate_interval]))) or (0 * sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])))",
           "legendFormat": "5xx"
         }
       ],
@@ -540,11 +540,11 @@
           "sort": "desc"
         }
       },
-      "description": "Rate calculated using the selected dashboard duration at each point. Existing Spring/PostgreSQL metrics."
+      "description": "Trend within the selected time range. Aggregation uses $__rate_interval, which adapts to graph resolution and the Prometheus scrape interval."
     },
     {
       "id": 79,
-      "title": "HTTP response time \u2014 mean / p95 / p99",
+      "title": "HTTP response time — mean / p95 / p99",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -559,17 +559,17 @@
       "targets": [
         {
           "refId": "B",
-          "expr": "sum(rate(http_server_requests_seconds_sum{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])) / (sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])) > 0)",
+          "expr": "sum(rate(http_server_requests_seconds_sum{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])) / (sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])) > 0)",
           "legendFormat": "Mean"
         },
         {
           "refId": "C",
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])))",
           "legendFormat": "p95"
         },
         {
           "refId": "D",
-          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_requests_seconds_bucket{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])))",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_requests_seconds_bucket{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])))",
           "legendFormat": "p99"
         }
       ],
@@ -595,7 +595,7 @@
           "sort": "desc"
         }
       },
-      "description": "Rate calculated using the selected dashboard duration at each point. Existing Spring/PostgreSQL metrics."
+      "description": "Trend within the selected time range. Aggregation uses $__rate_interval, which adapts to graph resolution and the Prometheus scrape interval."
     },
     {
       "id": 80,
@@ -614,12 +614,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "((sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"4..\"}[$__range]))) or (0 * sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])))) / (sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])) > 0)",
+          "expr": "((sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"4..\"}[$__rate_interval]))) or (0 * sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])))) / (sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])) > 0)",
           "legendFormat": "4xx"
         },
         {
           "refId": "B",
-          "expr": "((sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"5..\"}[$__range]))) or (0 * sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])))) / (sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])) > 0)",
+          "expr": "((sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"5..\"}[$__rate_interval]))) or (0 * sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])))) / (sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])) > 0)",
           "legendFormat": "5xx"
         }
       ],
@@ -676,11 +676,11 @@
           "sort": "desc"
         }
       },
-      "description": "Rate calculated using the selected dashboard duration at each point. Existing Spring/PostgreSQL metrics."
+      "description": "Trend within the selected time range. Aggregation uses $__rate_interval, which adapts to graph resolution and the Prometheus scrape interval."
     },
     {
       "id": 81,
-      "title": "DB TPS \u2014 commit / rollback",
+      "title": "DB TPS — commit / rollback",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -695,12 +695,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (datname) (rate(pg_stat_database_xact_commit{job=\"postgres\",instance=~\"$pg_instance\",datname=~\"$database\",datname!=\"\",datname!~\"template.*\"}[$__range]))",
+          "expr": "sum by (datname) (rate(pg_stat_database_xact_commit{job=\"postgres\",instance=~\"$pg_instance\",datname=~\"$database\",datname!=\"\",datname!~\"template.*\"}[$__rate_interval]))",
           "legendFormat": "{{datname}} commit"
         },
         {
           "refId": "B",
-          "expr": "sum by (datname) (rate(pg_stat_database_xact_rollback{job=\"postgres\",instance=~\"$pg_instance\",datname=~\"$database\",datname!=\"\",datname!~\"template.*\"}[$__range]))",
+          "expr": "sum by (datname) (rate(pg_stat_database_xact_rollback{job=\"postgres\",instance=~\"$pg_instance\",datname=~\"$database\",datname!=\"\",datname!~\"template.*\"}[$__rate_interval]))",
           "legendFormat": "{{datname}} rollback"
         }
       ],
@@ -712,10 +712,10 @@
         "overrides": []
       },
       "options": {},
-      "description": "Rate calculated using the selected dashboard duration at each point. Existing Spring/PostgreSQL metrics."
+      "description": "Trend within the selected time range. Aggregation uses $__rate_interval, which adapts to graph resolution and the Prometheus scrape interval."
     },
     {
-      "title": "Diagnostics \u2014 expand when investigating",
+      "title": "Diagnostics — expand when investigating",
       "type": "row",
       "collapsed": true,
       "panels": [
@@ -1296,12 +1296,12 @@
           "targets": [
             {
               "refId": "A",
-              "expr": "sum by (datname) (rate(pg_stat_database_xact_commit{job=\"postgres\",instance=~\"$pg_instance\",datname=~\"$database\",datname!=\"\",datname!~\"template.*\"}[$__range]))",
+              "expr": "sum by (datname) (rate(pg_stat_database_xact_commit{job=\"postgres\",instance=~\"$pg_instance\",datname=~\"$database\",datname!=\"\",datname!~\"template.*\"}[$__rate_interval]))",
               "legendFormat": "{{datname}} commit"
             },
             {
               "refId": "B",
-              "expr": "sum by (datname) (rate(pg_stat_database_xact_rollback{job=\"postgres\",instance=~\"$pg_instance\",datname=~\"$database\",datname!=\"\",datname!~\"template.*\"}[$__range]))",
+              "expr": "sum by (datname) (rate(pg_stat_database_xact_rollback{job=\"postgres\",instance=~\"$pg_instance\",datname=~\"$database\",datname!=\"\",datname!~\"template.*\"}[$__rate_interval]))",
               "legendFormat": "{{datname}} rollback"
             }
           ],
@@ -1517,7 +1517,7 @@
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range]))",
+              "expr": "sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval]))",
               "legendFormat": "HTTP"
             }
           ],
@@ -1548,7 +1548,7 @@
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\", status=~\"5..\"}[$__range]))",
+              "expr": "sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\", status=~\"5..\"}[$__rate_interval]))",
               "legendFormat": "HTTP - 5xx"
             }
           ],
@@ -1579,7 +1579,7 @@
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(rate(http_server_requests_seconds_sum{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])) / (sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])) > 0)",
+              "expr": "sum(rate(http_server_requests_seconds_sum{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])) / (sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])) > 0)",
               "legendFormat": "Mean"
             },
             {
@@ -1737,8 +1737,8 @@
             },
             {
               "refId": "C",
-              "expr": "avg_over_time(process_cpu_usage{job=\"exhibition\",instance=~\"$jvm_instance\"}[$__range])",
-              "legendFormat": "process selected-range average"
+              "expr": "avg_over_time(process_cpu_usage{job=\"exhibition\",instance=~\"$jvm_instance\"}[$__rate_interval])",
+              "legendFormat": "process moving average"
             }
           ],
           "fieldConfig": {
@@ -1872,7 +1872,7 @@
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(rate(jvm_gc_pause_seconds_sum{job=\"exhibition\",instance=~\"$jvm_instance\"}[$__range]))",
+              "expr": "sum(rate(jvm_gc_pause_seconds_sum{job=\"exhibition\",instance=~\"$jvm_instance\"}[$__rate_interval]))",
               "legendFormat": "CPU time spent on GC"
             }
           ],
@@ -1902,7 +1902,7 @@
           "targets": [
             {
               "refId": "A",
-              "expr": "rate(logback_events_total{job=\"exhibition\",instance=~\"$jvm_instance\"}[$__range])",
+              "expr": "rate(logback_events_total{job=\"exhibition\",instance=~\"$jvm_instance\"}[$__rate_interval])",
               "legendFormat": "{{level}}"
             }
           ],
@@ -2047,7 +2047,7 @@
           "targets": [
             {
               "refId": "A",
-              "expr": "rate(jvm_gc_pause_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\"}[$__range])",
+              "expr": "rate(jvm_gc_pause_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\"}[$__rate_interval])",
               "legendFormat": "{{action}} ({{cause}})"
             }
           ],
@@ -2077,7 +2077,7 @@
           "targets": [
             {
               "refId": "A",
-              "expr": "rate(jvm_gc_pause_seconds_sum{job=\"exhibition\",instance=~\"$jvm_instance\"}[$__range])/rate(jvm_gc_pause_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\"}[$__range])",
+              "expr": "rate(jvm_gc_pause_seconds_sum{job=\"exhibition\",instance=~\"$jvm_instance\"}[$__rate_interval])/rate(jvm_gc_pause_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\"}[$__rate_interval])",
               "legendFormat": "avg {{action}} ({{cause}})"
             },
             {
@@ -2112,12 +2112,12 @@
           "targets": [
             {
               "refId": "A",
-              "expr": "rate(jvm_gc_memory_allocated_bytes_total{job=\"exhibition\",instance=~\"$jvm_instance\"}[$__range])",
+              "expr": "rate(jvm_gc_memory_allocated_bytes_total{job=\"exhibition\",instance=~\"$jvm_instance\"}[$__rate_interval])",
               "legendFormat": "allocated"
             },
             {
               "refId": "B",
-              "expr": "rate(jvm_gc_memory_promoted_bytes_total{job=\"exhibition\",instance=~\"$jvm_instance\"}[$__range])",
+              "expr": "rate(jvm_gc_memory_promoted_bytes_total{job=\"exhibition\",instance=~\"$jvm_instance\"}[$__rate_interval])",
               "legendFormat": "promoted"
             }
           ],
@@ -2177,8 +2177,8 @@
           "targets": [
             {
               "refId": "A",
-              "expr": "delta(jvm_classes_loaded_classes{job=\"exhibition\",instance=~\"$jvm_instance\"}[$__range])",
-              "legendFormat": "delta over selected range"
+              "expr": "delta(jvm_classes_loaded_classes{job=\"exhibition\",instance=~\"$jvm_instance\"}[$__rate_interval])",
+              "legendFormat": "delta over rate interval"
             }
           ],
           "fieldConfig": {
@@ -2916,12 +2916,12 @@
           "targets": [
             {
               "refId": "A",
-              "expr": "irate(pg_stat_database_xact_commit{job=\"postgres\",instance=~\"$pg_instance\", datname=~\"$database\",datname!=\"\",datname!~\"template.*\"}[$__range])",
+              "expr": "irate(pg_stat_database_xact_commit{job=\"postgres\",instance=~\"$pg_instance\", datname=~\"$database\",datname!=\"\",datname!~\"template.*\"}[$__rate_interval])",
               "legendFormat": "{{datname}} commits"
             },
             {
               "refId": "B",
-              "expr": "irate(pg_stat_database_xact_rollback{job=\"postgres\",instance=~\"$pg_instance\", datname=~\"$database\",datname!=\"\",datname!~\"template.*\"}[$__range])",
+              "expr": "irate(pg_stat_database_xact_rollback{job=\"postgres\",instance=~\"$pg_instance\", datname=~\"$database\",datname!=\"\",datname!~\"template.*\"}[$__rate_interval])",
               "legendFormat": "{{datname}} rollbacks"
             }
           ],
@@ -3191,12 +3191,12 @@
           "targets": [
             {
               "refId": "A",
-              "expr": "irate(pg_stat_bgwriter_buffers_alloc_total{job=\"postgres\",instance=~\"$pg_instance\"}[$__range])",
+              "expr": "irate(pg_stat_bgwriter_buffers_alloc_total{job=\"postgres\",instance=~\"$pg_instance\"}[$__rate_interval])",
               "legendFormat": "buffers_alloc"
             },
             {
               "refId": "B",
-              "expr": "irate(pg_stat_bgwriter_buffers_clean_total{job=\"postgres\",instance=~\"$pg_instance\"}[$__range])",
+              "expr": "irate(pg_stat_bgwriter_buffers_clean_total{job=\"postgres\",instance=~\"$pg_instance\"}[$__rate_interval])",
               "legendFormat": "buffers_clean"
             }
           ],
@@ -3226,12 +3226,12 @@
           "targets": [
             {
               "refId": "A",
-              "expr": "irate(pg_stat_database_conflicts{job=\"postgres\",instance=~\"$pg_instance\", datname=~\"$database\",datname!=\"\",datname!~\"template.*\"}[$__range])",
+              "expr": "irate(pg_stat_database_conflicts{job=\"postgres\",instance=~\"$pg_instance\", datname=~\"$database\",datname!=\"\",datname!~\"template.*\"}[$__rate_interval])",
               "legendFormat": "{{datname}} conflicts"
             },
             {
               "refId": "B",
-              "expr": "irate(pg_stat_database_deadlocks{job=\"postgres\",instance=~\"$pg_instance\", datname=~\"$database\",datname!=\"\",datname!~\"template.*\"}[$__range])",
+              "expr": "irate(pg_stat_database_deadlocks{job=\"postgres\",instance=~\"$pg_instance\", datname=~\"$database\",datname!=\"\",datname!~\"template.*\"}[$__rate_interval])",
               "legendFormat": "{{datname}} deadlocks"
             }
           ],
@@ -3261,7 +3261,7 @@
           "targets": [
             {
               "refId": "A",
-              "expr": "irate(pg_stat_database_temp_bytes{job=\"postgres\",instance=~\"$pg_instance\", datname=~\"$database\",datname!=\"\",datname!~\"template.*\"}[$__range])",
+              "expr": "irate(pg_stat_database_temp_bytes{job=\"postgres\",instance=~\"$pg_instance\", datname=~\"$database\",datname!=\"\",datname!~\"template.*\"}[$__rate_interval])",
               "legendFormat": "{{datname}}"
             }
           ],
