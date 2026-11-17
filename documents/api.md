@@ -277,7 +277,7 @@
 | `CommitteeMemberType` | `LEADER`, `MEMBER` |
 | `UserRole` | `ADMIN`, `DESIGNER` |
 
-교수 전공은 자유 입력 문자열이며 디자이너 전공과 작품 유형은 위 Enum을 사용한다. 기존 데이터 변환과 배포 절차는 [교수 주전공·부전공 변경](professor-text-majors.md)을 참고한다.
+교수 전공은 자유 입력 문자열이며 디자이너 전공과 작품 유형은 위 Enum을 사용한다.
 
 ## 5. 응답 DTO 필드
 

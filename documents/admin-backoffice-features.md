@@ -225,7 +225,7 @@
 - ProfessorService: 교수·연락처 CRUD. 변경 시 부모 교수 findActiveForUpdate 잠금, 삭제는 같은 트랜잭션에서 연락처까지 soft delete
 - 교수 순서: `V20261010_01__PROFESSOR_PRIORITY.sql`로 기존 행 초기화·NOT NULL·양수 CHECK·활성 unique index 적용
 - 교수 프로필 이미지: `V20261010_02__PROFESSOR_PROFILE_IMAGE.sql`로 nullable URL 컬럼 추가, 기존 데이터 NULL 유지
-- 교수 전공: `V20261026_01__PROFESSOR_TEXT_MAJORS.sql`로 주전공·부전공 varchar(64) 컬럼 추가 후 기존 Enum 값을 주전공에 변환하고 major_type·CHECK 제거. [데이터 변환·배포 절차](professor-text-majors.md) 참고
+- 교수 전공: `V20261026_01__PROFESSOR_TEXT_MAJORS.sql`로 주전공·부전공 varchar(64) 컬럼 추가 후 기존 Enum 값을 주전공에 변환하고 major_type·CHECK 제거.
 - 디자이너 연락처: `V20261011_01__DESIGNER_CONTACT_URL.sql`로 nullable URL 컬럼 추가, 기존 데이터 NULL 유지
 - 교수 등록·순서 변경은 트랜잭션 advisory lock으로 직렬화. 순서 교환은 양수 임시 슬롯을 사용해 즉시 unique 검사 충돌 방지
 - ProjectService: 작품 CRUD·파일 순서·태그 연결 관리. 읽기는 QueryDSL DTO projection, 저장 시 파일·태그 차이만 반영
