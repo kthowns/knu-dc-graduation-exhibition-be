@@ -1,8 +1,9 @@
 # KNU DC Graduation Exhibition Backend
 
 - 모니터링 설정·실행: [Prometheus · Grafana](documents/monitoring.md)
+- 부하테스트 정의: [부하테스트](documents/load-test/README.md)
 
-- 국립공주대학교 디자인컨버전스학과 졸업전시 웹사이트 백엔드
+- 국립공주대학교 디자인컨버전스학과 졸업전시 웹사이트 백엔드 [바로가기](https://kjdc2026.com)
 - 기술 스택: Kotlin 2.3.21 · Spring Boot 4.1.1 · Spring Data JPA · QueryDSL · Thymeleaf
 - 실행 환경: Java 21 · PostgreSQL 17 · Redis 7.4 · Gradle Wrapper
 - 배포 환경: 자체 서버 · Docker Compose · GHCR · GitHub Actions
