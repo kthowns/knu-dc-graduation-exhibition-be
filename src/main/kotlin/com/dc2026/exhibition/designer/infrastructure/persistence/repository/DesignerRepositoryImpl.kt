@@ -8,14 +8,14 @@ import com.dc2026.exhibition.designer.domain.entity.QDesigner.designer
 import com.dc2026.exhibition.designer.domain.entity.QDesignerContact.designerContact
 import com.dc2026.exhibition.designer.domain.entity.QDesignerIcon.designerIcon
 import com.dc2026.exhibition.designer.domain.model.DesignerMajorType
-import com.dc2026.exhibition.designer.presentation.dto.DesignerContactResponse
-import com.dc2026.exhibition.designer.presentation.dto.DesignerDetailResponse
-import com.dc2026.exhibition.designer.presentation.dto.DesignerIconResponse
-import com.dc2026.exhibition.designer.presentation.dto.DesignerOptionResponse
-import com.dc2026.exhibition.designer.presentation.dto.DesignerResponse
-import com.dc2026.exhibition.designer.presentation.dto.DesignerSummaryResponse
+import com.dc2026.exhibition.designer.application.dto.DesignerContactResult
+import com.dc2026.exhibition.designer.application.dto.DesignerDetailResult
+import com.dc2026.exhibition.designer.application.dto.DesignerIconResult
+import com.dc2026.exhibition.designer.application.dto.DesignerOptionResult
+import com.dc2026.exhibition.designer.application.dto.DesignerResult
+import com.dc2026.exhibition.designer.application.dto.DesignerSummaryResult
 import com.dc2026.exhibition.project.domain.entity.QProject.project
-import com.dc2026.exhibition.project.presentation.dto.ProjectSummaryResponse
+import com.dc2026.exhibition.project.application.dto.ProjectSummaryResult
 import com.querydsl.core.group.GroupBy
 import com.querydsl.core.types.Projections
 import com.querydsl.jpa.impl.JPAQueryFactory
@@ -33,7 +33,7 @@ class DesignerRepositoryImpl(
     private val icons: DesignerIconJpaRepository
 ) : DesignerRepository {
     private val contactProjection = Projections.constructor(
-        DesignerContactResponse::class.java,
+        DesignerContactResult::class.java,
         designerContact.id,
         designerContact.designer.id,
         designerContact.type,
@@ -42,24 +42,24 @@ class DesignerRepositoryImpl(
         designerContact.url
     )
     private val iconProjection = Projections.constructor(
-        DesignerIconResponse::class.java,
+        DesignerIconResult::class.java,
         designerIcon.id, designerIcon.designer.id, designerIcon.url, designerIcon.type, designerIcon.createdAt
     )
     private val designerProjection = Projections.constructor(
-        DesignerResponse::class.java,
+        DesignerResult::class.java,
         designer.id, designer.name, designer.description, designer.majorType,
         GroupBy.set(contactProjection.skipNulls()), GroupBy.set(iconProjection.skipNulls()),
         designer.createdAt, designer.updatedAt, designer.englishName
     )
     private val projectSummaryProjection = Projections.constructor(
-        ProjectSummaryResponse::class.java,
+        ProjectSummaryResult::class.java,
         project.id, project.title, project.designer.id, project.designer.name, project.designer.englishName,
         project.type, project.thumbnailUrl, project.boothImageUrl, project.createdAt
     ).skipNulls()
 
-    override fun findOptions(designerId: UUID?): List<DesignerOptionResponse> = query.select(
+    override fun findOptions(designerId: UUID?): List<DesignerOptionResult> = query.select(
         Projections.constructor(
-            DesignerOptionResponse::class.java,
+            DesignerOptionResult::class.java,
             designer.id, designer.name, designer.majorType
         )
     ).from(designer).where(designer.deletedAt.isNull, designerId?.let(designer.id::eq))
@@ -69,7 +69,7 @@ class DesignerRepositoryImpl(
         pageable: Pageable,
         majorType: DesignerMajorType?,
         keyword: String?
-    ): PageImpl<DesignerSummaryResponse> {
+    ): PageImpl<DesignerSummaryResult> {
         val predicate = designer.deletedAt.isNull.and(majorType?.let(designer.majorType::eq))
             .and(keyword?.let { designer.name.containsIgnoreCase(it).or(designer.englishName.containsIgnoreCase(it)) })
         val nameOrder =
@@ -88,7 +88,7 @@ class DesignerRepositoryImpl(
             .transform(
                 GroupBy.groupBy(designer.id).list(
                     Projections.constructor(
-                        DesignerSummaryResponse::class.java,
+                        DesignerSummaryResult::class.java,
                         designer.id, designer.name, designer.englishName, designer.majorType,
                         GroupBy.list(iconProjection.skipNulls())
                     )
@@ -97,7 +97,7 @@ class DesignerRepositoryImpl(
         return PageImpl(content, pageable, total)
     }
 
-    override fun findResponses(pageable: Pageable, majorType: DesignerMajorType?): PageImpl<DesignerResponse> {
+    override fun findResponses(pageable: Pageable, majorType: DesignerMajorType?): PageImpl<DesignerResult> {
         val predicate = designer.deletedAt.isNull.and(majorType?.let(designer.majorType::eq))
         val nameOrder =
             if (pageable.sort.getOrderFor("name")?.isDescending == true) designer.name.desc() else designer.name.asc()
@@ -127,7 +127,7 @@ class DesignerRepositoryImpl(
         .leftJoin(designerContact).on(designerContact.designer.id.eq(designer.id), designerContact.deletedAt.isNull)
         .leftJoin(designerIcon).on(designerIcon.designer.id.eq(designer.id), designerIcon.deletedAt.isNull)
 
-    override fun findResponse(id: UUID): DesignerResponse? = designerQuery()
+    override fun findResponse(id: UUID): DesignerResult? = designerQuery()
         .where(designer.id.eq(id), designer.deletedAt.isNull)
         .orderBy(
             designerContact.createdAt.asc(),
@@ -141,9 +141,9 @@ class DesignerRepositoryImpl(
         .set(designer.views, designer.views.add(1L))
         .where(designer.id.eq(id), designer.deletedAt.isNull).execute()
 
-    override fun findDetailResponse(id: UUID, designerId: UUID?): DesignerDetailResponse? {
+    override fun findDetailResponse(id: UUID, designerId: UUID?): DesignerDetailResult? {
         val projection = Projections.constructor(
-            DesignerDetailResponse::class.java,
+            DesignerDetailResult::class.java,
             designer.id, designer.name, designer.description, designer.majorType,
             GroupBy.set(contactProjection.skipNulls()), GroupBy.set(iconProjection.skipNulls()),
             designer.createdAt, designer.updatedAt, designer.englishName, GroupBy.set(projectSummaryProjection)
@@ -158,13 +158,13 @@ class DesignerRepositoryImpl(
             .transform(GroupBy.groupBy(designer.id).`as`(projection))[id]
     }
 
-    override fun findContactResponses(designerId: UUID): List<DesignerContactResponse>? = query.from(designer)
+    override fun findContactResponses(designerId: UUID): List<DesignerContactResult>? = query.from(designer)
         .leftJoin(designerContact).on(designerContact.designer.id.eq(designer.id), designerContact.deletedAt.isNull)
         .where(designer.id.eq(designerId), designer.deletedAt.isNull)
         .orderBy(designerContact.createdAt.asc(), designerContact.id.asc())
         .transform(GroupBy.groupBy(designer.id).`as`(GroupBy.list(contactProjection.skipNulls())))[designerId]
 
-    override fun findIconResponses(designerId: UUID): List<DesignerIconResponse>? = query.from(designer)
+    override fun findIconResponses(designerId: UUID): List<DesignerIconResult>? = query.from(designer)
         .leftJoin(designerIcon).on(designerIcon.designer.id.eq(designer.id), designerIcon.deletedAt.isNull)
         .where(designer.id.eq(designerId), designer.deletedAt.isNull)
         .orderBy(designerIcon.createdAt.asc(), designerIcon.id.asc())

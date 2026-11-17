@@ -13,7 +13,7 @@ import com.dc2026.exhibition.project.domain.exception.ProjectErrorCode
 import com.dc2026.exhibition.project.domain.model.ProjectFileType
 import com.dc2026.exhibition.project.domain.model.ProjectType
 import com.dc2026.exhibition.project.domain.model.YouTubeVideo
-import com.dc2026.exhibition.project.presentation.dto.*
+import com.dc2026.exhibition.project.application.dto.*
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
@@ -29,7 +29,7 @@ import com.dc2026.exhibition.auth.application.service.BackofficeAccess
 class ProjectService(private val repository: ProjectRepository, private val designers: DesignerRepository,
                      private val access: BackofficeAccess, private val usage: HashtagUsageRepository) {
     fun getProjects(page: Int, size: Int, designerId: UUID?, type: ProjectType?, sort: String = "title,asc",
-                    keyword: String? = null, hashtagId: UUID? = null): PageResponse<ProjectSummaryResponse> {
+                    keyword: String? = null, hashtagId: UUID? = null): PageResponse<ProjectSummaryResult> {
         if (keyword != null && keyword.length > 255) badRequest()
         val normalizedKeyword = keyword?.trim()?.takeIf { it.isNotEmpty() }
         val direction = when (sort) {
@@ -43,63 +43,69 @@ class ProjectService(private val repository: ProjectRepository, private val desi
         return PageResponse.of(repository.findResponses(pageable(page, size, Sort.by(direction, property)), designerId, type, normalizedKeyword, hashtagId))
     }
     @Transactional
-    fun getPublicProject(id: UUID): ProjectDetailResponse {
+    fun getPublicProject(id: UUID): ProjectDetailResult {
         if (repository.incrementViews(id) == 0L) notFound()
         return getProject(id)
     }
 
-    fun getProject(id: UUID): ProjectDetailResponse = repository.findDetailResponse(id) ?: notFound()
-    fun getBackofficeProject(id: UUID): ProjectDetailResponse =
+    fun getProject(id: UUID): ProjectDetailResult = repository.findDetailResponse(id) ?: notFound()
+    fun getBackofficeProject(id: UUID): ProjectDetailResult =
         repository.findDetailResponse(id, access.queryDesignerId()) ?: notFound()
-    fun getFiles(id: UUID): List<ProjectFileResponse> {
+    fun getFiles(id: UUID): List<ProjectFileResult> {
         return repository.findFileResponses(id) ?: notFound()
     }
-    fun getHashtags(page: Int, size: Int, keyword: String?): PageResponse<HashtagResponse> {
+    fun getHashtags(page: Int, size: Int, keyword: String?): PageResponse<HashtagResult> {
         if (keyword != null && keyword.length > 255) badRequest()
         return PageResponse.of(repository.findHashtags(pageable(page, size), keyword))
     }
     fun getDesignerOptions() = designers.findOptions(access.queryDesignerId())
 
     @Transactional @PreAuthorize("hasAnyRole('ADMIN','DESIGNER')")
-    fun create(request: CreateProjectRequest, actorId: UUID): ProjectDetailResponse {
-        validate(request.title, request.content)
-        val files = normalizeFiles(request.files)
-        val thumbnail = normalizeThumbnail(request.thumbnailUrl, files)
-        val boothImage = normalizeStandaloneImageUrl(request.boothImageUrl)
-        val url = normalizeUrl(request.url)
-        val tags = normalizeTags(request.hashtags)
-        val designer = designers.findActiveForUpdate(request.designerId) ?: notFound()
+    fun create(
+        designerId: UUID, title: String, type: ProjectType, files: List<ProjectFileInput>, content: String,
+        hashtags: List<String>, thumbnailUrl: String?, boothImageUrl: String?, url: String?, actorId: UUID
+    ): ProjectDetailResult {
+        validate(title, content)
+        val normalizedFiles = normalizeFiles(files)
+        val thumbnail = normalizeThumbnail(thumbnailUrl, normalizedFiles)
+        val boothImage = normalizeStandaloneImageUrl(boothImageUrl)
+        val normalizedUrl = normalizeUrl(url)
+        val tags = normalizeTags(hashtags)
+        val designer = designers.findActiveForUpdate(designerId) ?: notFound()
         access.requireDesigner(requireNotNull(designer.id))
-        checkTitle(request.title)
-        val project = persist { repository.saveAndFlush(Project(designer, request.title, request.type, request.content).apply {
-            thumbnailUrl = thumbnail
-            boothImageUrl = boothImage
-            this.url = url
+        checkTitle(title)
+        val project = persist { repository.saveAndFlush(Project(designer, title, type, content).apply {
+            this.thumbnailUrl = thumbnail
+            this.boothImageUrl = boothImage
+            this.url = normalizedUrl
         }) }
-        synchronizeFiles(project, files, actorId)
+        synchronizeFiles(project, normalizedFiles, actorId)
         synchronizeTags(project, tags, actorId)
         repository.flush()
         return getProject(requireNotNull(project.id))
     }
 
     @Transactional @PreAuthorize("hasAnyRole('ADMIN','DESIGNER')")
-    fun update(id: UUID, request: UpdateProjectRequest, actorId: UUID): ProjectDetailResponse {
-        validate(request.title, request.content)
-        val files = normalizeFiles(request.files)
-        val thumbnail = normalizeThumbnail(request.thumbnailUrl, files)
-        val boothImage = normalizeStandaloneImageUrl(request.boothImageUrl)
-        val url = normalizeUrl(request.url)
-        val tags = normalizeTags(request.hashtags)
+    fun update(
+        id: UUID, title: String, type: ProjectType, files: List<ProjectFileInput>, content: String,
+        hashtags: List<String>, thumbnailUrl: String?, boothImageUrl: String?, url: String?, actorId: UUID
+    ): ProjectDetailResult {
+        validate(title, content)
+        val normalizedFiles = normalizeFiles(files)
+        val thumbnail = normalizeThumbnail(thumbnailUrl, normalizedFiles)
+        val boothImage = normalizeStandaloneImageUrl(boothImageUrl)
+        val normalizedUrl = normalizeUrl(url)
+        val tags = normalizeTags(hashtags)
         val project = activeProjectForUpdate(id)
-        checkTitle(request.title, id)
-        project.title = request.title
-        project.type = request.type
-        project.content = request.content
+        checkTitle(title, id)
+        project.title = title
+        project.type = type
+        project.content = content
         project.thumbnailUrl = thumbnail
         project.boothImageUrl = boothImage
-        project.url = url
+        project.url = normalizedUrl
         persist { repository.flush() }
-        synchronizeFiles(project, files, actorId)
+        synchronizeFiles(project, normalizedFiles, actorId)
         synchronizeTags(project, tags, actorId)
         repository.flush()
         return getProject(id)
@@ -124,10 +130,10 @@ class ProjectService(private val repository: ProjectRepository, private val desi
         return repository.findActiveForUpdate(id) ?: notFound()
     }
 
-    private fun synchronizeFiles(project: Project, requested: List<CreateProjectFileRequest>, actorId: UUID) {
+    private fun synchronizeFiles(project: Project, requested: List<ProjectFileInput>, actorId: UUID) {
         val id = requireNotNull(project.id)
         val existing = repository.findFiles(id)
-        fun matches(file: ProjectFile, input: CreateProjectFileRequest) =
+        fun matches(file: ProjectFile, input: ProjectFileInput) =
             file.fileType == input.fileType && file.priority == input.priority && file.url == input.url
         existing.filter { old -> requested.none { matches(old, it) } }.forEach { it.delete(actorId) }
         repository.flush()
@@ -167,7 +173,7 @@ class ProjectService(private val repository: ProjectRepository, private val desi
             it.trim().removePrefix("#").also { name -> if (name.isBlank() || name.length > 10) badRequest() }
         }.distinct()
     }
-    private fun normalizeFiles(files: List<CreateProjectFileRequest>): List<CreateProjectFileRequest> {
+    private fun normalizeFiles(files: List<ProjectFileInput>): List<ProjectFileInput> {
         if (files.count { it.fileType == ProjectFileType.IMAGE } > 10 ||
             files.count { it.fileType == ProjectFileType.VIDEO } > 1) badRequest()
         val normalized = files.map {
@@ -185,7 +191,7 @@ class ProjectService(private val repository: ProjectRepository, private val desi
             normalized.map { it.url }.distinct().size != normalized.size) throw BusinessException(ProjectErrorCode.DUPLICATE_FILE)
         return normalized.sortedBy { it.priority }
     }
-    private fun normalizeThumbnail(value: String?, files: List<CreateProjectFileRequest>): String? {
+    private fun normalizeThumbnail(value: String?, files: List<ProjectFileInput>): String? {
         val url = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         if (files.none { it.fileType == ProjectFileType.IMAGE && it.url == url }) badRequest()
         return url

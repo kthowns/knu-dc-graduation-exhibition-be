@@ -1,20 +1,20 @@
 package com.dc2026.exhibition.backoffice
 
 import com.dc2026.exhibition.auth.application.service.BackofficeAccess
-import com.dc2026.exhibition.backoffice.infrastructure.query.BackofficeViewCounts
+import com.dc2026.exhibition.backoffice.application.service.BackofficeViewCountsService
 import com.dc2026.exhibition.backoffice.presentation.controller.AdminDesignerController
 import com.dc2026.exhibition.backoffice.presentation.controller.AdminProjectController
 import com.dc2026.exhibition.backoffice.presentation.controller.AdminProfessorController
 import com.dc2026.exhibition.backoffice.presentation.dto.ProjectForm
 import com.dc2026.exhibition.designer.application.service.DesignerService
 import com.dc2026.exhibition.designer.domain.model.DesignerMajorType
-import com.dc2026.exhibition.designer.presentation.dto.DesignerDetailResponse
-import com.dc2026.exhibition.designer.presentation.dto.DesignerResponse
+import com.dc2026.exhibition.designer.application.dto.DesignerDetailResult
+import com.dc2026.exhibition.designer.application.dto.DesignerResult
 import com.dc2026.exhibition.project.application.service.ProjectService
 import com.dc2026.exhibition.project.domain.model.ProjectType
-import com.dc2026.exhibition.project.presentation.dto.ProjectDetailResponse
+import com.dc2026.exhibition.project.application.dto.ProjectDetailResult
 import com.dc2026.exhibition.professor.application.service.ProfessorService
-import com.dc2026.exhibition.professor.presentation.dto.ProfessorResponse
+import com.dc2026.exhibition.professor.application.dto.ProfessorResult
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.*
 import org.springframework.ui.ExtendedModelMap
@@ -27,14 +27,14 @@ class BackofficeReadControllerTests {
     private val projects = mock(ProjectService::class.java)
     private val professors = mock(ProfessorService::class.java)
     private val access = mock(BackofficeAccess::class.java)
-    private val views = mock(BackofficeViewCounts::class.java)
+    private val views = mock(BackofficeViewCountsService::class.java)
     private val designerController = AdminDesignerController(designers, access, views)
     private val projectController = AdminProjectController(projects, access, views)
     private val professorController = AdminProfessorController(professors)
     private val designerId = UUID.randomUUID()
 
     @Test fun `designer edit reuses the authorized detail for rendering the form`() {
-        val detail = DesignerDetailResponse(designerId, "Name", "Intro", DesignerMajorType.VISUAL,
+        val detail = DesignerDetailResult(designerId, "Name", "Intro", DesignerMajorType.VISUAL,
             createdAt = Instant.EPOCH, updatedAt = Instant.EPOCH, englishName = "Name")
         `when`(designers.getBackofficeDesigner(designerId)).thenReturn(detail)
         val model = ExtendedModelMap()
@@ -48,10 +48,10 @@ class BackofficeReadControllerTests {
     }
 
     @Test fun `project edit reuses the authorized detail without a second read or owner lookup`() {
-        val owner = DesignerResponse(designerId, "Name", "Intro", DesignerMajorType.VISUAL,
+        val owner = DesignerResult(designerId, "Name", "Intro", DesignerMajorType.VISUAL,
             createdAt = Instant.EPOCH, updatedAt = Instant.EPOCH, englishName = "Name")
         val projectId = UUID.randomUUID()
-        val detail = ProjectDetailResponse(projectId, "Title", owner, ProjectType.VISUAL, "Body", 0,
+        val detail = ProjectDetailResult(projectId, "Title", owner, ProjectType.VISUAL, "Body", 0,
             createdAt = Instant.EPOCH, url = "https://example.com/project")
         `when`(projects.getBackofficeProject(projectId)).thenReturn(detail)
         val model = ExtendedModelMap()
@@ -77,7 +77,7 @@ class BackofficeReadControllerTests {
 
     @Test fun `professor edit reuses the detail for rendering the form`() {
         val professorId = UUID.randomUUID()
-        val detail = ProfessorResponse(professorId, "Name", "Campus", "Lab",
+        val detail = ProfessorResult(professorId, "Name", "Campus", "Lab",
             createdAt = Instant.EPOCH, priority = 1, profileImageUrl = null,
             primaryMajor = "Design", secondaryMajor = null)
         `when`(professors.getProfessor(professorId)).thenReturn(detail)

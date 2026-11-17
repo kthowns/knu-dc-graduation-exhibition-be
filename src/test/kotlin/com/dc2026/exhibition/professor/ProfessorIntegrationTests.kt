@@ -5,7 +5,7 @@ import com.dc2026.exhibition.common.exception.BusinessException
 import com.dc2026.exhibition.common.model.AuthUser
 import com.dc2026.exhibition.professor.application.service.ProfessorService
 import com.dc2026.exhibition.professor.domain.model.ProfessorContactType
-import com.dc2026.exhibition.professor.presentation.dto.*
+import com.dc2026.exhibition.professor.application.dto.*
 import com.dc2026.exhibition.support.PostgreSqlTestConfiguration
 import jakarta.persistence.EntityManager
 import org.hibernate.Session
@@ -61,14 +61,14 @@ class ProfessorIntegrationTests {
         return try { action() } finally { TestSecurityContextHolder.clearContext() }
     }
     private fun create(campus: String = UUID.randomUUID().toString()) =
-        asAdmin { service.create(CreateProfessorRequest("교수-${UUID.randomUUID()}", campus, "연구실", primaryMajor = "Design")) }
+        asAdmin { service.create("교수-${UUID.randomUUID()}", campus, "연구실", null, "Design", null) }
     private fun mutate(path: String, vararg fields: Pair<String, String>) = mvc.perform(
         post(path).with(authentication(admin())).with(csrf()).apply { fields.forEach { param(it.first, it.second) } }
     ).andExpect(status().is3xxRedirection).andReturn()
 
     @Test fun `text majors accept 64 characters reject overflow and allow clearing secondary major`() {
         val maximum = "가".repeat(64)
-        val professor = asAdmin { service.create(CreateProfessorRequest("교수", "캠퍼스", "연구실", primaryMajor = maximum, secondaryMajor = maximum)) }
+        val professor = asAdmin { service.create("교수", "캠퍼스", "연구실", null, maximum, maximum) }
         assertEquals(maximum, service.getProfessor(professor.id).primaryMajor)
         assertEquals(maximum, service.getProfessor(professor.id).secondaryMajor)
         val json = mvc.perform(get("/api/v1/professors/${professor.id}"))
@@ -76,8 +76,8 @@ class ProfessorIntegrationTests {
         assertTrue(json.contains("\"secondaryMajor\":\"$maximum\""))
         assertFalse(json.contains("\"majorType\""))
         for ((primary, secondary) in listOf(maximum + "가" to null, "주전공" to maximum + "가")) {
-            assertFailsWith<BusinessException> { asAdmin { service.create(CreateProfessorRequest("교수", "캠퍼스", "연구실", primaryMajor = primary, secondaryMajor = secondary)) } }
-            assertFailsWith<BusinessException> { asAdmin { service.update(professor.id, UpdateProfessorRequest("교수", "캠퍼스", "연구실", primaryMajor = primary, secondaryMajor = secondary)) } }
+            assertFailsWith<BusinessException> { asAdmin { service.create("교수", "캠퍼스", "연구실", null, primary, secondary) } }
+            assertFailsWith<BusinessException> { asAdmin { service.update(professor.id, "교수", "캠퍼스", "연구실", null, primary, secondary) } }
             for (path in listOf("/admin/professors", "/admin/professors/${professor.id}")) {
                 val page = mvc.perform(post(path).with(authentication(admin())).with(csrf())
                     .param("name", "교수").param("campus", "캠퍼스").param("labAddress", "연구실")
@@ -94,7 +94,7 @@ class ProfessorIntegrationTests {
                 "primaryMajor" to maximum, "secondaryMajor" to secondary)
             assertNull(service.getProfessor(professor.id).secondaryMajor)
         }
-        asAdmin { service.update(professor.id, UpdateProfessorRequest("교수", "캠퍼스", "연구실", primaryMajor = "브랜딩", secondaryMajor = " ")) }
+        asAdmin { service.update(professor.id, "교수", "캠퍼스", "연구실", null, "브랜딩", " ") }
         assertEquals("브랜딩", service.getProfessor(professor.id).primaryMajor)
         assertNull(service.getProfessor(professor.id).secondaryMajor)
     }
@@ -102,7 +102,7 @@ class ProfessorIntegrationTests {
     @Test fun `text majors are persisted projected and editable with legacy unassigned support`() {
         for (major in listOf("시각디자인", "산업디자인", "브랜딩")) {
             val campus = UUID.randomUUID().toString()
-            val professor = asAdmin { service.create(CreateProfessorRequest("교수", campus, "연구실", primaryMajor = major)) }
+            val professor = asAdmin { service.create("교수", campus, "연구실", null, major, null) }
             assertEquals(major, service.getProfessor(professor.id).primaryMajor)
             assertEquals(major, service.getProfessors(0, 20, campus).content.single().primaryMajor)
             val json = mvc.perform(get("/api/v1/professors/${professor.id}"))
@@ -111,7 +111,7 @@ class ProfessorIntegrationTests {
             val listing = mvc.perform(get("/api/v1/professors").param("campus", campus))
                 .andExpect(status().isOk).andReturn().response.contentAsString
             assertTrue(listing.contains("\"primaryMajor\":\"${major}\""))
-            asAdmin { service.update(professor.id, UpdateProfessorRequest("교수", campus, "연구실", primaryMajor = "DS")) }
+            asAdmin { service.update(professor.id, "교수", campus, "연구실", null, "DS", null) }
             assertEquals("DS", service.getProfessor(professor.id).primaryMajor)
         }
         val legacy = create()
@@ -120,14 +120,14 @@ class ProfessorIntegrationTests {
         val page = mvc.perform(get("/admin/professors").param("campus", legacy.campus).with(authentication(admin())))
             .andExpect(status().isOk).andReturn().response.contentAsString
         assertTrue(page.contains("미지정"))
-        asAdmin { service.update(legacy.id, UpdateProfessorRequest(legacy.name, legacy.campus, legacy.labAddress, primaryMajor = "Design")) }
+        asAdmin { service.update(legacy.id, legacy.name, legacy.campus, legacy.labAddress, null, "Design", null) }
         assertEquals("Design", service.getProfessor(legacy.id).primaryMajor)
     }
 
     @Test fun `missing blank and oversized primary majors cannot be saved`() {
         val professor = create()
-        assertFailsWith<BusinessException> { asAdmin { service.create(CreateProfessorRequest("교수", "캠퍼스", "연구실")) } }
-        assertFailsWith<BusinessException> { asAdmin { service.update(professor.id, UpdateProfessorRequest(professor.name, professor.campus, professor.labAddress)) } }
+        assertFailsWith<BusinessException> { asAdmin { service.create("교수", "캠퍼스", "연구실", null, null, null) } }
+        assertFailsWith<BusinessException> { asAdmin { service.update(professor.id, professor.name, professor.campus, professor.labAddress, null, null, null) } }
         for (path in listOf("/admin/professors", "/admin/professors/${professor.id}")) {
             for (major in listOf("", "   ", "x".repeat(65))) {
                 val page = mvc.perform(post(path).with(authentication(admin())).with(csrf())
@@ -183,8 +183,8 @@ class ProfessorIntegrationTests {
         val first = create(campus)
         val second = create(campus)
         val outside = create("other-$campus")
-        asAdmin { service.createContact(first.id, CreateProfessorContactRequest(ProfessorContactType.EMAIL, "first@example.com")) }
-        val deleted = asAdmin { service.createContact(first.id, CreateProfessorContactRequest(ProfessorContactType.PHONE, "deleted")) }
+        asAdmin { service.createContact(first.id, ProfessorContactType.EMAIL, "first@example.com") }
+        val deleted = asAdmin { service.createContact(first.id, ProfessorContactType.PHONE, "deleted") }
         asAdmin { service.deleteContact(first.id, deleted.id, actorId) }
         em.flush()
         jdbc.update("update professors set created_at = '2020-01-01T00:00:00Z' where id = ?", first.id)
@@ -226,8 +226,8 @@ class ProfessorIntegrationTests {
         }
         assertTrue(service.getContacts(professor.id).isEmpty())
         val maximum = "가".repeat(255)
-        val valid = asAdmin { service.create(CreateProfessorRequest(maximum, maximum, maximum, primaryMajor = "Design")) }
-        asAdmin { service.createContact(valid.id, CreateProfessorContactRequest(ProfessorContactType.INSTAGRAM, maximum)) }
+        val valid = asAdmin { service.create(maximum, maximum, maximum, null, "Design", null) }
+        asAdmin { service.createContact(valid.id, ProfessorContactType.INSTAGRAM, maximum) }
         for ((field, value) in listOf("page" to "-1", "page" to "abc", "size" to "0", "size" to "101")) {
             mvc.perform(get("/api/v1/professors").param(field, value)).andExpect(status().isBadRequest)
         }
@@ -237,9 +237,9 @@ class ProfessorIntegrationTests {
     @Test fun `only admin with CSRF can mutate and contacts cannot be edited across professors`() {
         val first = create()
         val second = create()
-        val contact = asAdmin { service.createContact(first.id, CreateProfessorContactRequest(ProfessorContactType.EMAIL, "original@example.com")) }
+        val contact = asAdmin { service.createContact(first.id, ProfessorContactType.EMAIL, "original@example.com") }
         assertFailsWith<BusinessException> {
-            asAdmin { service.updateContact(second.id, contact.id, UpdateProfessorContactRequest(ProfessorContactType.PHONE, "changed")) }
+            asAdmin { service.updateContact(second.id, contact.id, ProfessorContactType.PHONE, "changed") }
         }
         assertEquals("original@example.com", service.getContacts(first.id).single().contactValue)
         mvc.perform(get("/admin/professors").with(anonymous())).andExpect(status().is3xxRedirection)
@@ -258,10 +258,10 @@ class ProfessorIntegrationTests {
     @Test fun `deleted professor permits recreation and rejects further child mutation`() {
         val professor = create()
         asAdmin { service.delete(professor.id, actorId) }
-        val recreated = asAdmin { service.create(CreateProfessorRequest(professor.name, professor.campus, professor.labAddress, primaryMajor = "Design")) }
+        val recreated = asAdmin { service.create(professor.name, professor.campus, professor.labAddress, null, "Design", null) }
         assertNotEquals(professor.id, recreated.id)
         assertFailsWith<BusinessException> {
-            asAdmin { service.createContact(professor.id, CreateProfessorContactRequest(ProfessorContactType.EMAIL, "blocked@example.com")) }
+            asAdmin { service.createContact(professor.id, ProfessorContactType.EMAIL, "blocked@example.com") }
         }
         assertTrue(service.getProfessors(0, 100, professor.campus).content.none { it.id == professor.id })
         assertEquals(recreated.id, service.getProfessor(recreated.id).id)
@@ -282,7 +282,7 @@ class ProfessorIntegrationTests {
                 ready.countDown()
                 check(start.await(10, TimeUnit.SECONDS))
                 try {
-                    asAdmin { service.createContact(professor.id, CreateProfessorContactRequest(ProfessorContactType.EMAIL, "race@example.com")) }
+                    asAdmin { service.createContact(professor.id, ProfessorContactType.EMAIL, "race@example.com") }
                 } catch (exception: BusinessException) {
                     assertEquals(com.dc2026.exhibition.common.exception.CommonErrorCode.RESOURCE_NOT_FOUND, exception.errorCode)
                 }

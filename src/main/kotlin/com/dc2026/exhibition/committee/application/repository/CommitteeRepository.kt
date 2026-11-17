@@ -1,16 +1,16 @@
 package com.dc2026.exhibition.committee.application.repository
 
-import com.dc2026.exhibition.committee.entity.Committee
-import com.dc2026.exhibition.committee.entity.CommitteeTeam
+import com.dc2026.exhibition.committee.domain.entity.Committee
+import com.dc2026.exhibition.committee.domain.entity.CommitteeTeam
 import java.util.UUID
-import com.dc2026.exhibition.committee.presentation.dto.CommitteeTeamResponse
-import com.dc2026.exhibition.committee.presentation.dto.CommitteeMemberResponse
+import com.dc2026.exhibition.committee.application.dto.CommitteeTeamResult
+import com.dc2026.exhibition.committee.application.dto.CommitteeMemberResult
 
 interface CommitteeRepository {
-    fun findTeamResponses(): List<CommitteeTeamResponse>
-    fun findTeamResponse(id: UUID): CommitteeTeamResponse?
-    fun findMemberResponses(teamIds: Collection<UUID>): List<CommitteeMemberResponse>
-    fun findMemberResponses(teamId: UUID): List<CommitteeMemberResponse>?
+    fun findTeamResponses(): List<CommitteeTeamResult>
+    fun findTeamResponse(id: UUID): CommitteeTeamResult?
+    fun findMemberResponses(teamIds: Collection<UUID>): List<CommitteeMemberResult>
+    fun findMemberResponses(teamId: UUID): List<CommitteeMemberResult>?
     fun findActiveForUpdate(id: UUID): CommitteeTeam?
     fun existsActiveTeam(name: String, excludingId: UUID?): Boolean
     fun findActiveMembers(teamIds: Collection<UUID>): List<Committee>

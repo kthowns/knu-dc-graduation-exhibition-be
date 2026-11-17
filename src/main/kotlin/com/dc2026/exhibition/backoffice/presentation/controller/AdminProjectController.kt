@@ -6,7 +6,7 @@ import com.dc2026.exhibition.common.exception.BusinessException
 import com.dc2026.exhibition.common.model.AuthUser
 import com.dc2026.exhibition.project.application.service.ProjectService
 import com.dc2026.exhibition.project.domain.model.ProjectType
-import com.dc2026.exhibition.project.presentation.dto.*
+import com.dc2026.exhibition.project.application.dto.*
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -20,12 +20,12 @@ import org.springframework.web.servlet.ModelAndView
 import org.springframework.web.servlet.mvc.support.RedirectAttributes
 import java.util.UUID
 import com.dc2026.exhibition.auth.application.service.BackofficeAccess
-import com.dc2026.exhibition.backoffice.infrastructure.query.BackofficeViewCounts
+import com.dc2026.exhibition.backoffice.application.service.BackofficeViewCountsService
 
 @Controller
 @RequestMapping("/admin/projects")
 class AdminProjectController(private val service: ProjectService, private val access: BackofficeAccess,
-                             private val viewCounts: BackofficeViewCounts) {
+                             private val viewCounts: BackofficeViewCountsService) {
     @ModelAttribute("sections") fun sections() = if (access.isDesigner()) listOf(AdminSection.DESIGNERS, AdminSection.PROJECTS) else AdminSection.entries.toList()
     @ModelAttribute("activeSection") fun activeSection() = "projects"
     @ModelAttribute("projectTypes") fun projectTypes() = ProjectType.entries
@@ -66,8 +66,8 @@ class AdminProjectController(private val service: ProjectService, private val ac
         if (form.designerId == null) errors.rejectValue("designerId", "required", "디자이너를 선택해주세요.")
         if (errors.hasErrors()) return formPage(null, model)
         val project = try {
-            service.create(CreateProjectRequest(requireNotNull(form.designerId), form.title, requireNotNull(form.type),
-                files(form), form.content, tags(form), form.thumbnailUrl, form.boothImageUrl, form.url), actor.id)
+            service.create(requireNotNull(form.designerId), form.title, requireNotNull(form.type),
+                files(form), form.content, tags(form), form.thumbnailUrl, form.boothImageUrl, form.url, actor.id)
         } catch (exception: BusinessException) {
             if (exception.errorCode == com.dc2026.exhibition.common.exception.CommonErrorCode.FORBIDDEN) throw exception
             errors.reject("project", exception.errorCode.message())
@@ -81,8 +81,8 @@ class AdminProjectController(private val service: ProjectService, private val ac
                @AuthenticationPrincipal actor: AuthUser, model: Model, redirect: RedirectAttributes): String {
         if (errors.hasErrors()) return formPage(id, model)
         try {
-            service.update(id, UpdateProjectRequest(form.title, requireNotNull(form.type),
-                files(form), form.content, tags(form), form.thumbnailUrl, form.boothImageUrl, form.url), actor.id)
+            service.update(id, form.title, requireNotNull(form.type),
+                files(form), form.content, tags(form), form.thumbnailUrl, form.boothImageUrl, form.url, actor.id)
         } catch (exception: BusinessException) {
             if (exception.errorCode == com.dc2026.exhibition.common.exception.CommonErrorCode.FORBIDDEN) throw exception
             errors.reject("project", exception.errorCode.message())
@@ -98,10 +98,10 @@ class AdminProjectController(private val service: ProjectService, private val ac
         return "redirect:/admin/projects"
     }
     private fun files(form: ProjectForm) = form.files.map {
-        CreateProjectFileRequest(requireNotNull(it.fileType), it.priority, it.url)
+        ProjectFileInput(requireNotNull(it.fileType), it.priority, it.url)
     }
     private fun tags(form: ProjectForm) = form.hashtags.split(',').map { it.trim() }.filter { it.isNotBlank() }
-    private fun formPage(id: UUID?, model: Model, loadedProject: ProjectDetailResponse? = null): String {
+    private fun formPage(id: UUID?, model: Model, loadedProject: ProjectDetailResult? = null): String {
         model.addAttribute("pageTitle", if (id == null) "작품 등록" else "작품 수정")
         val project = loadedProject ?: id?.let(service::getBackofficeProject)
         val options = if (id != null) emptyList() else service.getDesignerOptions()

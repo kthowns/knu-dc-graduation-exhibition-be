@@ -1,6 +1,6 @@
 package com.dc2026.exhibition.backoffice.presentation.controller
 
-import com.dc2026.exhibition.backoffice.application.report.SupportReportService
+import com.dc2026.exhibition.backoffice.application.service.SupportReportService
 import com.dc2026.exhibition.common.dto.ApiResponse
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotBlank

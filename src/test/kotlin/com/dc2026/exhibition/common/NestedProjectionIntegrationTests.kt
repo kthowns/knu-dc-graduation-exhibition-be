@@ -2,7 +2,7 @@ package com.dc2026.exhibition.common
 
 import com.dc2026.exhibition.auth.domain.model.UserRole
 import com.dc2026.exhibition.auth.domain.entity.User
-import com.dc2026.exhibition.backoffice.application.account.DesignerAccountService
+import com.dc2026.exhibition.backoffice.application.service.DesignerAccountService
 import com.dc2026.exhibition.common.exception.BusinessException
 import com.dc2026.exhibition.common.exception.CommonErrorCode
 import com.dc2026.exhibition.designer.application.service.DesignerService
@@ -19,7 +19,7 @@ import com.dc2026.exhibition.professor.application.repository.ProfessorRepositor
 import com.dc2026.exhibition.professor.domain.entity.*
 import com.dc2026.exhibition.professor.domain.model.ProfessorContactType
 import com.dc2026.exhibition.committee.application.repository.CommitteeRepository
-import com.dc2026.exhibition.committee.entity.*
+import com.dc2026.exhibition.committee.domain.entity.*
 import com.dc2026.exhibition.committee.domain.model.CommitteeMemberType
 import com.dc2026.exhibition.support.PostgreSqlTestConfiguration
 import jakarta.persistence.EntityManager
@@ -54,7 +54,7 @@ class NestedProjectionIntegrationTests {
     @Autowired private lateinit var professorReads: ProfessorService
     @Autowired private lateinit var committeeReads: CommitteeService
     @Autowired private lateinit var accounts: DesignerAccountService
-    @Autowired private lateinit var accountQueries: com.dc2026.exhibition.backoffice.application.account.DesignerAccountRepository
+    @Autowired private lateinit var accountQueries: com.dc2026.exhibition.backoffice.application.repository.DesignerAccountRepository
     private val actor = UUID.randomUUID()
 
     @BeforeEach fun authenticate() {

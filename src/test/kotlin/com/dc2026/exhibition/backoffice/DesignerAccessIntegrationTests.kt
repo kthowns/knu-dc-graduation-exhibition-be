@@ -1,15 +1,15 @@
 package com.dc2026.exhibition.backoffice
 
 import com.dc2026.exhibition.auth.domain.model.UserRole
-import com.dc2026.exhibition.backoffice.application.account.DesignerAccountService
+import com.dc2026.exhibition.backoffice.application.service.DesignerAccountService
 import com.dc2026.exhibition.common.exception.BusinessException
 import com.dc2026.exhibition.common.model.AuthUser
 import com.dc2026.exhibition.designer.application.service.DesignerService
 import com.dc2026.exhibition.designer.domain.model.DesignerMajorType
-import com.dc2026.exhibition.designer.presentation.dto.*
+import com.dc2026.exhibition.designer.application.dto.*
 import com.dc2026.exhibition.project.application.service.ProjectService
 import com.dc2026.exhibition.project.domain.model.ProjectType
-import com.dc2026.exhibition.project.presentation.dto.*
+import com.dc2026.exhibition.project.application.dto.*
 import com.dc2026.exhibition.support.PostgreSqlTestConfiguration
 import com.dc2026.exhibition.support.persistSessionAdmin
 import org.junit.jupiter.api.BeforeEach
@@ -44,12 +44,12 @@ class DesignerAccessIntegrationTests {
     @Autowired private lateinit var designers: DesignerService
     @Autowired private lateinit var projects: ProjectService
     @Autowired private lateinit var accounts: DesignerAccountService
-    @Autowired private lateinit var viewCounts: com.dc2026.exhibition.backoffice.infrastructure.query.BackofficeViewCounts
+    @Autowired private lateinit var viewCounts: com.dc2026.exhibition.backoffice.application.service.BackofficeViewCountsService
     private lateinit var mvc: MockMvc
     private val adminId = UUID.randomUUID()
     private val admin get() = identity(AuthUser(adminId, UserRole.ADMIN))
-    private lateinit var own: DesignerResponse
-    private lateinit var other: DesignerResponse
+    private lateinit var own: DesignerResult
+    private lateinit var other: DesignerResult
     private lateinit var designer: UsernamePasswordAuthenticationToken
     private fun identity(user: AuthUser) = UsernamePasswordAuthenticationToken.authenticated(
         user, null, listOf(SimpleGrantedAuthority("ROLE_${user.role.name}")))
@@ -61,8 +61,8 @@ class DesignerAccessIntegrationTests {
         TestSecurityContextHolder.clearContext()
         persistSessionAdmin(context, adminId)
         mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
-        own = acting { designers.createDesigner(CreateDesignerRequest("own-${UUID.randomUUID()}", "intro", DesignerMajorType.VISUAL, "Own Name")) }
-        other = acting { designers.createDesigner(CreateDesignerRequest("other-${UUID.randomUUID()}", "intro", DesignerMajorType.VISUAL, "Other Name")) }
+        own = acting { designers.createDesigner("own-${UUID.randomUUID()}", "intro", DesignerMajorType.VISUAL, "Own Name") }
+        other = acting { designers.createDesigner("other-${UUID.randomUUID()}", "intro", DesignerMajorType.VISUAL, "Other Name") }
         val name = "designer-${UUID.randomUUID()}"
         acting { accounts.create(name, own.id, Instant.now().plusSeconds(86400)) }
         val id = jdbc.queryForObject("select id from users where username = ? and deleted_at is null", UUID::class.java, name)!!
@@ -71,8 +71,7 @@ class DesignerAccessIntegrationTests {
     @AfterEach fun clear() = TestSecurityContextHolder.clearContext()
 
     @Test fun `ADMIN lists show stored views while DESIGNER receives no view counts`() {
-        val project = acting { projects.create(CreateProjectRequest(own.id, "views-${UUID.randomUUID()}",
-            ProjectType.VISUAL, emptyList(), "body"), adminId) }
+        val project = acting { projects.create(own.id, "views-${UUID.randomUUID()}", ProjectType.VISUAL, emptyList(), "body", emptyList(), null, null, null, adminId) }
         jdbc.update("update designers set views = 42 where id = ?", own.id)
         jdbc.update("update projects set views = 17 where id = ?", project.id)
         val earlier = jdbc.queryForObject("""select count(*) from designers where deleted_at is null
@@ -162,8 +161,7 @@ class DesignerAccessIntegrationTests {
         try {
             mvc.perform(get(url).with(anonymous())).andExpect(status().isOk)
         } finally { java.nio.file.Files.deleteIfExists(java.nio.file.Path.of("uploads", url.substringAfterLast('/'))) }
-        val otherProject = acting { projects.create(CreateProjectRequest(other.id, "other-project-${UUID.randomUUID()}",
-            ProjectType.VISUAL, emptyList(), "body"), adminId) }
+        val otherProject = acting { projects.create(other.id, "other-project-${UUID.randomUUID()}", ProjectType.VISUAL, emptyList(), "body", emptyList(), null, null, null, adminId) }
         val created = mvc.perform(post("/admin/projects").with(authentication(designer)).with(csrf())
             .param("title", "own-project-${UUID.randomUUID()}").param("type", "VISUAL").param("content", "body"))
             .andExpect(status().is3xxRedirection).andReturn().response.redirectedUrl!!
@@ -183,8 +181,7 @@ class DesignerAccessIntegrationTests {
         }
         acting(designer) {
             assertFailsWith<BusinessException> { projects.delete(otherProject.id, (designer.principal as AuthUser).id) }
-            assertFailsWith<BusinessException> { designers.updateDesigner(other.id,
-                UpdateDesignerRequest(other.name, "body", other.majorType, "Updated")) }
+            assertFailsWith<BusinessException> { designers.updateDesigner(other.id, other.name, "body", other.majorType, "Updated") }
         }
         mvc.perform(post(created).with(authentication(designer)).with(csrf()).param("title", "updated-${UUID.randomUUID()}")
             .param("type", "DS").param("content", "Updated")).andExpect(status().is3xxRedirection)

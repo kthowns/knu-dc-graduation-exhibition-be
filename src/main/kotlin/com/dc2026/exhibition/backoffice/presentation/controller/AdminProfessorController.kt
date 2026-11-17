@@ -6,7 +6,7 @@ import com.dc2026.exhibition.common.exception.BusinessException
 import com.dc2026.exhibition.common.model.AuthUser
 import com.dc2026.exhibition.professor.application.service.ProfessorService
 import com.dc2026.exhibition.professor.domain.model.ProfessorContactType
-import com.dc2026.exhibition.professor.presentation.dto.*
+import com.dc2026.exhibition.professor.application.dto.*
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -52,7 +52,7 @@ class AdminProfessorController(private val service: ProfessorService) {
     fun create(@Valid @ModelAttribute("form") form: ProfessorForm, errors: BindingResult,
                model: Model, redirect: RedirectAttributes): String {
         if (errors.hasErrors()) return formPage(null, model)
-        val professor = service.create(CreateProfessorRequest(form.name, form.campus, form.labAddress, form.profileImageUrl, form.primaryMajor, form.secondaryMajor))
+        val professor = service.create(form.name, form.campus, form.labAddress, form.profileImageUrl, form.primaryMajor, form.secondaryMajor)
         redirect.addFlashAttribute("message", "교수를 등록했습니다. 연락처를 추가할 수 있습니다.")
         return "redirect:/admin/professors/${professor.id}"
     }
@@ -60,7 +60,7 @@ class AdminProfessorController(private val service: ProfessorService) {
     fun update(@PathVariable id: UUID, @Valid @ModelAttribute("form") form: ProfessorForm,
                errors: BindingResult, model: Model, redirect: RedirectAttributes): String {
         if (errors.hasErrors()) return formPage(id, model)
-        service.update(id, UpdateProfessorRequest(form.name, form.campus, form.labAddress, form.profileImageUrl, form.primaryMajor, form.secondaryMajor))
+        service.update(id, form.name, form.campus, form.labAddress, form.profileImageUrl, form.primaryMajor, form.secondaryMajor)
         redirect.addFlashAttribute("message", "교수 정보를 저장했습니다.")
         return "redirect:/admin/professors/$id"
     }
@@ -79,13 +79,13 @@ class AdminProfessorController(private val service: ProfessorService) {
     @PostMapping("/{id}/contacts")
     fun createContact(@PathVariable id: UUID, @Valid @ModelAttribute form: ProfessorContactForm,
                       errors: BindingResult, redirect: RedirectAttributes): String = changeContact(id, errors, redirect) {
-        service.createContact(id, CreateProfessorContactRequest(requireNotNull(form.contactType), form.contactValue))
+        service.createContact(id, requireNotNull(form.contactType), form.contactValue)
     }
     @PostMapping("/{id}/contacts/{contactId}")
     fun updateContact(@PathVariable id: UUID, @PathVariable contactId: UUID,
                       @Valid @ModelAttribute form: ProfessorContactForm,
                       errors: BindingResult, redirect: RedirectAttributes): String = changeContact(id, errors, redirect) {
-        service.updateContact(id, contactId, UpdateProfessorContactRequest(requireNotNull(form.contactType), form.contactValue))
+        service.updateContact(id, contactId, requireNotNull(form.contactType), form.contactValue)
     }
     @PostMapping("/{id}/contacts/{contactId}/delete")
     fun deleteContact(@PathVariable id: UUID, @PathVariable contactId: UUID,
@@ -104,7 +104,7 @@ class AdminProfessorController(private val service: ProfessorService) {
         }
         return "redirect:/admin/professors/$id"
     }
-    private fun formPage(id: UUID?, model: Model, loadedProfessor: ProfessorResponse? = null): String {
+    private fun formPage(id: UUID?, model: Model, loadedProfessor: ProfessorResult? = null): String {
         model.addAttribute("pageTitle", if (id == null) "교수 등록" else "교수 수정")
         model.addAttribute("professor", loadedProfessor ?: id?.let(service::getProfessor))
         return "admin/professors/form"

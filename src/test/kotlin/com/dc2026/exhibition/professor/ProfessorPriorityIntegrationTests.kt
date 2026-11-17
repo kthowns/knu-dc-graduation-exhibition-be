@@ -3,9 +3,7 @@ package com.dc2026.exhibition.professor
 import com.dc2026.exhibition.auth.domain.model.UserRole
 import com.dc2026.exhibition.common.model.AuthUser
 import com.dc2026.exhibition.professor.application.service.ProfessorService
-import com.dc2026.exhibition.professor.presentation.dto.CreateProfessorRequest
-import com.dc2026.exhibition.professor.presentation.dto.ProfessorResponse
-import com.dc2026.exhibition.professor.presentation.dto.UpdateProfessorRequest
+import com.dc2026.exhibition.professor.application.dto.ProfessorResult
 import com.dc2026.exhibition.common.exception.BusinessException
 import org.springframework.mock.web.MockMultipartFile
 import tools.jackson.databind.json.JsonMapper
@@ -64,7 +62,7 @@ class ProfessorPriorityIntegrationTests {
         SecurityContextHolder.getContext().authentication = admin()
         return try { action() } finally { TestSecurityContextHolder.clearContext() }
     }
-    private fun create(campus: String) = asAdmin { service.create(CreateProfessorRequest("교수-${UUID.randomUUID()}", campus, "연구실", primaryMajor = "Design")) }
+    private fun create(campus: String) = asAdmin { service.create("교수-${UUID.randomUUID()}", campus, "연구실", null, "Design", null) }
 
     @Test fun `new professors append automatically and arrows swap without duplicate priorities`() {
         val campus = UUID.randomUUID().toString()
@@ -115,7 +113,7 @@ class ProfessorPriorityIntegrationTests {
         val start = CountDownLatch(1)
         val pool = Executors.newFixedThreadPool(2)
         try {
-            val requests = (1..2).map { pool.submit<ProfessorResponse> {
+            val requests = (1..2).map { pool.submit<ProfessorResult> {
                 ready.countDown()
                 check(start.await(10, TimeUnit.SECONDS))
                 create(campus)
@@ -148,12 +146,12 @@ class ProfessorPriorityIntegrationTests {
             assertTrue(html.contains("profile-preview"))
             val json = mvc.perform(get("/api/v1/professors/$id")).andExpect(status().isOk).andReturn().response.contentAsString
             assertTrue(json.contains(url))
-            asAdmin { service.update(id, UpdateProfessorRequest(professor.name, professor.campus, professor.labAddress, "https://images.example.com/replaced.png", "Design")) }
+            asAdmin { service.update(id, professor.name, professor.campus, professor.labAddress, "https://images.example.com/replaced.png", "Design", null) }
             assertEquals("https://images.example.com/replaced.png", service.getProfessor(id).profileImageUrl)
             assertFailsWith<BusinessException> {
-                asAdmin { service.update(id, UpdateProfessorRequest(professor.name, professor.campus, professor.labAddress, "javascript:alert(1)", "Design")) }
+                asAdmin { service.update(id, professor.name, professor.campus, professor.labAddress, "javascript:alert(1)", "Design", null) }
             }
-            asAdmin { service.update(id, UpdateProfessorRequest(professor.name, professor.campus, professor.labAddress, "", "Design")) }
+            asAdmin { service.update(id, professor.name, professor.campus, professor.labAddress, "", "Design", null) }
             assertNull(service.getProfessor(id).profileImageUrl)
             assertEquals(professor.priority, service.getProfessor(id).priority)
         } finally { Files.deleteIfExists(Path.of("uploads", url.substringAfterLast('/'))) }

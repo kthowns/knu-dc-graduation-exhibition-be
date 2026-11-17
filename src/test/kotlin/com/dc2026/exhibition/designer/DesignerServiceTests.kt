@@ -7,7 +7,7 @@ import com.dc2026.exhibition.common.exception.CommonErrorCode
 import com.dc2026.exhibition.designer.application.repository.DesignerRepository
 import com.dc2026.exhibition.designer.application.service.DesignerService
 import com.dc2026.exhibition.designer.domain.entity.Designer
-import com.dc2026.exhibition.designer.presentation.dto.DesignerDetailResponse
+import com.dc2026.exhibition.designer.application.dto.DesignerDetailResult
 import com.dc2026.exhibition.project.application.service.DesignerProjectDeletion
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.*
@@ -24,7 +24,7 @@ class DesignerServiceTests {
     private val designerId = UUID.randomUUID()
 
     @Test fun `backoffice detail includes ownership in the data query`() {
-        val detail = mock(DesignerDetailResponse::class.java)
+        val detail = mock(DesignerDetailResult::class.java)
         `when`(access.queryDesignerId()).thenReturn(designerId)
         `when`(repository.findDetailResponse(designerId, designerId)).thenReturn(detail)
 

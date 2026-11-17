@@ -4,7 +4,7 @@ import com.dc2026.exhibition.commonimage.application.repository.CommonImageRepos
 import com.dc2026.exhibition.commonimage.domain.entity.CommonImage
 import com.dc2026.exhibition.commonimage.domain.model.CommonImageType
 import com.dc2026.exhibition.commonimage.domain.entity.QCommonImage.commonImage
-import com.dc2026.exhibition.commonimage.presentation.dto.CommonImageResponse
+import com.dc2026.exhibition.commonimage.application.dto.CommonImageResult
 import com.querydsl.core.types.Projections
 import com.querydsl.jpa.impl.JPAQueryFactory
 import jakarta.persistence.EntityManager
@@ -21,10 +21,10 @@ class CommonImageRepositoryImpl(
     private val em: EntityManager,
     private val images: CommonImageJpaRepository
 ) : CommonImageRepository {
-    private val projection = Projections.constructor(CommonImageResponse::class.java,
+    private val projection = Projections.constructor(CommonImageResult::class.java,
         commonImage.id, commonImage.name, commonImage.url, commonImage.type, commonImage.priority, commonImage.createdAt)
 
-    override fun findResponses(type: CommonImageType, pageable: Pageable): PageImpl<CommonImageResponse> {
+    override fun findResponses(type: CommonImageType, pageable: Pageable): PageImpl<CommonImageResult> {
         val predicate = commonImage.deletedAt.isNull.and(commonImage.type.eq(type))
         val content = query.select(projection).from(commonImage).where(predicate)
             .orderBy(commonImage.priority.asc()).offset(pageable.offset).limit(pageable.pageSize.toLong()).fetch()
@@ -32,7 +32,7 @@ class CommonImageRepositoryImpl(
         return PageImpl(content, pageable, total)
     }
 
-    override fun findResponse(id: UUID): CommonImageResponse? = query.select(projection).from(commonImage)
+    override fun findResponse(id: UUID): CommonImageResult? = query.select(projection).from(commonImage)
         .where(commonImage.id.eq(id), commonImage.deletedAt.isNull).fetchOne()
 
     override fun findActive(id: UUID): CommonImage? = query.selectFrom(commonImage)

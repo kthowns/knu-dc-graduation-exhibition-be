@@ -1,6 +1,7 @@
 package com.dc2026.exhibition.auth.infrastructure.jwt
 
 import com.dc2026.exhibition.auth.domain.model.UserRole
+import com.dc2026.exhibition.auth.application.port.AccessTokenGenerator
 import com.dc2026.exhibition.common.model.AuthUser
 import io.jsonwebtoken.Claims
 import io.jsonwebtoken.ExpiredJwtException
@@ -21,8 +22,8 @@ private val log: Logger = LoggerFactory.getLogger(JwtProvider::class.java)
 @Component
 class JwtProvider(
     private val properties: JwtProperties
-) {
-    fun generateAccessToken(userId: UUID, role: UserRole): String {
+) : AccessTokenGenerator {
+    override fun generateAccessToken(userId: UUID, role: UserRole): String {
         return Jwts.builder()
             .subject(userId.toString())
             .claim("role", role.name)

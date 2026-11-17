@@ -7,22 +7,22 @@ import com.dc2026.exhibition.designer.domain.model.DesignerMajorType
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import java.util.UUID
-import com.dc2026.exhibition.designer.presentation.dto.DesignerResponse
-import com.dc2026.exhibition.designer.presentation.dto.DesignerDetailResponse
-import com.dc2026.exhibition.designer.presentation.dto.DesignerSummaryResponse
-import com.dc2026.exhibition.designer.presentation.dto.DesignerContactResponse
-import com.dc2026.exhibition.designer.presentation.dto.DesignerIconResponse
-import com.dc2026.exhibition.designer.presentation.dto.DesignerOptionResponse
+import com.dc2026.exhibition.designer.application.dto.DesignerResult
+import com.dc2026.exhibition.designer.application.dto.DesignerDetailResult
+import com.dc2026.exhibition.designer.application.dto.DesignerSummaryResult
+import com.dc2026.exhibition.designer.application.dto.DesignerContactResult
+import com.dc2026.exhibition.designer.application.dto.DesignerIconResult
+import com.dc2026.exhibition.designer.application.dto.DesignerOptionResult
 
 interface DesignerRepository {
-    fun findOptions(designerId: UUID? = null): List<DesignerOptionResponse>
-    fun findSummaries(pageable: Pageable, majorType: DesignerMajorType?, keyword: String? = null): Page<DesignerSummaryResponse>
-    fun findResponses(pageable: Pageable, majorType: DesignerMajorType?): Page<DesignerResponse>
-    fun findResponse(id: UUID): DesignerResponse?
-    fun findDetailResponse(id: UUID, designerId: UUID? = null): DesignerDetailResponse?
+    fun findOptions(designerId: UUID? = null): List<DesignerOptionResult>
+    fun findSummaries(pageable: Pageable, majorType: DesignerMajorType?, keyword: String? = null): Page<DesignerSummaryResult>
+    fun findResponses(pageable: Pageable, majorType: DesignerMajorType?): Page<DesignerResult>
+    fun findResponse(id: UUID): DesignerResult?
+    fun findDetailResponse(id: UUID, designerId: UUID? = null): DesignerDetailResult?
     fun incrementViews(id: UUID): Long
-    fun findContactResponses(designerId: UUID): List<DesignerContactResponse>?
-    fun findIconResponses(designerId: UUID): List<DesignerIconResponse>?
+    fun findContactResponses(designerId: UUID): List<DesignerContactResult>?
+    fun findIconResponses(designerId: UUID): List<DesignerIconResult>?
     fun findActiveForUpdate(id: UUID): Designer?
     fun exists(name: String, majorType: DesignerMajorType, excludingId: UUID? = null): Boolean
     fun saveAndFlush(designer: Designer): Designer

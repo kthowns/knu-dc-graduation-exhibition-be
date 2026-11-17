@@ -10,9 +10,7 @@ import com.dc2026.exhibition.project.application.repository.ProjectRepository
 import com.dc2026.exhibition.project.application.service.ProjectService
 import com.dc2026.exhibition.project.domain.entity.Project
 import com.dc2026.exhibition.project.domain.model.ProjectType
-import com.dc2026.exhibition.project.presentation.dto.CreateProjectRequest
-import com.dc2026.exhibition.project.presentation.dto.UpdateProjectRequest
-import com.dc2026.exhibition.project.presentation.dto.ProjectDetailResponse
+import com.dc2026.exhibition.project.application.dto.ProjectDetailResult
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.*
 import java.util.UUID
@@ -88,7 +86,7 @@ class ProjectServiceTests {
 
     @Test fun `backoffice detail query passes owner scope to its data query`() {
         val designerId = UUID.randomUUID()
-        val detail = mock(com.dc2026.exhibition.project.presentation.dto.ProjectDetailResponse::class.java)
+        val detail = mock(com.dc2026.exhibition.project.application.dto.ProjectDetailResult::class.java)
         `when`(access.queryDesignerId()).thenReturn(designerId)
         `when`(repository.findDetailResponse(projectId, designerId)).thenReturn(detail)
 
@@ -131,7 +129,7 @@ class ProjectServiceTests {
         doThrow(BusinessException(CommonErrorCode.FORBIDDEN)).`when`(access).requireDesigner(designerId)
 
         assertEquals(CommonErrorCode.FORBIDDEN, assertFailsWith<BusinessException> {
-            service.create(CreateProjectRequest(designerId, "Title", ProjectType.VISUAL, emptyList(), "Body"), actorId)
+            service.create(designerId, "Title", ProjectType.VISUAL, emptyList(), "Body", emptyList(), null, null, null, actorId)
         }.errorCode)
 
         val order = inOrder(designers, access)
@@ -148,7 +146,7 @@ class ProjectServiceTests {
         doThrow(BusinessException(CommonErrorCode.FORBIDDEN)).`when`(access).requireDesigner(designerId)
 
         assertEquals(CommonErrorCode.FORBIDDEN, assertFailsWith<BusinessException> {
-            service.update(projectId, UpdateProjectRequest("Title", ProjectType.VISUAL, emptyList(), "Body"), actorId)
+            service.update(projectId, "Title", ProjectType.VISUAL, emptyList(), "Body", emptyList(), null, null, null, actorId)
         }.errorCode)
 
         verify(repository).findDesignerForUpdate(projectId)
@@ -163,12 +161,10 @@ class ProjectServiceTests {
 
         for (url in invalidUrls) {
             assertEquals(CommonErrorCode.BAD_REQUEST, assertFailsWith<BusinessException> {
-                service.create(CreateProjectRequest(UUID.randomUUID(), "Title", ProjectType.VISUAL,
-                    emptyList(), "Body", url = url), actorId)
+                service.create(UUID.randomUUID(), "Title", ProjectType.VISUAL, emptyList(), "Body", emptyList(), null, null, url, actorId)
             }.errorCode)
             assertEquals(CommonErrorCode.BAD_REQUEST, assertFailsWith<BusinessException> {
-                service.update(projectId, UpdateProjectRequest("Title", ProjectType.VISUAL,
-                    emptyList(), "Body", url = url), actorId)
+                service.update(projectId, "Title", ProjectType.VISUAL, emptyList(), "Body", emptyList(), null, null, url, actorId)
             }.errorCode)
         }
         verifyNoInteractions(repository, designers, access, usage)
@@ -177,20 +173,19 @@ class ProjectServiceTests {
     @Test fun `update trims a shortcut URL and clears it when blank or omitted`() {
         val designer = mock(Designer::class.java)
         val project = mock(Project::class.java)
-        val detail = mock(ProjectDetailResponse::class.java)
+        val detail = mock(ProjectDetailResult::class.java)
         `when`(designer.id).thenReturn(UUID.randomUUID())
         `when`(project.id).thenReturn(projectId)
         `when`(project.designer).thenReturn(designer)
         `when`(repository.findDesignerForUpdate(projectId)).thenReturn(designer)
         `when`(repository.findActiveForUpdate(projectId)).thenReturn(project)
         `when`(repository.findDetailResponse(projectId)).thenReturn(detail)
-        val request = UpdateProjectRequest("Title", ProjectType.VISUAL, emptyList(), "Body")
         val maxLengthUrl = "https://example.com/".let { it + "a".repeat(255 - it.length) }
 
         for ((input, expected) in listOf(" https://example.com/work?q=1#demo " to "https://example.com/work?q=1#demo",
             "http://example.com" to "http://example.com", maxLengthUrl to maxLengthUrl, "   " to null, null to null)) {
             clearInvocations(project)
-            assertEquals(detail, service.update(projectId, request.copy(url = input), actorId))
+            assertEquals(detail, service.update(projectId, "Title", ProjectType.VISUAL, emptyList(), "Body", emptyList(), null, null, input, actorId))
             verify(project).url = expected
         }
     }

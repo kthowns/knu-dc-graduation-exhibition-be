@@ -4,7 +4,7 @@ import com.dc2026.exhibition.backoffice.presentation.dto.CommitteeTeamForm
 import com.dc2026.exhibition.backoffice.presentation.dto.CommitteeMemberForm
 import com.dc2026.exhibition.committee.application.service.CommitteeService
 import com.dc2026.exhibition.committee.domain.model.CommitteeMemberType
-import com.dc2026.exhibition.committee.presentation.dto.*
+import com.dc2026.exhibition.committee.application.dto.*
 import com.dc2026.exhibition.common.exception.BusinessException
 import com.dc2026.exhibition.common.model.AuthUser
 import jakarta.validation.Valid
@@ -41,7 +41,7 @@ class AdminCommitteeController(private val service: CommitteeService) {
     fun createTeam(@Valid @ModelAttribute form: CommitteeTeamForm, errors: BindingResult,
                    redirect: RedirectAttributes): String {
         if (errors.hasErrors()) return invalid(errors, redirect, "/admin/committee-teams")
-        val team = service.createTeam(CreateCommitteeTeamRequest(form.name))
+        val team = service.createTeam(form.name)
         redirect.addFlashAttribute("message", "팀을 등록했습니다.")
         return "redirect:/admin/committee-teams/${team.id}"
     }
@@ -50,7 +50,7 @@ class AdminCommitteeController(private val service: CommitteeService) {
     fun updateTeam(@PathVariable id: UUID, @Valid @ModelAttribute form: CommitteeTeamForm,
                    errors: BindingResult, redirect: RedirectAttributes): String {
         if (errors.hasErrors()) return invalid(errors, redirect, "/admin/committee-teams/$id")
-        service.updateTeam(id, UpdateCommitteeTeamRequest(form.name))
+        service.updateTeam(id, form.name)
         return saved(id, redirect)
     }
 
@@ -66,7 +66,7 @@ class AdminCommitteeController(private val service: CommitteeService) {
     fun createMember(@PathVariable id: UUID, @Valid @ModelAttribute form: CommitteeMemberForm,
                      errors: BindingResult, redirect: RedirectAttributes): String {
         if (errors.hasErrors()) return invalid(errors, redirect, "/admin/committee-teams/$id")
-        service.createMember(id, CreateCommitteeMemberRequest(form.name, requireNotNull(form.type)))
+        service.createMember(id, form.name, requireNotNull(form.type))
         return saved(id, redirect)
     }
 
@@ -75,7 +75,7 @@ class AdminCommitteeController(private val service: CommitteeService) {
                      @Valid @ModelAttribute form: CommitteeMemberForm, errors: BindingResult,
                      redirect: RedirectAttributes): String {
         if (errors.hasErrors()) return invalid(errors, redirect, "/admin/committee-teams/$id")
-        service.updateMember(id, memberId, UpdateCommitteeMemberRequest(form.name, requireNotNull(form.type)))
+        service.updateMember(id, memberId, form.name, requireNotNull(form.type))
         return saved(id, redirect)
     }
 

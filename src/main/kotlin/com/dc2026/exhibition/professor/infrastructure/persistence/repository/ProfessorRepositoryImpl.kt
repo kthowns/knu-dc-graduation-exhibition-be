@@ -5,8 +5,8 @@ import com.dc2026.exhibition.professor.domain.entity.Professor
 import com.dc2026.exhibition.professor.domain.entity.ProfessorContact
 import com.dc2026.exhibition.professor.domain.entity.QProfessor.professor
 import com.dc2026.exhibition.professor.domain.entity.QProfessorContact.professorContact
-import com.dc2026.exhibition.professor.presentation.dto.ProfessorResponse
-import com.dc2026.exhibition.professor.presentation.dto.ProfessorContactResponse
+import com.dc2026.exhibition.professor.application.dto.ProfessorResult
+import com.dc2026.exhibition.professor.application.dto.ProfessorContactResult
 import com.querydsl.core.types.Projections
 import com.querydsl.core.group.GroupBy
 import com.querydsl.jpa.impl.JPAQueryFactory
@@ -26,16 +26,16 @@ class ProfessorRepositoryImpl(
     private val professors: ProfessorJpaRepository,
     private val contacts: ProfessorContactJpaRepository
 ) : ProfessorRepository {
-    private val contactProjection = Projections.constructor(ProfessorContactResponse::class.java,
+    private val contactProjection = Projections.constructor(ProfessorContactResult::class.java,
         professorContact.id, professorContact.professor.id, professorContact.type, professorContact.value, professorContact.createdAt)
-    private val professorProjection = Projections.constructor(ProfessorResponse::class.java,
+    private val professorProjection = Projections.constructor(ProfessorResult::class.java,
         professor.id, professor.name, professor.campus, professor.labAddress, GroupBy.list(contactProjection.skipNulls()),
         professor.createdAt, professor.priority, professor.profileImageUrl, professor.primaryMajor, professor.secondaryMajor)
 
     private fun responseQuery() = query.from(professor)
         .leftJoin(professorContact).on(professorContact.professor.id.eq(professor.id), professorContact.deletedAt.isNull)
 
-    override fun findResponses(pageable: Pageable, campus: String?): PageImpl<ProfessorResponse> {
+    override fun findResponses(pageable: Pageable, campus: String?): PageImpl<ProfessorResult> {
         val predicate = professor.deletedAt.isNull.and(campus?.let(professor.campus::eq))
         val ids = query.select(professor.id).from(professor).where(predicate)
             .orderBy(professor.priority.asc(), professor.createdAt.desc(), professor.id.desc())
@@ -49,12 +49,12 @@ class ProfessorRepositoryImpl(
         return PageImpl(content, pageable, count)
     }
 
-    override fun findResponse(id: UUID): ProfessorResponse? = responseQuery()
+    override fun findResponse(id: UUID): ProfessorResult? = responseQuery()
         .where(professor.id.eq(id), professor.deletedAt.isNull)
         .orderBy(professorContact.createdAt.desc(), professorContact.id.desc())
         .transform(GroupBy.groupBy(professor.id).`as`(professorProjection))[id]
 
-    override fun findContactResponses(professorId: UUID): List<ProfessorContactResponse>? = responseQuery()
+    override fun findContactResponses(professorId: UUID): List<ProfessorContactResult>? = responseQuery()
         .where(professor.id.eq(professorId), professor.deletedAt.isNull)
         .orderBy(professorContact.createdAt.desc(), professorContact.id.desc())
         .transform(GroupBy.groupBy(professor.id).`as`(GroupBy.list(contactProjection.skipNulls())))[professorId]

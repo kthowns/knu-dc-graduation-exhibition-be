@@ -4,10 +4,10 @@ import com.dc2026.exhibition.common.dto.ApiResponse
 import com.dc2026.exhibition.common.dto.PageResponse
 import com.dc2026.exhibition.designer.application.service.DesignerService
 import com.dc2026.exhibition.designer.domain.model.DesignerMajorType
-import com.dc2026.exhibition.designer.presentation.dto.DesignerContactResponse
-import com.dc2026.exhibition.designer.presentation.dto.DesignerIconResponse
-import com.dc2026.exhibition.designer.presentation.dto.DesignerDetailResponse
-import com.dc2026.exhibition.designer.presentation.dto.DesignerSummaryResponse
+import com.dc2026.exhibition.designer.application.dto.DesignerContactResult
+import com.dc2026.exhibition.designer.application.dto.DesignerIconResult
+import com.dc2026.exhibition.designer.application.dto.DesignerDetailResult
+import com.dc2026.exhibition.designer.application.dto.DesignerSummaryResult
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -29,28 +29,28 @@ class DesignerController(
         @RequestParam(required = false) majorType: DesignerMajorType?,
         @RequestParam(required = false) keyword: String?,
         @RequestParam(defaultValue = "name,asc") sort: String
-    ): ResponseEntity<ApiResponse<PageResponse<DesignerSummaryResponse>>> {
+    ): ResponseEntity<ApiResponse<PageResponse<DesignerSummaryResult>>> {
         return ApiResponse.ok(data = designerService.getDesignerSummaries(page, size, majorType, keyword, sort))
     }
 
     @GetMapping("/{designerId}")
     fun getDesigner(
         @PathVariable designerId: UUID
-    ): ResponseEntity<ApiResponse<DesignerDetailResponse>> {
+    ): ResponseEntity<ApiResponse<DesignerDetailResult>> {
         return ApiResponse.ok(data = designerService.getPublicDesigner(designerId))
     }
 
     @GetMapping("/{designerId}/contacts")
     fun getDesignerContacts(
         @PathVariable designerId: UUID
-    ): ResponseEntity<ApiResponse<List<DesignerContactResponse>>> {
+    ): ResponseEntity<ApiResponse<List<DesignerContactResult>>> {
         return ApiResponse.ok(data = designerService.getDesignerContacts(designerId))
     }
 
     @GetMapping("/{designerId}/icons")
     fun getDesignerIcons(
         @PathVariable designerId: UUID
-    ): ResponseEntity<ApiResponse<List<DesignerIconResponse>>> {
+    ): ResponseEntity<ApiResponse<List<DesignerIconResult>>> {
         return ApiResponse.ok(data = designerService.getDesignerIcons(designerId))
     }
 }

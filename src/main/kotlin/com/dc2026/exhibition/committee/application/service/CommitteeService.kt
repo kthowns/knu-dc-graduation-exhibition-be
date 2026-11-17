@@ -3,9 +3,9 @@ package com.dc2026.exhibition.committee.application.service
 import com.dc2026.exhibition.committee.application.repository.CommitteeRepository
 import com.dc2026.exhibition.committee.domain.exception.CommitteeErrorCode
 import com.dc2026.exhibition.committee.domain.model.CommitteeMemberType
-import com.dc2026.exhibition.committee.entity.Committee
-import com.dc2026.exhibition.committee.entity.CommitteeTeam
-import com.dc2026.exhibition.committee.presentation.dto.*
+import com.dc2026.exhibition.committee.domain.entity.Committee
+import com.dc2026.exhibition.committee.domain.entity.CommitteeTeam
+import com.dc2026.exhibition.committee.application.dto.*
 import com.dc2026.exhibition.common.exception.BusinessException
 import com.dc2026.exhibition.common.exception.CommonErrorCode
 import org.springframework.dao.DataIntegrityViolationException
@@ -17,26 +17,26 @@ import java.util.UUID
 @Service
 @Transactional(readOnly = true)
 class CommitteeService(private val repository: CommitteeRepository) {
-    fun getTeams(): List<CommitteeTeamResponse> = repository.findTeamResponses()
+    fun getTeams(): List<CommitteeTeamResult> = repository.findTeamResponses()
 
-    fun getTeam(id: UUID): CommitteeTeamResponse = repository.findTeamResponse(id) ?: notFound()
-    fun getMembers(teamId: UUID): List<CommitteeMemberResponse> {
+    fun getTeam(id: UUID): CommitteeTeamResult = repository.findTeamResponse(id) ?: notFound()
+    fun getMembers(teamId: UUID): List<CommitteeMemberResult> {
         return repository.findMemberResponses(teamId) ?: notFound()
     }
 
     @Transactional @PreAuthorize("hasRole('ADMIN')")
-    fun createTeam(request: CreateCommitteeTeamRequest): CommitteeTeamResponse {
-        validateName(request.name)
-        checkTeamName(request.name)
-        return persist { repository.saveAndFlush(CommitteeTeam(request.name)).response(emptyList()) }
+    fun createTeam(name: String): CommitteeTeamResult {
+        validateName(name)
+        checkTeamName(name)
+        return persist { repository.saveAndFlush(CommitteeTeam(name)).response(emptyList()) }
     }
 
     @Transactional @PreAuthorize("hasRole('ADMIN')")
-    fun updateTeam(id: UUID, request: UpdateCommitteeTeamRequest): CommitteeTeamResponse {
+    fun updateTeam(id: UUID, name: String): CommitteeTeamResult {
         val team = activeTeamForUpdate(id)
-        validateName(request.name)
-        checkTeamName(request.name, id)
-        team.name = request.name
+        validateName(name)
+        checkTeamName(name, id)
+        team.name = name
         persist { repository.flush() }
         return repository.findTeamResponse(id) ?: notFound()
     }
@@ -49,21 +49,21 @@ class CommitteeService(private val repository: CommitteeRepository) {
     }
 
     @Transactional @PreAuthorize("hasRole('ADMIN')")
-    fun createMember(teamId: UUID, request: CreateCommitteeMemberRequest): CommitteeMemberResponse {
+    fun createMember(teamId: UUID, name: String, type: CommitteeMemberType): CommitteeMemberResult {
         val team = activeTeamForUpdate(teamId)
-        validateName(request.name)
-        checkMember(teamId, request.name, request.type)
-        return persist { repository.saveAndFlush(Committee(team, request.name, request.type)).response() }
+        validateName(name)
+        checkMember(teamId, name, type)
+        return persist { repository.saveAndFlush(Committee(team, name, type)).response() }
     }
 
     @Transactional @PreAuthorize("hasRole('ADMIN')")
-    fun updateMember(teamId: UUID, memberId: UUID, request: UpdateCommitteeMemberRequest): CommitteeMemberResponse {
+    fun updateMember(teamId: UUID, memberId: UUID, name: String, type: CommitteeMemberType): CommitteeMemberResult {
         activeTeamForUpdate(teamId)
         val member = repository.findActiveMember(teamId, memberId) ?: notFound()
-        validateName(request.name)
-        checkMember(teamId, request.name, request.type, memberId)
-        member.name = request.name
-        member.type = request.type
+        validateName(name)
+        checkMember(teamId, name, type, memberId)
+        member.name = name
+        member.type = type
         persist { repository.flush() }
         return member.response()
     }
@@ -105,10 +105,10 @@ class CommitteeService(private val repository: CommitteeRepository) {
     }
 
     private fun notFound(): Nothing = throw BusinessException(CommonErrorCode.RESOURCE_NOT_FOUND)
-    private fun CommitteeTeam.response(members: List<Committee>) = CommitteeTeamResponse(
+    private fun CommitteeTeam.response(members: List<Committee>) = CommitteeTeamResult(
         requireNotNull(id), name, members.map { it.response() }, requireNotNull(createdAt)
     )
-    private fun Committee.response() = CommitteeMemberResponse(
+    private fun Committee.response() = CommitteeMemberResult(
         requireNotNull(id), requireNotNull(committeeTeam.id), name, type, requireNotNull(createdAt)
     )
 }

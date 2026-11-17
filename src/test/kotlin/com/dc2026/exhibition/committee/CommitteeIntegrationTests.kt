@@ -6,7 +6,7 @@ import com.dc2026.exhibition.common.exception.BusinessException
 import com.dc2026.exhibition.committee.application.service.CommitteeService
 import com.dc2026.exhibition.committee.domain.exception.CommitteeErrorCode
 import com.dc2026.exhibition.committee.domain.model.CommitteeMemberType
-import com.dc2026.exhibition.committee.presentation.dto.*
+import com.dc2026.exhibition.committee.application.dto.*
 import com.dc2026.exhibition.support.PostgreSqlTestConfiguration
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -57,9 +57,9 @@ class CommitteeIntegrationTests {
         SecurityContextHolder.getContext().authentication = admin()
         return try { action() } finally { SecurityContextHolder.clearContext() }
     }
-    private fun team() = asAdmin { service.createTeam(CreateCommitteeTeamRequest(name())) }
+    private fun team() = asAdmin { service.createTeam(name()) }
     private fun member(teamId: UUID, name: String, type: CommitteeMemberType = CommitteeMemberType.MEMBER) =
-        asAdmin { service.createMember(teamId, CreateCommitteeMemberRequest(name, type)) }
+        asAdmin { service.createMember(teamId, name, type) }
     private fun mutate(path: String, vararg fields: Pair<String, String>) = mvc.perform(
         post(path).with(authentication(admin())).with(csrf()).apply { fields.forEach { param(it.first, it.second) } }
     ).andExpect(status().is3xxRedirection).andReturn()
@@ -95,7 +95,7 @@ class CommitteeIntegrationTests {
     @Test fun `only active names are unique and deleted names can be recreated or reused on update`() {
         val original = team()
         assertEquals(CommitteeErrorCode.DUPLICATE_TEAM, assertFailsWith<BusinessException> {
-            asAdmin { service.createTeam(CreateCommitteeTeamRequest(original.name)) }
+            asAdmin { service.createTeam(original.name) }
         }.errorCode)
         val first = member(original.id, "동일 이름")
         assertEquals(CommitteeErrorCode.DUPLICATE_MEMBER, assertFailsWith<BusinessException> { member(original.id, first.name) }.errorCode)
@@ -104,14 +104,14 @@ class CommitteeIntegrationTests {
         assertNotEquals(first.id, replacement.id)
         val other = member(original.id, "다른 이름")
         asAdmin { service.deleteMember(original.id, replacement.id, actorId) }
-        asAdmin { service.updateMember(original.id, other.id, UpdateCommitteeMemberRequest(first.name, CommitteeMemberType.MEMBER)) }
+        asAdmin { service.updateMember(original.id, other.id, first.name, CommitteeMemberType.MEMBER) }
         asAdmin { service.deleteTeam(original.id, actorId) }
-        val recreated = asAdmin { service.createTeam(CreateCommitteeTeamRequest(original.name)) }
+        val recreated = asAdmin { service.createTeam(original.name) }
         assertNotEquals(original.id, recreated.id)
-        asAdmin { service.updateTeam(recreated.id, UpdateCommitteeTeamRequest(original.name)) }
+        asAdmin { service.updateTeam(recreated.id, original.name) }
         asAdmin { service.deleteTeam(recreated.id, actorId) }
         val another = team()
-        asAdmin { service.updateTeam(another.id, UpdateCommitteeTeamRequest(original.name)) }
+        asAdmin { service.updateTeam(another.id, original.name) }
         assertEquals(original.name, service.getTeam(another.id).name)
     }
 
@@ -123,11 +123,11 @@ class CommitteeIntegrationTests {
             member(team.id, "두 번째 팀장", CommitteeMemberType.LEADER)
         }.errorCode)
         assertEquals(CommitteeErrorCode.LEADER_EXISTS, assertFailsWith<BusinessException> {
-            asAdmin { service.updateMember(team.id, other.id, UpdateCommitteeMemberRequest(other.name, CommitteeMemberType.LEADER)) }
+            asAdmin { service.updateMember(team.id, other.id, other.name, CommitteeMemberType.LEADER) }
         }.errorCode)
-        asAdmin { service.updateMember(team.id, leader.id, UpdateCommitteeMemberRequest(leader.name, CommitteeMemberType.MEMBER)) }
+        asAdmin { service.updateMember(team.id, leader.id, leader.name, CommitteeMemberType.MEMBER) }
         assertTrue(service.getMembers(team.id).none { it.type == CommitteeMemberType.LEADER })
-        asAdmin { service.updateMember(team.id, other.id, UpdateCommitteeMemberRequest(other.name, CommitteeMemberType.LEADER)) }
+        asAdmin { service.updateMember(team.id, other.id, other.name, CommitteeMemberType.LEADER) }
         asAdmin { service.deleteMember(team.id, other.id, actorId) }
         member(team.id, other.name, CommitteeMemberType.LEADER)
         assertEquals(1, service.getMembers(team.id).count { it.type == CommitteeMemberType.LEADER })
@@ -188,10 +188,10 @@ class CommitteeIntegrationTests {
         }
         assertNotNull(mutate("/admin/committee-teams/${team.id}/members", "name" to "역할 오류", "type" to "OTHER").flashMap["error"])
         val maximum = "가".repeat(32)
-        val valid = asAdmin { service.createTeam(CreateCommitteeTeamRequest(maximum)) }
+        val valid = asAdmin { service.createTeam(maximum) }
         member(valid.id, maximum)
         assertFailsWith<BusinessException> {
-            asAdmin { service.updateMember(otherTeam.id, targetMember.id, UpdateCommitteeMemberRequest("변경", CommitteeMemberType.LEADER)) }
+            asAdmin { service.updateMember(otherTeam.id, targetMember.id, "변경", CommitteeMemberType.LEADER) }
         }
         assertEquals("이름", service.getMembers(team.id).single().name)
         mvc.perform(post("/admin/committee-teams").with(csrf())).andExpect(status().is3xxRedirection)
