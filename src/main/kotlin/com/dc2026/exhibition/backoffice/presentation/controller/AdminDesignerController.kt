@@ -6,7 +6,7 @@ import com.dc2026.exhibition.designer.application.service.DesignerService
 import com.dc2026.exhibition.designer.domain.model.DesignerContactType
 import com.dc2026.exhibition.designer.domain.model.DesignerIconType
 import com.dc2026.exhibition.designer.domain.model.DesignerMajorType
-import com.dc2026.exhibition.designer.presentation.dto.*
+import com.dc2026.exhibition.designer.application.dto.*
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
@@ -24,12 +24,12 @@ import org.springframework.web.bind.annotation.*
 import org.springframework.web.servlet.mvc.support.RedirectAttributes
 import java.util.UUID
 import com.dc2026.exhibition.auth.application.service.BackofficeAccess
-import com.dc2026.exhibition.backoffice.infrastructure.query.BackofficeViewCounts
+import com.dc2026.exhibition.backoffice.application.service.BackofficeViewCountsService
 
 @Controller
 @RequestMapping("/admin/designers")
 class AdminDesignerController(private val designers: DesignerService, private val access: BackofficeAccess,
-                              private val viewCounts: BackofficeViewCounts) {
+                              private val viewCounts: BackofficeViewCountsService) {
     @ModelAttribute("sections") fun sections() = if (access.isDesigner()) listOf(AdminSection.DESIGNERS, AdminSection.PROJECTS) else AdminSection.entries.toList()
     @ModelAttribute("activeSection") fun activeSection() = "designers"
     @ModelAttribute("majorTypes") fun majorTypes() = DesignerMajorType.entries
@@ -70,7 +70,7 @@ class AdminDesignerController(private val designers: DesignerService, private va
         access.requireAdmin()
         if (errors.hasErrors()) return formPage(null, model)
         val designer = try {
-            designers.createDesigner(CreateDesignerRequest(form.name, form.description, requireNotNull(form.majorType), form.englishName))
+            designers.createDesigner(form.name, form.description, requireNotNull(form.majorType), form.englishName)
         } catch (exception: BusinessException) {
             if (exception.errorCode == com.dc2026.exhibition.common.exception.CommonErrorCode.FORBIDDEN) throw exception
             errors.reject("designer", exception.errorCode.message())
@@ -85,7 +85,7 @@ class AdminDesignerController(private val designers: DesignerService, private va
                errors: BindingResult, model: Model, redirect: RedirectAttributes): String {
         if (errors.hasErrors()) return formPage(id, model)
         try {
-            designers.updateDesigner(id, UpdateDesignerRequest(form.name, form.description, requireNotNull(form.majorType), form.englishName))
+            designers.updateDesigner(id, form.name, form.description, requireNotNull(form.majorType), form.englishName)
         } catch (exception: BusinessException) {
             if (exception.errorCode == com.dc2026.exhibition.common.exception.CommonErrorCode.FORBIDDEN) throw exception
             errors.reject("designer", exception.errorCode.message())
@@ -106,14 +106,14 @@ class AdminDesignerController(private val designers: DesignerService, private va
     @PostMapping("/{id}/contacts")
     fun createContact(@PathVariable id: UUID, @Valid @ModelAttribute form: DesignerContactForm,
                       errors: BindingResult, redirect: RedirectAttributes): String = childChange(id, errors, redirect) {
-        designers.createDesignerContact(id, CreateDesignerContactRequest(requireNotNull(form.type), form.content, form.url))
+        designers.createDesignerContact(id, requireNotNull(form.type), form.content, form.url)
     }
 
     @PostMapping("/{id}/contacts/{contactId}")
     fun updateContact(@PathVariable id: UUID, @PathVariable contactId: UUID,
                       @Valid @ModelAttribute form: DesignerContactForm,
                       errors: BindingResult, redirect: RedirectAttributes): String = childChange(id, errors, redirect) {
-        designers.updateDesignerContact(id, contactId, UpdateDesignerContactRequest(requireNotNull(form.type), form.content, form.url))
+        designers.updateDesignerContact(id, contactId, requireNotNull(form.type), form.content, form.url)
     }
 
     @PostMapping("/{id}/contacts/{contactId}/delete")
@@ -127,14 +127,14 @@ class AdminDesignerController(private val designers: DesignerService, private va
     @PostMapping("/{id}/icons")
     fun createIcon(@PathVariable id: UUID, @Valid @ModelAttribute form: DesignerIconForm,
                    errors: BindingResult, redirect: RedirectAttributes): String = childChange(id, errors, redirect) {
-        designers.createDesignerIcon(id, CreateDesignerIconRequest(form.url, requireNotNull(form.type)))
+        designers.createDesignerIcon(id, form.url, requireNotNull(form.type))
     }
 
     @PostMapping("/{id}/icons/{iconId}")
     fun updateIcon(@PathVariable id: UUID, @PathVariable iconId: UUID,
                    @Valid @ModelAttribute form: DesignerIconForm,
                    errors: BindingResult, redirect: RedirectAttributes): String = childChange(id, errors, redirect) {
-        designers.updateDesignerIcon(id, iconId, UpdateDesignerIconRequest(form.url, requireNotNull(form.type)))
+        designers.updateDesignerIcon(id, iconId, form.url, requireNotNull(form.type))
     }
 
     @PostMapping("/{id}/icons/{iconId}/delete")
@@ -145,7 +145,7 @@ class AdminDesignerController(private val designers: DesignerService, private va
         return "redirect:/admin/designers/$id"
     }
 
-    private fun formPage(id: UUID?, model: Model, loadedDesigner: DesignerDetailResponse? = null): String {
+    private fun formPage(id: UUID?, model: Model, loadedDesigner: DesignerDetailResult? = null): String {
         if (id == null) access.requireAdmin()
         model.addAttribute("pageTitle", if (id == null) "디자이너 등록" else "디자이너 수정")
         model.addAttribute("designer", loadedDesigner ?: id?.let(designers::getBackofficeDesigner))

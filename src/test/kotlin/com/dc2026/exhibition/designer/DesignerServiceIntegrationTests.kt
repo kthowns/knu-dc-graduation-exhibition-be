@@ -13,7 +13,7 @@ import com.dc2026.exhibition.designer.domain.exception.DesignerErrorCode
 import com.dc2026.exhibition.designer.domain.model.DesignerContactType
 import com.dc2026.exhibition.designer.domain.model.DesignerIconType
 import com.dc2026.exhibition.designer.domain.model.DesignerMajorType
-import com.dc2026.exhibition.designer.presentation.dto.*
+import com.dc2026.exhibition.designer.application.dto.*
 import com.dc2026.exhibition.project.application.service.DesignerProjectDeletion
 import com.dc2026.exhibition.project.domain.entity.Hashtag
 import com.dc2026.exhibition.project.domain.entity.Project
@@ -21,11 +21,10 @@ import com.dc2026.exhibition.project.domain.entity.ProjectFile
 import com.dc2026.exhibition.project.domain.entity.ProjectHashtag
 import com.dc2026.exhibition.project.domain.model.ProjectFileType
 import com.dc2026.exhibition.project.domain.model.ProjectType
-import com.dc2026.exhibition.project.infrastructure.persistence.DesignerProjectDeletionImpl
+import com.dc2026.exhibition.project.infrastructure.persistence.repository.DesignerProjectDeletionImpl
 import com.dc2026.exhibition.support.PostgreSqlTestConfiguration
 import jakarta.persistence.EntityManager
 import jakarta.persistence.PersistenceException
-import jakarta.validation.Validator
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -55,7 +54,6 @@ import kotlin.test.*
 class DesignerServiceIntegrationTests {
     @Autowired private lateinit var service: DesignerService
     @Autowired private lateinit var em: EntityManager
-    @Autowired private lateinit var validator: Validator
     @Autowired private lateinit var transactions: PlatformTransactionManager
     @Autowired private lateinit var deletion: FailingProjectDeletion
     private val actor = UUID.randomUUID()
@@ -78,62 +76,57 @@ class DesignerServiceIntegrationTests {
     fun `English name is required up to sixty four characters and returned by projection`() {
         for (value in listOf("", " ", "x".repeat(65))) {
             assertFailsWith<BusinessException> {
-                service.createDesigner(CreateDesignerRequest("english-$value", "intro", DesignerMajorType.VISUAL, value))
+                service.createDesigner("english-$value", "intro", DesignerMajorType.VISUAL, value)
             }
         }
-        val created = service.createDesigner(CreateDesignerRequest("english", "intro", DesignerMajorType.VISUAL, "x".repeat(64)))
+        val created = service.createDesigner("english", "intro", DesignerMajorType.VISUAL, "x".repeat(64))
         em.clear()
         assertEquals("x".repeat(64), service.getDesigner(created.id).englishName)
-        service.updateDesigner(created.id, UpdateDesignerRequest("english", "intro", DesignerMajorType.VISUAL, "Updated Name"))
+        service.updateDesigner(created.id, "english", "intro", DesignerMajorType.VISUAL, "Updated Name")
         assertEquals("Updated Name", service.getDesigner(created.id).englishName)
     }
 
     @Test
     fun `description accepts three hundred characters and rejects overflow on create and update`() {
-        val request = CreateDesignerRequest("description-limit", "가".repeat(300), DesignerMajorType.VISUAL, "English Name")
-        assertTrue(validator.validate(request).isEmpty())
-        val created = service.createDesigner(request)
-        service.updateDesigner(created.id, UpdateDesignerRequest(request.name, request.description, request.majorType, request.englishName))
-        assertEquals(request.description, service.getDesigner(created.id).description)
-        val invalid = request.copy(description = "가".repeat(301))
-        assertTrue(validator.validate(invalid).any { it.propertyPath.toString() == "description" })
-        assertFailsWith<BusinessException> { service.createDesigner(invalid.copy(name = "overflow")) }
-        val update = UpdateDesignerRequest(request.name, invalid.description, request.majorType, request.englishName)
-        assertTrue(validator.validate(update).any { it.propertyPath.toString() == "description" })
-        assertFailsWith<BusinessException> { service.updateDesigner(created.id, update) }
-        assertEquals(request.description, service.getDesigner(created.id).description)
+        val name = "description-limit"
+        val description = "가".repeat(300)
+        val majorType = DesignerMajorType.VISUAL
+        val englishName = "English Name"
+        val created = service.createDesigner(name, description, majorType, englishName)
+        service.updateDesigner(created.id, name, description, majorType, englishName)
+        assertEquals(description, service.getDesigner(created.id).description)
+        val invalidDescription = "가".repeat(301)
+        assertFailsWith<BusinessException> { service.createDesigner("overflow", invalidDescription, majorType, englishName) }
+        assertFailsWith<BusinessException> { service.updateDesigner(created.id, name, invalidDescription, majorType, englishName) }
+        assertEquals(description, service.getDesigner(created.id).description)
     }
 
     @Test
     fun `ETC contact URL is persisted projected updated and cleared`() {
         val designer = designer("links")
-        val contact = service.createDesignerContact(designer.id!!,
-            CreateDesignerContactRequest(DesignerContactType.ETC, "Portfolio", " https://example.com/work "))
+        val contact = service.createDesignerContact(designer.id!!, DesignerContactType.ETC, "Portfolio", " https://example.com/work ")
         em.flush()
         em.clear()
         assertEquals("https://example.com/work", service.getDesigner(designer.id!!).contacts.single().url)
-        service.updateDesignerContact(designer.id!!, contact.id,
-            UpdateDesignerContactRequest(DesignerContactType.ETC, "Website", "https://example.com/new"))
+        service.updateDesignerContact(designer.id!!, contact.id, DesignerContactType.ETC, "Website", "https://example.com/new")
         assertEquals("https://example.com/new", service.getDesignerContacts(designer.id!!).single().url)
-        service.updateDesignerContact(designer.id!!, contact.id,
-            UpdateDesignerContactRequest(DesignerContactType.ETC, "Website", " "))
+        service.updateDesignerContact(designer.id!!, contact.id, DesignerContactType.ETC, "Website", " ")
         assertNull(service.getDesignerContacts(designer.id!!).single().url)
         assertFailsWith<BusinessException> {
-            service.createDesignerContact(designer.id!!,
-                CreateDesignerContactRequest(DesignerContactType.ETC, "Unsafe", "javascript:alert(1)"))
+            service.createDesignerContact(designer.id!!, DesignerContactType.ETC, "Unsafe", "javascript:alert(1)")
         }
     }
 
     @Test
     fun `create update and list return persisted audited data and children`() {
-        val created = service.createDesigner(CreateDesignerRequest("홍길동", "소개", DesignerMajorType.VISUAL, "English Name"))
+        val created = service.createDesigner("홍길동", "소개", DesignerMajorType.VISUAL, "English Name")
         assertNotNull(created.createdAt)
         assertEquals(actor, em.find(Designer::class.java, created.id).createdBy)
-        val contact = service.createDesignerContact(created.id, CreateDesignerContactRequest(DesignerContactType.EMAIL, "old@example.com"))
-        val icon = service.createDesignerIcon(created.id, CreateDesignerIconRequest("https://example.com/icon.png", DesignerIconType.BLACK))
-        service.updateDesignerContact(created.id, contact.id, UpdateDesignerContactRequest(DesignerContactType.PHONE, "01012345678"))
-        service.updateDesignerIcon(created.id, icon.id, UpdateDesignerIconRequest("https://example.com/hover.png", DesignerIconType.HOVERED))
-        val updated = service.updateDesigner(created.id, UpdateDesignerRequest("수정", "새 소개", DesignerMajorType.INDUSTRIAL, "English Name"))
+        val contact = service.createDesignerContact(created.id, DesignerContactType.EMAIL, "old@example.com", null)
+        val icon = service.createDesignerIcon(created.id, "https://example.com/icon.png", DesignerIconType.BLACK)
+        service.updateDesignerContact(created.id, contact.id, DesignerContactType.PHONE, "01012345678", null)
+        service.updateDesignerIcon(created.id, icon.id, "https://example.com/hover.png", DesignerIconType.HOVERED)
+        val updated = service.updateDesigner(created.id, "수정", "새 소개", DesignerMajorType.INDUSTRIAL, "English Name")
         assertEquals("수정", updated.name)
         assertEquals(DesignerContactType.PHONE, updated.contacts.single().type)
         assertEquals(DesignerIconType.HOVERED, updated.icons.single().type)
@@ -184,7 +177,7 @@ class DesignerServiceIntegrationTests {
         val contact = persist(DesignerContact(second, DesignerContactType.EMAIL, "other@example.com"))
         val icon = persist(DesignerIcon(second, "https://example.com/other.png", DesignerIconType.BLACK))
         val error = assertFailsWith<BusinessException> {
-            service.updateDesignerContact(first.id!!, contact.id!!, UpdateDesignerContactRequest(DesignerContactType.PHONE, "changed"))
+            service.updateDesignerContact(first.id!!, contact.id!!, DesignerContactType.PHONE, "changed", null)
         }
         assertEquals(CommonErrorCode.RESOURCE_NOT_FOUND, error.errorCode)
         assertEquals(CommonErrorCode.RESOURCE_NOT_FOUND, assertFailsWith<BusinessException> {
@@ -246,10 +239,10 @@ class DesignerServiceIntegrationTests {
         designer.delete(actor)
         em.flush()
         assertEquals(CommonErrorCode.RESOURCE_NOT_FOUND, assertFailsWith<BusinessException> {
-            service.createDesignerContact(designer.id!!, CreateDesignerContactRequest(DesignerContactType.EMAIL, "a@example.com"))
+            service.createDesignerContact(designer.id!!, DesignerContactType.EMAIL, "a@example.com", null)
         }.errorCode)
         assertEquals(CommonErrorCode.RESOURCE_NOT_FOUND, assertFailsWith<BusinessException> {
-            service.updateDesigner(designer.id!!, UpdateDesignerRequest("new", "new", DesignerMajorType.VISUAL, "English Name"))
+            service.updateDesigner(designer.id!!, "new", "new", DesignerMajorType.VISUAL, "English Name")
         }.errorCode)
     }
 
@@ -257,7 +250,7 @@ class DesignerServiceIntegrationTests {
     fun `duplicate active name and major is rejected`() {
         designer("duplicate")
         assertEquals(DesignerErrorCode.DUPLICATE_DESIGNER, assertFailsWith<BusinessException> {
-            service.createDesigner(CreateDesignerRequest("duplicate", "intro", DesignerMajorType.VISUAL, "English Name"))
+            service.createDesigner("duplicate", "intro", DesignerMajorType.VISUAL, "English Name")
         }.errorCode)
     }
 
@@ -265,10 +258,10 @@ class DesignerServiceIntegrationTests {
     fun `soft deleted designer name and major can be recreated while retaining deleted rows`() {
         val original = designer("recreated")
         service.deleteDesigner(original.id!!, actor)
-        val replacement = service.createDesigner(CreateDesignerRequest("recreated", "intro", DesignerMajorType.VISUAL, "English Name"))
+        val replacement = service.createDesigner("recreated", "intro", DesignerMajorType.VISUAL, "English Name")
         assertNotEquals(original.id, replacement.id)
         service.deleteDesigner(replacement.id, actor)
-        val latest = service.createDesigner(CreateDesignerRequest("recreated", "latest", DesignerMajorType.VISUAL, "English Name"))
+        val latest = service.createDesigner("recreated", "latest", DesignerMajorType.VISUAL, "English Name")
         em.clear()
         assertNotNull(em.find(Designer::class.java, original.id).deletedAt)
         assertNotNull(em.find(Designer::class.java, replacement.id).deletedAt)
@@ -281,9 +274,8 @@ class DesignerServiceIntegrationTests {
         val deleted = designer("renamed")
         service.deleteDesigner(deleted.id!!, actor)
         val active = designer("other name")
-        val request = UpdateDesignerRequest("renamed", "updated", DesignerMajorType.VISUAL, "English Name")
-        assertEquals("renamed", service.updateDesigner(active.id!!, request).name)
-        assertEquals("renamed", service.updateDesigner(active.id!!, request).name)
+        assertEquals("renamed", service.updateDesigner(active.id!!, "renamed", "updated", DesignerMajorType.VISUAL, "English Name").name)
+        assertEquals("renamed", service.updateDesigner(active.id!!, "renamed", "updated", DesignerMajorType.VISUAL, "English Name").name)
     }
 
     @Test
@@ -318,9 +310,9 @@ class DesignerServiceIntegrationTests {
                 service.getDesigners(page, size, null)
             }.errorCode)
         }
-        val fields = validator.validate(CreateDesignerRequest(" ", "", DesignerMajorType.VISUAL, "English Name"))
-            .map { it.propertyPath.toString() }.toSet()
-        assertEquals(setOf("name", "description"), fields)
+        assertEquals(CommonErrorCode.BAD_REQUEST, assertFailsWith<BusinessException> {
+            service.createDesigner(" ", "", DesignerMajorType.VISUAL, "English Name")
+        }.errorCode)
     }
 
     @Test

@@ -6,7 +6,7 @@ import com.dc2026.exhibition.common.exception.CommonErrorCode
 import com.dc2026.exhibition.guestbook.application.repository.GuestbookRepository
 import com.dc2026.exhibition.guestbook.domain.model.GuestbookWritingPeriod
 import com.dc2026.exhibition.guestbook.domain.entity.Guestbook
-import com.dc2026.exhibition.guestbook.presentation.dto.*
+import com.dc2026.exhibition.guestbook.application.dto.*
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
@@ -30,17 +30,17 @@ class GuestbookService(
         OffsetDateTime.parse(endsAt).toInstant()
     )
 
-    fun getGuestbooks(page: Int, size: Int, sort: String): PageResponse<GuestbookResponse> =
+    fun getGuestbooks(page: Int, size: Int, sort: String): PageResponse<GuestbookResult> =
         PageResponse.of(repository.findActive(pageable(page, size, sort)))
 
     @Transactional
-    fun create(request: CreateGuestbookRequest): GuestbookResponse {
+    fun create(authorName: String, content: String): GuestbookResult {
         writingPeriod.requireOpen(clock.instant())
-        return repository.save(Guestbook(request.authorName, request.content)).response()
+        return repository.save(Guestbook(authorName, content)).response()
     }
 
     @PreAuthorize("hasRole('ADMIN')")
-    fun getAdminGuestbooks(page: Int): PageResponse<AdminGuestbookResponse> =
+    fun getAdminGuestbooks(page: Int): PageResponse<AdminGuestbookResult> =
         PageResponse.of(repository.findAll(pageable(page, 20, "createdAt,desc")))
 
     @Transactional
@@ -57,5 +57,5 @@ class GuestbookService(
         return PageRequest.of(page, size, Sort.by(direction, "createdAt", "id"))
     }
 
-    private fun Guestbook.response() = GuestbookResponse(requireNotNull(id), authorName, content, requireNotNull(createdAt))
+    private fun Guestbook.response() = GuestbookResult(requireNotNull(id), authorName, content, requireNotNull(createdAt))
 }

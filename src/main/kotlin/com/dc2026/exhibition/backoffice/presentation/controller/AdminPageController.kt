@@ -7,11 +7,11 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.RequestMapping
 import com.dc2026.exhibition.auth.application.service.BackofficeAccess
-import com.dc2026.exhibition.backoffice.infrastructure.dashboard.DashboardStatistics
+import com.dc2026.exhibition.backoffice.application.service.DashboardStatisticsService
 
 @Controller
 @RequestMapping("/admin")
-class AdminPageController(private val access: BackofficeAccess, private val statistics: DashboardStatistics) {
+class AdminPageController(private val access: BackofficeAccess, private val statistics: DashboardStatisticsService) {
     @ModelAttribute("sections")
     fun sections() = if (access.isDesigner()) listOf(AdminSection.DESIGNERS, AdminSection.PROJECTS) else AdminSection.entries.toList()
 

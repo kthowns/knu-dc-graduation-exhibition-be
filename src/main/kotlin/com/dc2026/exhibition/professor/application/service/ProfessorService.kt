@@ -5,7 +5,8 @@ import com.dc2026.exhibition.common.exception.BusinessException
 import com.dc2026.exhibition.common.exception.CommonErrorCode
 import com.dc2026.exhibition.professor.application.repository.ProfessorRepository
 import com.dc2026.exhibition.professor.domain.entity.ProfessorContact
-import com.dc2026.exhibition.professor.presentation.dto.*
+import com.dc2026.exhibition.professor.domain.model.ProfessorContactType
+import com.dc2026.exhibition.professor.application.dto.*
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
 import org.springframework.security.access.prepost.PreAuthorize
@@ -18,40 +19,38 @@ import java.net.URI
 @Service
 @Transactional(readOnly = true)
 class ProfessorService(private val repository: ProfessorRepository) {
-    fun getProfessors(page: Int, size: Int, campus: String?): PageResponse<ProfessorResponse> {
+    fun getProfessors(page: Int, size: Int, campus: String?): PageResponse<ProfessorResult> {
         if (page < 0 || size !in 1..100 || (campus != null && campus.length > 255)) badRequest()
         return PageResponse.of(repository.findResponses(
             PageRequest.of(page, size, Sort.by("priority").and(Sort.by(Sort.Direction.DESC, "createdAt", "id"))), campus?.takeIf { it.isNotBlank() }
         ))
     }
-    fun getProfessor(id: UUID): ProfessorResponse = repository.findResponse(id) ?: notFound()
-    fun getContacts(id: UUID): List<ProfessorContactResponse> {
+    fun getProfessor(id: UUID): ProfessorResult = repository.findResponse(id) ?: notFound()
+    fun getContacts(id: UUID): List<ProfessorContactResult> {
         return repository.findContactResponses(id) ?: notFound()
     }
 
     @Transactional @PreAuthorize("hasRole('ADMIN')")
-    fun create(request: CreateProfessorRequest): ProfessorResponse {
-        validate(request.name, request.campus, request.labAddress)
-        val primaryMajor = request.primaryMajor
-        if (primaryMajor.isNullOrBlank() || primaryMajor.length > 64 || (request.secondaryMajor?.length ?: 0) > 64) badRequest()
-        val secondaryMajor = request.secondaryMajor?.takeIf { it.isNotBlank() }
-        val imageUrl = normalizeImageUrl(request.profileImageUrl)
+    fun create(name: String, campus: String, labAddress: String, profileImageUrl: String?, primaryMajor: String?, secondaryMajor: String?): ProfessorResult {
+        validate(name, campus, labAddress)
+        if (primaryMajor.isNullOrBlank() || primaryMajor.length > 64 || (secondaryMajor?.length ?: 0) > 64) badRequest()
+        val secondaryMajor = secondaryMajor?.takeIf { it.isNotBlank() }
+        val imageUrl = normalizeImageUrl(profileImageUrl)
         repository.lockOrder()
-        val professor = repository.saveAndFlush(Professor(request.name, request.campus, request.labAddress, repository.nextPriority(), imageUrl, primaryMajor, secondaryMajor))
+        val professor = repository.saveAndFlush(Professor(name, campus, labAddress, repository.nextPriority(), imageUrl, primaryMajor, secondaryMajor))
         return repository.findResponse(requireNotNull(professor.id)) ?: notFound()
     }
 
     @Transactional @PreAuthorize("hasRole('ADMIN')")
-    fun update(id: UUID, request: UpdateProfessorRequest): ProfessorResponse {
+    fun update(id: UUID, name: String, campus: String, labAddress: String, profileImageUrl: String?, primaryMajor: String?, secondaryMajor: String?): ProfessorResult {
         val professor = activeForUpdate(id)
-        validate(request.name, request.campus, request.labAddress)
-        val primaryMajor = request.primaryMajor
-        if (primaryMajor.isNullOrBlank() || primaryMajor.length > 64 || (request.secondaryMajor?.length ?: 0) > 64) badRequest()
-        val secondaryMajor = request.secondaryMajor?.takeIf { it.isNotBlank() }
-        val imageUrl = normalizeImageUrl(request.profileImageUrl)
-        professor.name = request.name
-        professor.campus = request.campus
-        professor.labAddress = request.labAddress
+        validate(name, campus, labAddress)
+        if (primaryMajor.isNullOrBlank() || primaryMajor.length > 64 || (secondaryMajor?.length ?: 0) > 64) badRequest()
+        val secondaryMajor = secondaryMajor?.takeIf { it.isNotBlank() }
+        val imageUrl = normalizeImageUrl(profileImageUrl)
+        professor.name = name
+        professor.campus = campus
+        professor.labAddress = labAddress
         professor.profileImageUrl = imageUrl
         professor.primaryMajor = primaryMajor
         professor.secondaryMajor = secondaryMajor
@@ -86,19 +85,19 @@ class ProfessorService(private val repository: ProfessorRepository) {
     }
 
     @Transactional @PreAuthorize("hasRole('ADMIN')")
-    fun createContact(id: UUID, request: CreateProfessorContactRequest): ProfessorContactResponse {
+    fun createContact(id: UUID, contactType: ProfessorContactType, contactValue: String): ProfessorContactResult {
         val professor = activeForUpdate(id)
-        validate(request.contactValue)
-        return repository.saveAndFlush(ProfessorContact(professor, request.contactType, request.contactValue)).response()
+        validate(contactValue)
+        return repository.saveAndFlush(ProfessorContact(professor, contactType, contactValue)).response()
     }
 
     @Transactional @PreAuthorize("hasRole('ADMIN')")
-    fun updateContact(id: UUID, contactId: UUID, request: UpdateProfessorContactRequest): ProfessorContactResponse {
+    fun updateContact(id: UUID, contactId: UUID, contactType: ProfessorContactType, contactValue: String): ProfessorContactResult {
         activeForUpdate(id)
         val contact = repository.findContact(id, contactId) ?: notFound()
-        validate(request.contactValue)
-        contact.type = request.contactType
-        contact.value = request.contactValue
+        validate(contactValue)
+        contact.type = contactType
+        contact.value = contactValue
         repository.flush()
         return contact.response()
     }
@@ -124,7 +123,7 @@ class ProfessorService(private val repository: ProfessorRepository) {
     }
     private fun badRequest(): Nothing = throw BusinessException(CommonErrorCode.BAD_REQUEST)
     private fun notFound(): Nothing = throw BusinessException(CommonErrorCode.RESOURCE_NOT_FOUND)
-    private fun ProfessorContact.response() = ProfessorContactResponse(
+    private fun ProfessorContact.response() = ProfessorContactResult(
         requireNotNull(id), requireNotNull(professor.id), type, value, requireNotNull(createdAt)
     )
 }

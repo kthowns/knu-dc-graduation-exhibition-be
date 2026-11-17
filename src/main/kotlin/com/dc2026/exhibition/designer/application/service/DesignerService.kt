@@ -9,7 +9,9 @@ import com.dc2026.exhibition.designer.domain.entity.DesignerContact
 import com.dc2026.exhibition.designer.domain.entity.DesignerIcon
 import com.dc2026.exhibition.designer.domain.exception.DesignerErrorCode
 import com.dc2026.exhibition.designer.domain.model.DesignerMajorType
-import com.dc2026.exhibition.designer.presentation.dto.*
+import com.dc2026.exhibition.designer.domain.model.DesignerContactType
+import com.dc2026.exhibition.designer.domain.model.DesignerIconType
+import com.dc2026.exhibition.designer.application.dto.*
 import com.dc2026.exhibition.project.application.service.DesignerProjectDeletion
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.data.domain.PageRequest
@@ -32,7 +34,7 @@ class DesignerService(
 ) {
     fun getDesignerSummaries(
         page: Int, size: Int, majorType: DesignerMajorType?, keyword: String? = null, sort: String = "name,asc"
-    ): PageResponse<DesignerSummaryResponse> {
+    ): PageResponse<DesignerSummaryResult> {
         if (page < 0 || size !in 1..100) throw BusinessException(CommonErrorCode.BAD_REQUEST)
         val direction = when (sort) {
             "name,asc" -> Sort.Direction.ASC
@@ -45,7 +47,7 @@ class DesignerService(
         ))
     }
 
-    fun getDesigners(page: Int, size: Int, majorType: DesignerMajorType?, sort: String = "createdAt,asc"): PageResponse<DesignerResponse> {
+    fun getDesigners(page: Int, size: Int, majorType: DesignerMajorType?, sort: String = "createdAt,asc"): PageResponse<DesignerResult> {
         if (page < 0 || size !in 1..100) throw BusinessException(CommonErrorCode.BAD_REQUEST)
         val direction = when (sort) {
             "name,asc" -> Sort.Direction.ASC
@@ -66,41 +68,41 @@ class DesignerService(
     }
 
     @Transactional
-    fun getPublicDesigner(designerId: UUID): DesignerDetailResponse {
+    fun getPublicDesigner(designerId: UUID): DesignerDetailResult {
         if (repository.incrementViews(designerId) == 0L) notFound()
         return getDesigner(designerId)
     }
 
-    fun getDesigner(designerId: UUID): DesignerDetailResponse {
+    fun getDesigner(designerId: UUID): DesignerDetailResult {
         return repository.findDetailResponse(designerId) ?: notFound()
     }
 
-    fun getBackofficeDesigner(designerId: UUID): DesignerDetailResponse =
+    fun getBackofficeDesigner(designerId: UUID): DesignerDetailResult =
         repository.findDetailResponse(designerId, access.queryDesignerId()) ?: notFound()
 
     @Transactional
     @PreAuthorize("hasRole('ADMIN')")
-    fun createDesigner(request: CreateDesignerRequest): DesignerResponse {
-        validateDescription(request.description)
-        validateEnglishName(request.englishName)
-        checkDuplicate(request.name, request.majorType)
-        val designer = persistDesigner { repository.saveAndFlush(Designer(request.name, request.description, request.majorType, request.englishName)) }
+    fun createDesigner(name: String, description: String, majorType: DesignerMajorType, englishName: String): DesignerResult {
+        validateDescription(description)
+        validateEnglishName(englishName)
+        checkDuplicate(name, majorType)
+        val designer = persistDesigner { repository.saveAndFlush(Designer(name, description, majorType, englishName)) }
         return designer.toResponse()
     }
 
     @Transactional
     @PreAuthorize("hasAnyRole('ADMIN','DESIGNER')")
-    fun updateDesigner(designerId: UUID, request: UpdateDesignerRequest): DesignerResponse {
-        validateDescription(request.description)
-        validateEnglishName(request.englishName)
+    fun updateDesigner(designerId: UUID, name: String, description: String, majorType: DesignerMajorType, englishName: String): DesignerResult {
+        validateDescription(description)
+        validateEnglishName(englishName)
         val designer = activeDesignerForUpdate(designerId)
         access.requireDesigner(requireNotNull(designer.id))
-        if (access.isDesigner() && request.name != designer.name) access.denied()
-        checkDuplicate(request.name, request.majorType, designerId)
-        designer.name = request.name
-        designer.description = request.description
-        designer.majorType = request.majorType
-        designer.englishName = request.englishName
+        if (access.isDesigner() && name != designer.name) access.denied()
+        checkDuplicate(name, majorType, designerId)
+        designer.name = name
+        designer.description = description
+        designer.majorType = majorType
+        designer.englishName = englishName
         persistDesigner { repository.flush() }
         return repository.findResponse(designerId) ?: notFound()
     }
@@ -116,27 +118,27 @@ class DesignerService(
         designer.delete(actorId)
     }
 
-    fun getDesignerContacts(designerId: UUID): List<DesignerContactResponse> {
+    fun getDesignerContacts(designerId: UUID): List<DesignerContactResult> {
         return repository.findContactResponses(designerId) ?: notFound()
     }
 
     @Transactional
     @PreAuthorize("hasAnyRole('ADMIN','DESIGNER')")
-    fun createDesignerContact(designerId: UUID, request: CreateDesignerContactRequest): DesignerContactResponse {
+    fun createDesignerContact(designerId: UUID, type: DesignerContactType, content: String, url: String?): DesignerContactResult {
         val designer = activeDesignerForUpdate(designerId)
         access.requireDesigner(requireNotNull(designer.id))
-        return repository.saveAndFlush(DesignerContact(designer, request.type, request.content, normalizeContactUrl(request.url))).toResponse()
+        return repository.saveAndFlush(DesignerContact(designer, type, content, normalizeContactUrl(url))).toResponse()
     }
 
     @Transactional
     @PreAuthorize("hasAnyRole('ADMIN','DESIGNER')")
-    fun updateDesignerContact(designerId: UUID, contactId: UUID, request: UpdateDesignerContactRequest): DesignerContactResponse {
+    fun updateDesignerContact(designerId: UUID, contactId: UUID, type: DesignerContactType, content: String, url: String?): DesignerContactResult {
         val designer = activeDesignerForUpdate(designerId)
         access.requireDesigner(requireNotNull(designer.id))
         val contact = repository.findContact(designerId, contactId) ?: notFound()
-        contact.type = request.type
-        contact.content = request.content
-        contact.url = normalizeContactUrl(request.url)
+        contact.type = type
+        contact.content = content
+        contact.url = normalizeContactUrl(url)
         repository.flush()
         return contact.toResponse()
     }
@@ -150,24 +152,24 @@ class DesignerService(
         contact.delete(actorId)
     }
 
-    fun getDesignerIcons(designerId: UUID): List<DesignerIconResponse> {
+    fun getDesignerIcons(designerId: UUID): List<DesignerIconResult> {
         return repository.findIconResponses(designerId) ?: notFound()
     }
 
     @Transactional
     @PreAuthorize("hasRole('ADMIN')")
-    fun createDesignerIcon(designerId: UUID, request: CreateDesignerIconRequest): DesignerIconResponse {
+    fun createDesignerIcon(designerId: UUID, url: String, type: DesignerIconType): DesignerIconResult {
         val designer = activeDesignerForUpdate(designerId)
-        return repository.saveAndFlush(DesignerIcon(designer, request.url, request.type)).toResponse()
+        return repository.saveAndFlush(DesignerIcon(designer, url, type)).toResponse()
     }
 
     @Transactional
     @PreAuthorize("hasRole('ADMIN')")
-    fun updateDesignerIcon(designerId: UUID, iconId: UUID, request: UpdateDesignerIconRequest): DesignerIconResponse {
+    fun updateDesignerIcon(designerId: UUID, iconId: UUID, url: String, type: DesignerIconType): DesignerIconResult {
         activeDesignerForUpdate(designerId)
         val icon = repository.findIcon(designerId, iconId) ?: notFound()
-        icon.url = request.url
-        icon.type = request.type
+        icon.url = url
+        icon.type = type
         repository.flush()
         return icon.toResponse()
     }
@@ -200,13 +202,13 @@ class DesignerService(
 
     private fun Designer.toResponse(
         contacts: List<DesignerContact> = emptyList(), icons: List<DesignerIcon> = emptyList()
-    ) = DesignerResponse(
+    ) = DesignerResult(
         requireNotNull(id), name, description, majorType,
         contacts.map { it.toResponse() }, icons.map { it.toResponse() },
         requireNotNull(createdAt), requireNotNull(updatedAt), englishName
     )
 
-    private fun DesignerContact.toResponse() = DesignerContactResponse(
+    private fun DesignerContact.toResponse() = DesignerContactResult(
         requireNotNull(id), requireNotNull(designer.id), type, content, requireNotNull(createdAt), url
     )
 
@@ -231,7 +233,7 @@ class DesignerService(
         return url
     }
 
-    private fun DesignerIcon.toResponse() = DesignerIconResponse(
+    private fun DesignerIcon.toResponse() = DesignerIconResult(
         requireNotNull(id), requireNotNull(designer.id), url, type, requireNotNull(createdAt)
     )
 }

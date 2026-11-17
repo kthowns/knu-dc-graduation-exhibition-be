@@ -1,7 +1,7 @@
 package com.dc2026.exhibition.committee.presentation.controller
 
-import com.dc2026.exhibition.committee.presentation.dto.CommitteeMemberResponse
-import com.dc2026.exhibition.committee.presentation.dto.CommitteeTeamResponse
+import com.dc2026.exhibition.committee.application.dto.CommitteeMemberResult
+import com.dc2026.exhibition.committee.application.dto.CommitteeTeamResult
 import com.dc2026.exhibition.common.dto.ApiResponse
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
@@ -16,14 +16,14 @@ import com.dc2026.exhibition.committee.application.service.CommitteeService
 class CommitteeController(private val service: CommitteeService) {
 
     @GetMapping
-    fun getCommitteeTeams(): ResponseEntity<ApiResponse<List<CommitteeTeamResponse>>> {
+    fun getCommitteeTeams(): ResponseEntity<ApiResponse<List<CommitteeTeamResult>>> {
         return ApiResponse.ok(data = service.getTeams())
     }
 
     @GetMapping("/{teamId}/members")
     fun getCommitteeMembers(
         @PathVariable teamId: UUID
-    ): ResponseEntity<ApiResponse<List<CommitteeMemberResponse>>> {
+    ): ResponseEntity<ApiResponse<List<CommitteeMemberResult>>> {
         return ApiResponse.ok(data = service.getMembers(teamId))
     }
 }

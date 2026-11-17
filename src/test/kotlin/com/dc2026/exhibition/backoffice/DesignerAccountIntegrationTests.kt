@@ -26,7 +26,7 @@ import org.springframework.web.context.WebApplicationContext
 import java.time.Instant
 import java.util.UUID
 import org.springframework.security.crypto.password.PasswordEncoder
-import com.dc2026.exhibition.backoffice.application.account.DesignerAccountService
+import com.dc2026.exhibition.backoffice.application.service.DesignerAccountService
 import org.springframework.dao.DataIntegrityViolationException
 import kotlin.test.*
 

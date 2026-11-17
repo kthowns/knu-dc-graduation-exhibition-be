@@ -5,8 +5,8 @@ import com.dc2026.exhibition.auth.domain.entity.User
 import com.dc2026.exhibition.auth.domain.model.UserRole
 import com.dc2026.exhibition.committee.application.service.CommitteeService
 import com.dc2026.exhibition.committee.domain.model.CommitteeMemberType
-import com.dc2026.exhibition.committee.entity.Committee
-import com.dc2026.exhibition.committee.entity.CommitteeTeam
+import com.dc2026.exhibition.committee.domain.entity.Committee
+import com.dc2026.exhibition.committee.domain.entity.CommitteeTeam
 import com.dc2026.exhibition.common.model.AuthUser
 import com.dc2026.exhibition.designer.application.service.DesignerService
 import com.dc2026.exhibition.designer.domain.entity.Designer

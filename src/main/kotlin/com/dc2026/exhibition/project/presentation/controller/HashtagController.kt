@@ -2,7 +2,7 @@ package com.dc2026.exhibition.project.presentation.controller
 
 import com.dc2026.exhibition.common.dto.ApiResponse
 import com.dc2026.exhibition.common.dto.PageResponse
-import com.dc2026.exhibition.project.presentation.dto.HashtagResponse
+import com.dc2026.exhibition.project.application.dto.HashtagResult
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
@@ -18,7 +18,7 @@ class HashtagController(private val service: ProjectService) {
         @RequestParam(required = false) keyword: String?,
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int
-    ): ResponseEntity<ApiResponse<PageResponse<HashtagResponse>>> {
+    ): ResponseEntity<ApiResponse<PageResponse<HashtagResult>>> {
         return ApiResponse.ok(data = service.getHashtags(page, size, keyword))
     }
 }

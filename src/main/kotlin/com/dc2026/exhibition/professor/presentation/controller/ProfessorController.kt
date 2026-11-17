@@ -2,8 +2,8 @@ package com.dc2026.exhibition.professor.presentation.controller
 
 import com.dc2026.exhibition.common.dto.ApiResponse
 import com.dc2026.exhibition.common.dto.PageResponse
-import com.dc2026.exhibition.professor.presentation.dto.ProfessorContactResponse
-import com.dc2026.exhibition.professor.presentation.dto.ProfessorResponse
+import com.dc2026.exhibition.professor.application.dto.ProfessorContactResult
+import com.dc2026.exhibition.professor.application.dto.ProfessorResult
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
@@ -22,15 +22,15 @@ class ProfessorController(private val service: ProfessorService) {
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int,
         @RequestParam(required = false) campus: String?
-    ): ResponseEntity<ApiResponse<PageResponse<ProfessorResponse>>> {
+    ): ResponseEntity<ApiResponse<PageResponse<ProfessorResult>>> {
         return ApiResponse.ok(data = service.getProfessors(page, size, campus))
     }
 
     @GetMapping("/{professorId}")
-    fun getProfessor(@PathVariable professorId: UUID): ResponseEntity<ApiResponse<ProfessorResponse>> =
+    fun getProfessor(@PathVariable professorId: UUID): ResponseEntity<ApiResponse<ProfessorResult>> =
         ApiResponse.ok(data = service.getProfessor(professorId))
 
     @GetMapping("/{professorId}/contacts")
-    fun getContacts(@PathVariable professorId: UUID): ResponseEntity<ApiResponse<List<ProfessorContactResponse>>> =
+    fun getContacts(@PathVariable professorId: UUID): ResponseEntity<ApiResponse<List<ProfessorContactResult>>> =
         ApiResponse.ok(data = service.getContacts(professorId))
 }

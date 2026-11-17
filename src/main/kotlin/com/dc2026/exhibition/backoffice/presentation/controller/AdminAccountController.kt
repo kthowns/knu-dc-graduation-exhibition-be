@@ -1,6 +1,6 @@
 package com.dc2026.exhibition.backoffice.presentation.controller
 
-import com.dc2026.exhibition.backoffice.application.account.DesignerAccountService
+import com.dc2026.exhibition.backoffice.application.service.DesignerAccountService
 import com.dc2026.exhibition.common.exception.BusinessException
 import com.dc2026.exhibition.common.model.AuthUser
 import jakarta.validation.Valid
@@ -18,7 +18,7 @@ import java.util.UUID
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Size
 import jakarta.servlet.http.HttpServletResponse
-import com.dc2026.exhibition.backoffice.application.account.IssuedAccountPassword
+import com.dc2026.exhibition.backoffice.application.dto.IssuedAccountPassword
 
 @Controller
 @RequestMapping("/admin/users")

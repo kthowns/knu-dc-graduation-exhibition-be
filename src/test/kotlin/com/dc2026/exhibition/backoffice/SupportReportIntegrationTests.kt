@@ -1,13 +1,12 @@
 package com.dc2026.exhibition.backoffice
 
 import com.dc2026.exhibition.auth.domain.model.UserRole
-import com.dc2026.exhibition.backoffice.application.account.DesignerAccountService
-import com.dc2026.exhibition.backoffice.application.report.SupportReportService
+import com.dc2026.exhibition.backoffice.application.service.DesignerAccountService
+import com.dc2026.exhibition.backoffice.application.service.SupportReportService
 import com.dc2026.exhibition.common.exception.BusinessException
 import com.dc2026.exhibition.common.model.AuthUser
 import com.dc2026.exhibition.designer.application.service.DesignerService
 import com.dc2026.exhibition.designer.domain.model.DesignerMajorType
-import com.dc2026.exhibition.designer.presentation.dto.CreateDesignerRequest
 import com.dc2026.exhibition.support.PostgreSqlTestConfiguration
 import com.dc2026.exhibition.support.persistSessionAdmin
 import org.junit.jupiter.api.AfterEach
@@ -60,7 +59,7 @@ class SupportReportIntegrationTests {
     @BeforeEach fun setup() {
         persistSessionAdmin(context, adminId)
         mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
-        val owner = acting { designers.createDesigner(CreateDesignerRequest("문의-$designerName", "소개", DesignerMajorType.VISUAL, "Reporter")) }
+        val owner = acting { designers.createDesigner("문의-$designerName", "소개", DesignerMajorType.VISUAL, "Reporter") }
         acting { accounts.create(designerName, owner.id, Instant.now().plusSeconds(86400)) }
         val id = jdbc.queryForObject("select id from users where username = ?", UUID::class.java, designerName)!!
         designer = identity(AuthUser(id, UserRole.DESIGNER, owner.id))

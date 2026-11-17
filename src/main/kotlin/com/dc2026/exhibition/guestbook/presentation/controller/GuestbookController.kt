@@ -2,7 +2,7 @@ package com.dc2026.exhibition.guestbook.presentation.controller
 
 import com.dc2026.exhibition.common.dto.ApiResponse
 import com.dc2026.exhibition.common.dto.PageResponse
-import com.dc2026.exhibition.guestbook.presentation.dto.GuestbookResponse
+import com.dc2026.exhibition.guestbook.application.dto.GuestbookResult
 import com.dc2026.exhibition.guestbook.presentation.dto.CreateGuestbookRequest
 import com.dc2026.exhibition.guestbook.application.service.GuestbookService
 import jakarta.validation.Valid
@@ -23,11 +23,11 @@ class GuestbookController(private val service: GuestbookService) {
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int,
         @RequestParam(defaultValue = "createdAt,desc") sort: String
-    ): ResponseEntity<ApiResponse<PageResponse<GuestbookResponse>>> {
+    ): ResponseEntity<ApiResponse<PageResponse<GuestbookResult>>> {
         return ApiResponse.ok(data = service.getGuestbooks(page, size, sort))
     }
 
     @PostMapping
-    fun create(@Valid @RequestBody request: CreateGuestbookRequest): ResponseEntity<ApiResponse<GuestbookResponse>> =
-        ApiResponse.created(data = service.create(request))
+    fun create(@Valid @RequestBody request: CreateGuestbookRequest): ResponseEntity<ApiResponse<GuestbookResult>> =
+        ApiResponse.created(data = service.create(request.authorName, request.content))
 }

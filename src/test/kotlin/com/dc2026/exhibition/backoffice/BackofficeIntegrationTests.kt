@@ -266,7 +266,7 @@ class BackofficeIntegrationTests {
         assertTrue(documentedPaths.isNotEmpty())
         assertTrue(documentedPaths.all { it.startsWith("/api/v1/") })
         assertNotNull(spec.get("paths").get("/api/v1/designers"))
-        assertNotNull(spec.get("components").get("schemas").get("DesignerSummaryResponse"))
+        assertNotNull(spec.get("components").get("schemas").get("DesignerSummaryResult"))
         val config = mapper.readTree(get(client, "/api/api-spec/swagger-config").body())
         assertEquals("/api/api-spec", config.get("url").stringValue())
         assertTrue(get(client, "/api/swagger-ui/swagger-initializer.js").body().contains("/api/api-spec/swagger-config"))

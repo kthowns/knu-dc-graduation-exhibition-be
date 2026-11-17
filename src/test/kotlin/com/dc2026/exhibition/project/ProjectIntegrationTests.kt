@@ -5,7 +5,6 @@ import com.dc2026.exhibition.common.exception.BusinessException
 import com.dc2026.exhibition.common.model.AuthUser
 import com.dc2026.exhibition.designer.application.service.DesignerService
 import com.dc2026.exhibition.designer.domain.model.DesignerMajorType
-import com.dc2026.exhibition.designer.presentation.dto.CreateDesignerRequest
 import com.dc2026.exhibition.project.application.service.ProjectService
 import com.dc2026.exhibition.project.application.service.HashtagCleanupService
 import org.springframework.transaction.PlatformTransactionManager
@@ -14,7 +13,7 @@ import java.util.concurrent.TimeoutException
 import com.dc2026.exhibition.project.domain.exception.ProjectErrorCode
 import com.dc2026.exhibition.project.domain.model.ProjectType
 import com.dc2026.exhibition.project.domain.model.ProjectFileType
-import com.dc2026.exhibition.project.presentation.dto.*
+import com.dc2026.exhibition.project.application.dto.*
 import com.dc2026.exhibition.support.PostgreSqlTestConfiguration
 import jakarta.persistence.EntityManager
 import org.hibernate.Session
@@ -73,15 +72,22 @@ class ProjectIntegrationTests {
         SecurityContextHolder.getContext().authentication = admin()
         return try { action() } finally { TestSecurityContextHolder.clearContext() }
     }
-    private fun owner() = asAdmin { designers.createDesigner(CreateDesignerRequest("owner-${UUID.randomUUID()}", "intro", DesignerMajorType.VISUAL, "English Name")) }
-    private fun request(ownerId: UUID, title: String = "project-${UUID.randomUUID()}", files: List<CreateProjectFileRequest> = emptyList(), tags: List<String> = emptyList()) =
-        CreateProjectRequest(designerId = ownerId, title = title, type = ProjectType.VISUAL, content = "본문", files = files, hashtags = tags)
-    private fun create(ownerId: UUID = owner().id, title: String = "project-${UUID.randomUUID()}", files: List<CreateProjectFileRequest> = emptyList(), tags: List<String> = emptyList()) =
-        asAdmin { service.create(request(ownerId, title, files, tags), actorId) }
-    private fun update(project: ProjectDetailResponse, files: List<CreateProjectFileRequest>, tags: List<String>) =
-        asAdmin { service.update(project.id, UpdateProjectRequest(title = project.title, type = project.type, content = "수정 본문", files = files, hashtags = tags), actorId) }
-    private fun video(priority: Int = 0) = CreateProjectFileRequest(ProjectFileType.VIDEO, priority, "https://youtu.be/$videoId")
-    private fun image(priority: Int = 1) = CreateProjectFileRequest(ProjectFileType.IMAGE, priority, "/api/images/project.png")
+    private fun owner() = asAdmin { designers.createDesigner("owner-${UUID.randomUUID()}", "intro", DesignerMajorType.VISUAL, "English Name") }
+    private fun create(
+        ownerId: UUID = owner().id,
+        title: String = "project-${UUID.randomUUID()}",
+        files: List<ProjectFileInput> = emptyList(),
+        tags: List<String> = emptyList(),
+        content: String = "본문",
+        type: ProjectType = ProjectType.VISUAL,
+        thumbnailUrl: String? = null,
+        boothImageUrl: String? = null,
+        url: String? = null
+    ) = asAdmin { service.create(ownerId, title, type, files, content, tags, thumbnailUrl, boothImageUrl, url, actorId) }
+    private fun update(project: ProjectDetailResult, files: List<ProjectFileInput>, tags: List<String>) =
+        asAdmin { service.update(project.id, project.title, project.type, files, "수정 본문", tags, null, null, null, actorId) }
+    private fun video(priority: Int = 0) = ProjectFileInput(ProjectFileType.VIDEO, priority, "https://youtu.be/$videoId")
+    private fun image(priority: Int = 1) = ProjectFileInput(ProjectFileType.IMAGE, priority, "/api/images/project.png")
     private fun usageCount(id: UUID): Long = requireNotNull(jdbc.queryForObject(
         "select usage_count from hashtags where id = ?", Long::class.java, id))
 
@@ -253,7 +259,7 @@ class ProjectIntegrationTests {
         try {
             val ready = CountDownLatch(2)
             val start = CountDownLatch(1)
-            val creations = (1..2).map { pool.submit<ProjectDetailResponse> {
+            val creations = (1..2).map { pool.submit<ProjectDetailResult> {
                 ready.countDown()
                 check(start.await(10, TimeUnit.SECONDS))
                 create(owner.id, tags = listOf(name))
@@ -403,7 +409,7 @@ class ProjectIntegrationTests {
         val owner = owner()
         val existing = create(owner.id)
         assertNull(existing.url)
-        val project = asAdmin { service.create(request(owner.id).copy(url = " https://example.com/work?q=1#demo "), actorId) }
+        val project = create(owner.id, url = " https://example.com/work?q=1#demo ")
         assertEquals("https://example.com/work?q=1#demo", project.url)
         assertEquals(project.url, jdbc.queryForObject("select url from projects where id = ?", String::class.java, project.id))
         mvc.perform(get("/api/v1/projects/${project.id}")).andExpect(status().isOk)
@@ -413,34 +419,31 @@ class ProjectIntegrationTests {
         mvc.perform(get("/api/v1/designers/${owner.id}")).andExpect(status().isOk)
             .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.projects[*].url").isEmpty)
 
-        val request = UpdateProjectRequest(project.title, project.type, emptyList(), "Body", url = "http://example.com/updated")
-        assertEquals(request.url, asAdmin { service.update(project.id, request, actorId) }.url)
-        assertNull(asAdmin { service.update(project.id, request.copy(url = " "), actorId) }.url)
+        val updatedUrl = "http://example.com/updated"
+        assertEquals(updatedUrl, asAdmin { service.update(project.id, project.title, project.type, emptyList(), "Body", emptyList(), null, null, updatedUrl, actorId) }.url)
+        assertNull(asAdmin { service.update(project.id, project.title, project.type, emptyList(), "Body", emptyList(), null, null, " ", actorId) }.url)
         assertNull(jdbc.queryForObject("select url from projects where id = ?", String::class.java, project.id))
-        assertNull(asAdmin { service.update(project.id, request.copy(url = null), actorId) }.url)
+        assertNull(asAdmin { service.update(project.id, project.title, project.type, emptyList(), "Body", emptyList(), null, null, null, actorId) }.url)
     }
 
     @Test fun `thumbnail must be an image and media counts are limited on create and update`() {
         val ownerId = owner().id
-        val images = (0 until 10).map { CreateProjectFileRequest(ProjectFileType.IMAGE, it, "/api/images/$it.png") }
-        val project = asAdmin { service.create(request(ownerId, "limits-${UUID.randomUUID()}", images, emptyList())
-            .copy(thumbnailUrl = images[0].url), actorId) }
+        val images = (0 until 10).map { ProjectFileInput(ProjectFileType.IMAGE, it, "/api/images/$it.png") }
+        val project = create(ownerId, "limits-${UUID.randomUUID()}", images, thumbnailUrl = images[0].url)
         assertEquals(images[0].url, project.thumbnailUrl)
         assertEquals(images[0].url, service.getProjects(0, 20, ownerId, null).content.single().thumbnailUrl)
         for (invalid in listOf(
-            images + CreateProjectFileRequest(ProjectFileType.IMAGE, 10, "/api/images/extra.png"),
-            listOf(video(0), CreateProjectFileRequest(ProjectFileType.VIDEO, 1, "https://youtu.be/abcdefghijk"))
+            images + ProjectFileInput(ProjectFileType.IMAGE, 10, "/api/images/extra.png"),
+            listOf(video(0), ProjectFileInput(ProjectFileType.VIDEO, 1, "https://youtu.be/abcdefghijk"))
         )) {
             assertFailsWith<BusinessException> { create(ownerId = ownerId, files = invalid) }
             assertFailsWith<BusinessException> { update(project, invalid, emptyList()) }
         }
         assertFailsWith<BusinessException> {
-            asAdmin { service.update(project.id, UpdateProjectRequest(project.title, project.type, listOf(video()), "body",
-                thumbnailUrl = "https://www.youtube.com/watch?v=$videoId"), actorId) }
+            asAdmin { service.update(project.id, project.title, project.type, listOf(video()), "body", emptyList(), "https://www.youtube.com/watch?v=$videoId", null, null, actorId) }
         }
         assertFailsWith<BusinessException> {
-            asAdmin { service.update(project.id, UpdateProjectRequest(project.title, project.type, images.drop(1), "body",
-                thumbnailUrl = images[0].url), actorId) }
+            asAdmin { service.update(project.id, project.title, project.type, images.drop(1), "body", emptyList(), images[0].url, null, null, actorId) }
         }
         update(project, images.drop(1), emptyList())
         assertNull(service.getProject(project.id).thumbnailUrl)
@@ -450,7 +453,7 @@ class ProjectIntegrationTests {
         val ownerId = owner().id
         val boothUrl = "/api/images/booth.png"
         val created = asAdmin {
-            service.create(request(ownerId, "booth-${UUID.randomUUID()}").copy(boothImageUrl = " $boothUrl "), actorId)
+            service.create(ownerId, "booth-${UUID.randomUUID()}", ProjectType.VISUAL, emptyList(), "본문", emptyList(), null, " $boothUrl ", null, actorId)
         }
         assertEquals(boothUrl, created.boothImageUrl)
         assertNull(created.thumbnailUrl)
@@ -458,20 +461,14 @@ class ProjectIntegrationTests {
 
         val updatedUrl = "https://images.example.com/booth.png"
         val updated = asAdmin {
-            service.update(created.id, UpdateProjectRequest(
-                created.title, created.type, emptyList(), created.content,
-                thumbnailUrl = created.thumbnailUrl, boothImageUrl = updatedUrl
-            ), actorId)
+            service.update(created.id, created.title, created.type, emptyList(), created.content, emptyList(), created.thumbnailUrl, updatedUrl, null, actorId)
         }
         assertEquals(updatedUrl, updated.boothImageUrl)
         assertEquals(created.thumbnailUrl, updated.thumbnailUrl)
         assertEquals(updatedUrl, service.getProjects(0, 20, ownerId, null).content.single().boothImageUrl)
 
         val cleared = asAdmin {
-            service.update(created.id, UpdateProjectRequest(
-                updated.title, updated.type, emptyList(), updated.content,
-                thumbnailUrl = updated.thumbnailUrl, boothImageUrl = "  "
-            ), actorId)
+            service.update(created.id, updated.title, updated.type, emptyList(), updated.content, emptyList(), updated.thumbnailUrl, "  ", null, actorId)
         }
         assertNull(cleared.boothImageUrl)
         assertNull(service.getProjects(0, 20, ownerId, null).content.single().boothImageUrl)
@@ -481,7 +478,7 @@ class ProjectIntegrationTests {
         val ownerId = owner().id
         for (invalid in listOf("javascript:alert(1)", "/api/images/../secret.png", "https://user:pass@example.com/image.png")) {
             assertFailsWith<BusinessException> {
-                asAdmin { service.create(request(ownerId, "invalid-booth-${UUID.randomUUID()}").copy(boothImageUrl = invalid), actorId) }
+                asAdmin { service.create(ownerId, "invalid-booth-${UUID.randomUUID()}", ProjectType.VISUAL, emptyList(), "본문", emptyList(), null, invalid, null, actorId) }
             }
         }
     }
@@ -520,10 +517,10 @@ class ProjectIntegrationTests {
         val owner = owner()
         val title = "invalid-${UUID.randomUUID()}"
         for (files in listOf(
-            listOf(CreateProjectFileRequest(ProjectFileType.VIDEO, 0, "https://evil.example/video")),
+            listOf(ProjectFileInput(ProjectFileType.VIDEO, 0, "https://evil.example/video")),
             listOf(video(0), image(0)),
-            listOf(video(0), CreateProjectFileRequest(ProjectFileType.VIDEO, 1, "https://www.youtube.com/watch?v=$videoId")),
-            listOf(image(-1)), listOf(CreateProjectFileRequest(ProjectFileType.IMAGE, 0, "javascript:alert(1)"))
+            listOf(video(0), ProjectFileInput(ProjectFileType.VIDEO, 1, "https://www.youtube.com/watch?v=$videoId")),
+            listOf(image(-1)), listOf(ProjectFileInput(ProjectFileType.IMAGE, 0, "javascript:alert(1)"))
         )) assertFailsWith<BusinessException> { create(owner.id, title, files) }
         assertEquals(0, jdbc.queryForObject("select count(*) from projects where title = ?", Int::class.java, title))
     }
@@ -553,8 +550,7 @@ class ProjectIntegrationTests {
     @Test fun `project list returns summary DTO and filters type with stable title sorting`() {
         val owner = owner()
         val a = create(owner.id, "summary-a-${UUID.randomUUID()}")
-        val b = asAdmin { service.create(request(owner.id, "summary-b-${UUID.randomUUID()}").copy(type = ProjectType.DS,
-            thumbnailUrl = null, boothImageUrl = "/api/images/booth.png"), actorId) }
+        val b = create(owner.id, "summary-b-${UUID.randomUUID()}", type = ProjectType.DS, boothImageUrl = "/api/images/booth.png")
         val c = create(owner.id, "summary-c-${UUID.randomUUID()}")
 
         val all = service.getProjects(0, 20, owner.id, null)
@@ -627,8 +623,7 @@ class ProjectIntegrationTests {
         val b = create(owner.id, "Beta SEARCH-${UUID.randomUUID()}", tags = listOf(tag))
         create(owner.id, "Other-${UUID.randomUUID()}", tags = listOf(tag))
         create(owner.id, "Search untagged-${UUID.randomUUID()}")
-        asAdmin { service.create(request(owner.id, "Search DS-${UUID.randomUUID()}", tags = listOf(tag))
-            .copy(type = ProjectType.DS), actorId) }
+        create(owner.id, "Search DS-${UUID.randomUUID()}", tags = listOf(tag), type = ProjectType.DS)
         val tagId = a.hashtags.single().hashtagId
         val first = service.getProjects(0, 1, owner.id, ProjectType.VISUAL, "title,desc", " search ", tagId)
         assertEquals(listOf(b.id), first.content.map { it.id })
@@ -684,21 +679,22 @@ class ProjectIntegrationTests {
     @Test fun `content and hashtag limits apply on create and update`() {
         val ownerId = owner().id
         val tags = listOf("#" + "가".repeat(10), "디자인", "전시")
-        val valid = request(ownerId, tags = tags).copy(content = "가".repeat(500))
-        val project = asAdmin { service.create(valid, actorId) }
+        val validContent = "가".repeat(500)
+        val project = create(ownerId, tags = tags, content = validContent)
         assertEquals(500, project.content.length)
         assertEquals(3, project.hashtags.size)
         assertTrue(project.hashtags.any { it.hashtagName == "가".repeat(10) })
-        asAdmin { service.update(project.id, UpdateProjectRequest(project.title, project.type,
-            emptyList(), valid.content, tags), actorId) }
-        for (invalid in listOf(valid.copy(content = "가".repeat(501)),
-            valid.copy(hashtags = listOf("가".repeat(11))),
-            valid.copy(hashtags = listOf("하나", "둘", "셋", "넷")))) {
-            assertFailsWith<BusinessException> { asAdmin { service.create(invalid.copy(title = UUID.randomUUID().toString()), actorId) } }
-            assertFailsWith<BusinessException> { asAdmin { service.update(project.id,
-                UpdateProjectRequest(project.title, project.type, emptyList(), invalid.content, invalid.hashtags), actorId) } }
+        asAdmin { service.update(project.id, project.title, project.type, emptyList(), validContent, tags, null, null, null, actorId) }
+        val invalidInputs = listOf(
+            ("가".repeat(501)) to tags,
+            validContent to listOf("가".repeat(11)),
+            validContent to listOf("하나", "둘", "셋", "넷")
+        )
+        for ((content, hashtags) in invalidInputs) {
+            assertFailsWith<BusinessException> { create(ownerId, UUID.randomUUID().toString(), content = content, tags = hashtags) }
+            assertFailsWith<BusinessException> { asAdmin { service.update(project.id, project.title, project.type, emptyList(), content, hashtags, null, null, null, actorId) } }
         }
-        assertEquals(valid.content, service.getProject(project.id).content)
+        assertEquals(validContent, service.getProject(project.id).content)
         assertEquals(3, service.getProject(project.id).hashtags.size)
     }
 
@@ -726,7 +722,7 @@ class ProjectIntegrationTests {
         val start = CountDownLatch(1)
         val pool = Executors.newFixedThreadPool(2)
         try {
-            val requests = owners.map { owner -> pool.submit<ProjectDetailResponse> {
+            val requests = owners.map { owner -> pool.submit<ProjectDetailResult> {
                 ready.countDown()
                 check(start.await(10, TimeUnit.SECONDS))
                 create(owner.id, tags = listOf(tag))
@@ -787,7 +783,7 @@ class ProjectIntegrationTests {
         val cleaning = CountDownLatch(1)
         val pool = Executors.newFixedThreadPool(2)
         try {
-            val writer = pool.submit<ProjectDetailResponse> {
+            val writer = pool.submit<ProjectDetailResult> {
                 TransactionTemplate(transactions).execute {
                     val result = create(owner.id, tags = listOf(name))
                     attached.countDown()

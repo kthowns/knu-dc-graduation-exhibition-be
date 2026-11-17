@@ -1,9 +1,14 @@
 package com.dc2026.exhibition.backoffice.storage
 
 import com.dc2026.exhibition.auth.domain.model.UserRole
-import com.dc2026.exhibition.backoffice.application.storage.*
+import com.dc2026.exhibition.backoffice.application.service.ImageUploadAuditService
+import com.dc2026.exhibition.backoffice.application.service.ImageUploadService
+import com.dc2026.exhibition.backoffice.application.repository.ImageUploadAuditRepository
+import com.dc2026.exhibition.backoffice.application.port.ImageStorage
+import com.dc2026.exhibition.backoffice.application.port.ImageFile
+import com.dc2026.exhibition.backoffice.application.port.StoredImage
 import com.dc2026.exhibition.backoffice.domain.entity.ImageUploadAudit
-import com.dc2026.exhibition.backoffice.infrastructure.storage.ImageUploadAuditRepositoryImpl
+import com.dc2026.exhibition.backoffice.infrastructure.persistence.repository.ImageUploadAuditRepositoryImpl
 import com.dc2026.exhibition.common.model.AuthUser
 import com.dc2026.exhibition.support.PostgreSqlTestConfiguration
 import com.dc2026.exhibition.support.persistSessionAdmin

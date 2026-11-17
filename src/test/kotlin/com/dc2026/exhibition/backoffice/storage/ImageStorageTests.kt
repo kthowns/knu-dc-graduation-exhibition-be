@@ -1,11 +1,11 @@
 package com.dc2026.exhibition.backoffice.storage
 
-import com.dc2026.exhibition.backoffice.application.storage.ImageUploadService
-import com.dc2026.exhibition.backoffice.application.storage.ImageUploadAuditService
-import com.dc2026.exhibition.backoffice.application.storage.ImageStorage
-import com.dc2026.exhibition.backoffice.application.storage.StoredImage
-import com.dc2026.exhibition.backoffice.application.storage.ImageFile
-import com.dc2026.exhibition.backoffice.application.storage.ImageUploadFailedException
+import com.dc2026.exhibition.backoffice.application.service.ImageUploadService
+import com.dc2026.exhibition.backoffice.application.service.ImageUploadAuditService
+import com.dc2026.exhibition.backoffice.application.port.ImageStorage
+import com.dc2026.exhibition.backoffice.application.port.StoredImage
+import com.dc2026.exhibition.backoffice.application.port.ImageFile
+import com.dc2026.exhibition.backoffice.application.service.ImageUploadFailedException
 import org.mockito.Mockito.*
 import com.dc2026.exhibition.backoffice.infrastructure.storage.LocalImageStorage
 import com.dc2026.exhibition.backoffice.infrastructure.storage.LocalStorageProperties

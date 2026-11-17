@@ -9,11 +9,11 @@ import com.dc2026.exhibition.designer.domain.model.DesignerContactType
 import com.dc2026.exhibition.designer.domain.model.DesignerIconType
 import com.dc2026.exhibition.designer.domain.model.DesignerMajorType
 import com.dc2026.exhibition.designer.presentation.controller.DesignerController
-import com.dc2026.exhibition.designer.presentation.dto.DesignerContactResponse
-import com.dc2026.exhibition.designer.presentation.dto.DesignerIconResponse
-import com.dc2026.exhibition.designer.presentation.dto.DesignerSummaryResponse
-import com.dc2026.exhibition.designer.presentation.dto.DesignerResponse
-import com.dc2026.exhibition.designer.presentation.dto.DesignerDetailResponse
+import com.dc2026.exhibition.designer.application.dto.DesignerContactResult
+import com.dc2026.exhibition.designer.application.dto.DesignerIconResult
+import com.dc2026.exhibition.designer.application.dto.DesignerSummaryResult
+import com.dc2026.exhibition.designer.application.dto.DesignerResult
+import com.dc2026.exhibition.designer.application.dto.DesignerDetailResult
 import com.dc2026.exhibition.designer.presentation.exception.DesignerRequestExceptionHandler
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -39,7 +39,7 @@ class DesignerControllerTests {
     @Test
     fun `list returns page data with default pagination`() {
         val detail = designer()
-        val response = DesignerSummaryResponse(detail.id, detail.name, detail.englishName, detail.majorType, detail.icons)
+        val response = DesignerSummaryResult(detail.id, detail.name, detail.englishName, detail.majorType, detail.icons)
         `when`(service.getDesignerSummaries(0, 20, null)).thenReturn(PageResponse(
             content = listOf(response), totalPages = 1, size = 20,
             totalElements = 1L, page = 0, hasNext = false
@@ -86,7 +86,7 @@ class DesignerControllerTests {
     @Test
     fun `single designer returns data and 200`() {
         val base = designer()
-        val response = DesignerDetailResponse(base.id, base.name, base.description, base.majorType,
+        val response = DesignerDetailResult(base.id, base.name, base.description, base.majorType,
             base.contacts, base.icons, base.createdAt, base.updatedAt, base.englishName)
         `when`(service.getPublicDesigner(response.id)).thenReturn(response)
         mvc.perform(get("/api/v1/designers/${response.id}"))
@@ -114,10 +114,10 @@ class DesignerControllerTests {
         val iconId = UUID.randomUUID()
         val now = Instant.now()
         `when`(service.getDesignerContacts(designerId)).thenReturn(listOf(
-            DesignerContactResponse(contactId, designerId, DesignerContactType.EMAIL, "test@example.com", now)
+            DesignerContactResult(contactId, designerId, DesignerContactType.EMAIL, "test@example.com", now)
         ))
         `when`(service.getDesignerIcons(designerId)).thenReturn(listOf(
-            DesignerIconResponse(iconId, designerId, "https://example.com/icon.png", DesignerIconType.BLACK, now)
+            DesignerIconResult(iconId, designerId, "https://example.com/icon.png", DesignerIconType.BLACK, now)
         ))
         mvc.perform(get("/api/v1/designers/$designerId/contacts"))
             .andExpect(status().isOk)
@@ -138,9 +138,9 @@ class DesignerControllerTests {
         verifyNoInteractions(service)
     }
 
-    private fun designer(): DesignerResponse {
+    private fun designer(): DesignerResult {
         val now = Instant.now()
-        return DesignerResponse(UUID.randomUUID(), "홍길동", "소개", DesignerMajorType.VISUAL,
+        return DesignerResult(UUID.randomUUID(), "홍길동", "소개", DesignerMajorType.VISUAL,
             createdAt = now, updatedAt = now, englishName = "English Name")
     }
 }
