@@ -13,9 +13,9 @@ if (form) {
   const save = form.querySelector('button[type="submit"]');
   let ready = Boolean(url.value);
   function showPreview() {
-    const allowed = /^(?:\/api\/images\/|https?:\/\/)/.test(url.value);
-    preview.hidden = !url.value || !allowed;
-    if (url.value && allowed) preview.src = url.value; else preview.removeAttribute('src');
+    const src = resolveAdminImage(url.value);
+    preview.hidden = !src;
+    if (src) preview.src = src; else preview.removeAttribute('src');
   }
   showPreview();
   save.disabled = !ready;

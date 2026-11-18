@@ -41,10 +41,8 @@ app:
   hashtag-cleanup:
     cron: ${HASHTAG_CLEANUP_CRON:-}
 storage:
-  local:
-    directory: ./uploads
-    public-base-url: /api/images
   r2:
+    cdn-base-url: ${R2_CDN_BASE_URL}
     endpoint: ${R2_ENDPOINT:}
     bucket: ${R2_BUCKET:}
     access-key-id: ${R2_ACCESS_KEY_ID:}

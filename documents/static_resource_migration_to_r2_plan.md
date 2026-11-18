@@ -1,5 +1,10 @@
 # 정적 이미지 리소스 R2 전환 계획
 
+## 전환 배경
+
+- 24시간 동안 `GET /api/images/**`는 평균 **0.00857 RPS**, 약 **740건**(평균 RPS × 86,400초)으로, Actuator 제외 전체 HTTP 요청 약 **1,205건의 61%**를 차지. 이미지 조회의 서버 처리 시간은 p95 **52.5 ms**, p99 **81.9 ms**. [Grafana 24시간 스냅샷](https://snapshots.raintank.io/dashboard/snapshot/dPHUYLBeR1f52NpSNg0qbxW7LG0l6Rm7)
+- 이미지 조회가 API와 같은 Spring Boot 서버의 요청 처리 자원과 네트워크 대역폭을 사용. 이미지 제공을 R2 CDN으로 분리해 API 서버의 정적 파일 처리와 전송 부하를 줄임. CDN cache hit 시 R2 origin 요청도 생략
+
 ## 목표
 
 - 기존 이미지 URL과 서비스 접근을 유지하면서 이미지 저장소를 로컬 `uploads/`에서 Cloudflare R2로 전환

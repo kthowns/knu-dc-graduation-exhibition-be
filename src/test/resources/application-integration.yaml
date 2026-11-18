@@ -13,6 +13,7 @@ app:
 
 storage:
   r2:
+    cdn-base-url: https://images.example.test
     endpoint: http://127.0.0.1:1
     bucket: test-images
     access-key-id: test-access-key

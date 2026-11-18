@@ -87,7 +87,7 @@ class ProjectIntegrationTests {
     private fun update(project: ProjectDetailResult, files: List<ProjectFileInput>, tags: List<String>) =
         asAdmin { service.update(project.id, project.title, project.type, files, "수정 본문", tags, null, null, null, actorId) }
     private fun video(priority: Int = 0) = ProjectFileInput(ProjectFileType.VIDEO, priority, "https://youtu.be/$videoId")
-    private fun image(priority: Int = 1) = ProjectFileInput(ProjectFileType.IMAGE, priority, "/api/images/project.png")
+    private fun image(priority: Int = 1) = ProjectFileInput(ProjectFileType.IMAGE, priority, "project.png")
     private fun usageCount(id: UUID): Long = requireNotNull(jdbc.queryForObject(
         "select usage_count from hashtags where id = ?", Long::class.java, id))
 
@@ -374,7 +374,7 @@ class ProjectIntegrationTests {
         val created = mvc.perform(post("/admin/projects").with(authentication(admin())).with(csrf())
             .param("designerId", owner.id.toString()).param("title", "<작품-${UUID.randomUUID()}>")
             .param("type", "VISUAL").param("content", "본문").param("hashtags", "공유, #전시")
-            .param("boothImageUrl", "/api/images/admin-booth.png")
+            .param("boothImageUrl", "admin-booth.png")
             .param("url", "https://example.com/created")
             .param("files[0].fileType", "VIDEO").param("files[0].priority", "0").param("files[0].url", "https://youtu.be/$videoId"))
             .andExpect(status().is3xxRedirection).andReturn().response.redirectedUrl!!
@@ -383,19 +383,19 @@ class ProjectIntegrationTests {
         assertTrue(page.contains("https://www.youtube.com/embed/$videoId"))
         assertTrue(page.contains("&lt;작품-"))
         assertTrue(!page.contains("name=\"designerId\""))
-        assertTrue(page.contains("value=\"/api/images/admin-booth.png\""))
-        assertEquals("/api/images/admin-booth.png", service.getProject(id).boothImageUrl)
+        assertTrue(page.contains("value=\"admin-booth.png\""))
+        assertEquals("admin-booth.png", service.getProject(id).boothImageUrl)
         assertTrue(page.contains("value=\"https://example.com/created\""))
         assertEquals("https://example.com/created", service.getProject(id).url)
         val other = owner()
         mvc.perform(post(created).with(authentication(admin())).with(csrf()).param("designerId", other.id.toString())
             .param("title", "수정-${UUID.randomUUID()}").param("type", "DS").param("content", "수정 본문")
-            .param("boothImageUrl", "/api/images/updated-booth.png").param("url", "https://example.com/updated"))
+            .param("boothImageUrl", "updated-booth.png").param("url", "https://example.com/updated"))
             .andExpect(status().is3xxRedirection)
         val edited = service.getProject(id)
         assertEquals(owner.id, edited.designer.id)
         assertEquals(ProjectType.DS, edited.type)
-        assertEquals("/api/images/updated-booth.png", edited.boothImageUrl)
+        assertEquals("updated-booth.png", edited.boothImageUrl)
         assertEquals("https://example.com/updated", edited.url)
         assertTrue(edited.files.isEmpty())
         mvc.perform(get("/admin/projects").with(authentication(admin()))).andExpect(status().isOk)
@@ -428,12 +428,12 @@ class ProjectIntegrationTests {
 
     @Test fun `thumbnail must be an image and media counts are limited on create and update`() {
         val ownerId = owner().id
-        val images = (0 until 10).map { ProjectFileInput(ProjectFileType.IMAGE, it, "/api/images/$it.png") }
+        val images = (0 until 10).map { ProjectFileInput(ProjectFileType.IMAGE, it, "$it.png") }
         val project = create(ownerId, "limits-${UUID.randomUUID()}", images, thumbnailUrl = images[0].url)
         assertEquals(images[0].url, project.thumbnailUrl)
         assertEquals(images[0].url, service.getProjects(0, 20, ownerId, null).content.single().thumbnailUrl)
         for (invalid in listOf(
-            images + ProjectFileInput(ProjectFileType.IMAGE, 10, "/api/images/extra.png"),
+            images + ProjectFileInput(ProjectFileType.IMAGE, 10, "extra.png"),
             listOf(video(0), ProjectFileInput(ProjectFileType.VIDEO, 1, "https://youtu.be/abcdefghijk"))
         )) {
             assertFailsWith<BusinessException> { create(ownerId = ownerId, files = invalid) }
@@ -451,7 +451,7 @@ class ProjectIntegrationTests {
 
     @Test fun `booth image is stored independently and returned by project list and detail`() {
         val ownerId = owner().id
-        val boothUrl = "/api/images/booth.png"
+        val boothUrl = "booth.png"
         val created = asAdmin {
             service.create(ownerId, "booth-${UUID.randomUUID()}", ProjectType.VISUAL, emptyList(), "본문", emptyList(), null, " $boothUrl ", null, actorId)
         }
@@ -550,7 +550,7 @@ class ProjectIntegrationTests {
     @Test fun `project list returns summary DTO and filters type with stable title sorting`() {
         val owner = owner()
         val a = create(owner.id, "summary-a-${UUID.randomUUID()}")
-        val b = create(owner.id, "summary-b-${UUID.randomUUID()}", type = ProjectType.DS, boothImageUrl = "/api/images/booth.png")
+        val b = create(owner.id, "summary-b-${UUID.randomUUID()}", type = ProjectType.DS, boothImageUrl = "booth.png")
         val c = create(owner.id, "summary-c-${UUID.randomUUID()}")
 
         val all = service.getProjects(0, 20, owner.id, null)
@@ -558,7 +558,7 @@ class ProjectIntegrationTests {
         assertEquals(listOf(a.id, b.id, c.id), all.content.map { it.id })
         assertEquals(owner.id, all.content[0].designerId)
         assertEquals("English Name", all.content[0].designerEnglishName)
-        assertEquals("/api/images/booth.png", all.content[1].boothImageUrl)
+        assertEquals("booth.png", all.content[1].boothImageUrl)
         assertEquals(3L, all.totalElements)
         val designerDetail = designers.getDesigner(owner.id)
         assertEquals(listOf(a.id, b.id, c.id), designerDetail.projects.map { it.id })

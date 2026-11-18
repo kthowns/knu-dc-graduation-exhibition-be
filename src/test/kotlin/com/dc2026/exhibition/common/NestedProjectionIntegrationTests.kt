@@ -141,21 +141,21 @@ class NestedProjectionIntegrationTests {
         listOf(owner, emptyOwner, deletedOwner).forEach(em::persist)
         repeat(2) {
             em.persist(DesignerContact(owner, DesignerContactType.EMAIL, "child$it@example.com"))
-            em.persist(DesignerIcon(owner, "/api/images/child$it.png", DesignerIconType.entries[it]))
+            em.persist(DesignerIcon(owner, "child$it.png", DesignerIconType.entries[it]))
         }
         em.persist(DesignerContact(emptyOwner, DesignerContactType.EMAIL, "deleted").apply { delete(actor) })
-        em.persist(DesignerIcon(emptyOwner, "/api/images/deleted.png", DesignerIconType.BLACK).apply { delete(actor) })
+        em.persist(DesignerIcon(emptyOwner, "deleted.png", DesignerIconType.BLACK).apply { delete(actor) })
         em.persist(DesignerContact(deletedOwner, DesignerContactType.EMAIL, "hidden"))
-        em.persist(DesignerIcon(deletedOwner, "/api/images/hidden.png", DesignerIconType.BLACK))
+        em.persist(DesignerIcon(deletedOwner, "hidden.png", DesignerIconType.BLACK))
         val project = Project(owner, "children-${UUID.randomUUID()}", ProjectType.DS, "body")
         val empty = Project(owner, "empty-${UUID.randomUUID()}", ProjectType.DS, "body")
         val deleted = Project(owner, "deleted-${UUID.randomUUID()}", ProjectType.DS, "body").apply { delete(actor) }
         val hidden = Project(deletedOwner, "hidden-${UUID.randomUUID()}", ProjectType.DS, "body")
         listOf(project, empty, deleted, hidden).forEach(em::persist)
-        repeat(2) { em.persist(ProjectFile(project, ProjectFileType.IMAGE, it, "/api/images/file$it.png")) }
-        em.persist(ProjectFile(empty, ProjectFileType.IMAGE, 0, "/api/images/deleted.png").apply { delete(actor) })
-        em.persist(ProjectFile(deleted, ProjectFileType.IMAGE, 0, "/api/images/hidden.png"))
-        em.persist(ProjectFile(hidden, ProjectFileType.IMAGE, 0, "/api/images/hidden-owner.png"))
+        repeat(2) { em.persist(ProjectFile(project, ProjectFileType.IMAGE, it, "file$it.png")) }
+        em.persist(ProjectFile(empty, ProjectFileType.IMAGE, 0, "deleted.png").apply { delete(actor) })
+        em.persist(ProjectFile(deleted, ProjectFileType.IMAGE, 0, "hidden.png"))
+        em.persist(ProjectFile(hidden, ProjectFileType.IMAGE, 0, "hidden-owner.png"))
         em.flush()
         em.clear()
 
@@ -200,7 +200,7 @@ class NestedProjectionIntegrationTests {
         listOf(owner, emptyOwner).forEach(em::persist)
         repeat(2) {
             em.persist(DesignerContact(owner, DesignerContactType.EMAIL, "contact$it@example.com"))
-            em.persist(DesignerIcon(owner, "/api/images/icon$it.png", DesignerIconType.entries[it]))
+            em.persist(DesignerIcon(owner, "icon$it.png", DesignerIconType.entries[it]))
         }
         em.persist(DesignerContact(owner, DesignerContactType.ETC, "deleted").apply { delete(actor) })
         val a = Project(owner, "a-${UUID.randomUUID()}", ProjectType.VISUAL, "body")
@@ -209,12 +209,12 @@ class NestedProjectionIntegrationTests {
         listOf(a, b, empty).forEach(em::persist)
         em.persist(Project(owner, "deleted-${UUID.randomUUID()}", ProjectType.DS, "body").apply { delete(actor) })
         repeat(2) {
-            em.persist(ProjectFile(a, ProjectFileType.IMAGE, it, "/api/images/file$it.png"))
+            em.persist(ProjectFile(a, ProjectFileType.IMAGE, it, "file$it.png"))
             val tag = Hashtag("t$it-${UUID.randomUUID().toString().take(4)}")
             em.persist(tag)
             em.persist(ProjectHashtag(a, tag))
         }
-        em.persist(ProjectFile(a, ProjectFileType.IMAGE, 9, "/api/images/deleted.png").apply { delete(actor) })
+        em.persist(ProjectFile(a, ProjectFileType.IMAGE, 9, "deleted.png").apply { delete(actor) })
         val deletedTag = Hashtag("d-${UUID.randomUUID().toString().take(5)}").apply { delete(actor) }
         em.persist(deletedTag)
         em.persist(ProjectHashtag(a, deletedTag))

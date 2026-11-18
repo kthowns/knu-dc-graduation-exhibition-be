@@ -64,7 +64,7 @@ class CommonImageIntegrationTests {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
     }
     @AfterEach fun clear() = TestSecurityContextHolder.clearContext()
-    private fun create(name: String, type: CommonImageType = making) = service.create(name, "/api/images/test.png", type)
+    private fun create(name: String, type: CommonImageType = making) = service.create(name, "test.png", type)
 
     @Test fun `public pages project DTOs without loading entities and isolate types`() {
         create("첫 이미지")
@@ -98,7 +98,7 @@ class CommonImageIntegrationTests {
         assertEquals(listOf(second, first), service.list(making, 0, 20).content.map { it.id })
         service.move(second, "down")
         assertEquals(listOf(first, second), service.list(making, 0, 20).content.map { it.id })
-        service.update(second, "변경", "/api/images/new.png", view)
+        service.update(second, "변경", "new.png", view)
         assertEquals(2, service.get(second).priority)
         service.delete(second, actorId)
         em.flush()
@@ -179,7 +179,7 @@ class CommonImageIntegrationTests {
                 repository.lockTypes(listOf(making))
                 val request = worker.submit {
                     mvc.perform(post("/admin/common-images").with(authentication(admin())).with(csrf())
-                        .param("name", "대기 시간 초과").param("url", "/api/images/test.png").param("type", making.name))
+                        .param("name", "대기 시간 초과").param("url", "test.png").param("type", making.name))
                         .andExpect(status().isConflict)
                         .andExpect(content().string(org.hamcrest.Matchers.containsString("다른 변경이 진행 중입니다")))
                 }
@@ -216,8 +216,8 @@ class CommonImageIntegrationTests {
             assertEquals(listOf(third, first, second), service.list(making, 0, 20).content.map { it.id })
             val other = create("전경", view)
             concurrent(
-                { service.update(first, "이동한 전경", "/api/images/test.png", view) },
-                { service.update(other, "이동한 제작과정", "/api/images/test.png", making) }
+                { service.update(first, "이동한 전경", "test.png", view) },
+                { service.update(other, "이동한 제작과정", "test.png", making) }
             )
             assertEquals(view, service.get(first).type)
             assertEquals(making, service.get(other).type)
@@ -239,13 +239,13 @@ class CommonImageIntegrationTests {
         mvc.perform(get("/admin/common-images/new").with(authentication(admin())))
             .andExpect(status().isOk)
         mvc.perform(post("/admin/common-images").with(authentication(admin())).with(csrf())
-            .param("name", "등록 이미지").param("url", "/api/images/new.png").param("type", making.name))
+            .param("name", "등록 이미지").param("url", "new.png").param("type", making.name))
             .andExpect(status().is3xxRedirection)
         val image = service.list(making, 0, 20).content.single()
         mvc.perform(get("/admin/common-images/${image.id}").with(authentication(admin())))
             .andExpect(status().isOk)
         mvc.perform(post("/admin/common-images/${image.id}").with(authentication(admin())).with(csrf())
-            .param("name", "수정 이미지").param("url", "/api/images/new.png").param("type", view.name))
+            .param("name", "수정 이미지").param("url", "new.png").param("type", view.name))
             .andExpect(status().is3xxRedirection)
         assertEquals(view, service.get(image.id).type)
         mvc.perform(post("/admin/common-images/${image.id}/move").with(authentication(admin())).with(csrf()).param("direction", "up"))

@@ -9,8 +9,6 @@ import org.springframework.mock.web.MockMultipartFile
 import tools.jackson.databind.json.JsonMapper
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
-import java.nio.file.Files
-import java.nio.file.Path
 import javax.imageio.ImageIO
 import com.dc2026.exhibition.support.PostgreSqlTestConfiguration
 import org.junit.jupiter.api.AfterEach
@@ -139,26 +137,24 @@ class ProfessorPriorityIntegrationTests {
             .with(authentication(admin())).with(csrf()))
             .andExpect(status().isCreated).andReturn().response.contentAsString
         val url = JsonMapper.builder().build().readTree(uploaded).get("url").stringValue()
-        try {
-            val created = mvc.perform(post("/admin/professors").with(authentication(admin())).with(csrf())
-                .param("name", "이미지 교수").param("campus", UUID.randomUUID().toString()).param("labAddress", "연구실")
-                .param("primaryMajor", "VISUAL").param("profileImageUrl", url)).andExpect(status().is3xxRedirection).andReturn().response.redirectedUrl!!
-            val id = UUID.fromString(created.substringAfterLast('/'))
-            val professor = service.getProfessor(id)
-            assertEquals(url, professor.profileImageUrl)
-            val html = mvc.perform(get(created).with(authentication(admin()))).andExpect(status().isOk).andReturn().response.contentAsString
-            assertTrue(html.contains(url))
-            assertTrue(html.contains("profile-preview"))
-            val json = mvc.perform(get("/api/v1/professors/$id")).andExpect(status().isOk).andReturn().response.contentAsString
-            assertTrue(json.contains(url))
-            asAdmin { service.update(id, professor.name, professor.campus, professor.labAddress, "https://images.example.com/replaced.png", "Design", null) }
-            assertEquals("https://images.example.com/replaced.png", service.getProfessor(id).profileImageUrl)
-            assertFailsWith<BusinessException> {
-                asAdmin { service.update(id, professor.name, professor.campus, professor.labAddress, "javascript:alert(1)", "Design", null) }
-            }
-            asAdmin { service.update(id, professor.name, professor.campus, professor.labAddress, "", "Design", null) }
-            assertNull(service.getProfessor(id).profileImageUrl)
-            assertEquals(professor.priority, service.getProfessor(id).priority)
-        } finally { Files.deleteIfExists(Path.of("uploads", url.substringAfterLast('/'))) }
+        val created = mvc.perform(post("/admin/professors").with(authentication(admin())).with(csrf())
+            .param("name", "이미지 교수").param("campus", UUID.randomUUID().toString()).param("labAddress", "연구실")
+            .param("primaryMajor", "VISUAL").param("profileImageUrl", url)).andExpect(status().is3xxRedirection).andReturn().response.redirectedUrl!!
+        val id = UUID.fromString(created.substringAfterLast('/'))
+        val professor = service.getProfessor(id)
+        assertEquals(url, professor.profileImageUrl)
+        val html = mvc.perform(get(created).with(authentication(admin()))).andExpect(status().isOk).andReturn().response.contentAsString
+        assertTrue(html.contains("https://images.example.test/$url"))
+        assertTrue(html.contains("profile-preview"))
+        val json = mvc.perform(get("/api/v1/professors/$id")).andExpect(status().isOk).andReturn().response.contentAsString
+        assertTrue(json.contains(url))
+        asAdmin { service.update(id, professor.name, professor.campus, professor.labAddress, "https://images.example.com/replaced.png", "Design", null) }
+        assertEquals("https://images.example.com/replaced.png", service.getProfessor(id).profileImageUrl)
+        assertFailsWith<BusinessException> {
+            asAdmin { service.update(id, professor.name, professor.campus, professor.labAddress, "javascript:alert(1)", "Design", null) }
+        }
+        asAdmin { service.update(id, professor.name, professor.campus, professor.labAddress, "", "Design", null) }
+        assertNull(service.getProfessor(id).profileImageUrl)
+        assertEquals(professor.priority, service.getProfessor(id).priority)
     }
 }

@@ -26,8 +26,6 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multi
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import javax.imageio.ImageIO
-import java.nio.file.Files
-import java.nio.file.Path
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.bean.override.mockito.MockitoBean
@@ -305,7 +303,7 @@ class BackofficeIntegrationTests {
     }
 
     @Test
-    fun `image upload requires admin and CSRF and serves stored image publicly`() {
+    fun `image upload requires admin and CSRF and returns the R2 file key`() {
         val mvc = MockMvcBuilders.webAppContextSetup(context)
             .apply<DefaultMockMvcBuilder>(springSecurity()).build()
         val output = ByteArrayOutputStream()
@@ -322,13 +320,7 @@ class BackofficeIntegrationTests {
                 null, listOf(SimpleGrantedAuthority("ROLE_ADMIN"))))).with(csrf()))
             .andExpect(status().isCreated).andReturn().response
         val url = JsonMapper.builder().build().readTree(response.contentAsString).get("url").stringValue()
-        assertTrue(url.startsWith("/api/images/"))
-        try {
-            val image = mvc.perform(mockGet(url)).andExpect(status().isOk).andReturn().response
-            kotlin.test.assertContentEquals(output.toByteArray(), image.contentAsByteArray)
-        } finally {
-            Files.deleteIfExists(Path.of("uploads", url.substringAfterLast('/')))
-        }
+        assertTrue(url.matches(Regex("[0-9a-f-]{36}[.]png")))
         mvc.perform(multipart("/admin/uploads/images")
             .file(MockMultipartFile("file", "fake.png", "image/png", "not an image".toByteArray()))
             .with(user("admin").roles("ADMIN")).with(csrf()))

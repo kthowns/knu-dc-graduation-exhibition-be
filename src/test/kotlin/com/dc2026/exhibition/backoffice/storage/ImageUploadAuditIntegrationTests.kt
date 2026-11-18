@@ -25,8 +25,6 @@ import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequ
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
 import org.springframework.test.context.ActiveProfiles
-import org.springframework.test.context.DynamicPropertyRegistry
-import org.springframework.test.context.DynamicPropertySource
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart
@@ -38,14 +36,14 @@ import org.springframework.transaction.support.TransactionSynchronization
 import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.transaction.support.TransactionTemplate
 import org.springframework.web.context.WebApplicationContext
+import org.mockito.Mockito.verify
+import software.amazon.awssdk.core.sync.RequestBody
+import software.amazon.awssdk.services.s3.model.PutObjectRequest
 import software.amazon.awssdk.services.s3.S3Client
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
-import java.nio.file.Files
-import java.nio.file.Path
 import java.util.UUID
 import javax.imageio.ImageIO
-import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -81,15 +79,6 @@ class ImageUploadAuditIntegrationTests {
             ImageIO.write(BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB), "png", it)
         }.toByteArray()
 
-    companion object {
-        private val directory: Path = Files.createTempDirectory("image-audit-tests-")
-        @JvmStatic
-        @DynamicPropertySource
-        fun storage(registry: DynamicPropertyRegistry) {
-            registry.add("storage.local.directory") { directory.toString() }
-        }
-    }
-
     @BeforeEach
     fun setup() {
         failing.failAtCommit = false
@@ -103,7 +92,6 @@ class ImageUploadAuditIntegrationTests {
     fun cleanup() {
         failing.failAtCommit = false
         TestSecurityContextHolder.clearContext()
-        Files.list(directory).use { files -> files.forEach { Files.deleteIfExists(it) } }
     }
 
     @Test
@@ -117,7 +105,7 @@ class ImageUploadAuditIntegrationTests {
         assertEquals(actorId, row["updated_by"])
         assertNotNull(row["created_at"])
         assertNull(row["deleted_at"])
-        assertContentEquals(data, Files.readAllBytes(directory.resolve(stored.substringAfterLast('/'))))
+        verify(s3Client).putObject(org.mockito.ArgumentMatchers.argThat<PutObjectRequest> { request -> request.key() == stored }, org.mockito.ArgumentMatchers.any(RequestBody::class.java))
     }
 
     @Test
@@ -134,7 +122,6 @@ class ImageUploadAuditIntegrationTests {
             0,
             jdbc.queryForObject("select count(*) from uploaded_files where created_by = ?", Int::class.java, actorId)
         )
-        Files.list(directory).use { assertFalse(it.findAny().isPresent) }
     }
 
     @Test
@@ -150,7 +137,7 @@ class ImageUploadAuditIntegrationTests {
             1,
             jdbc.queryForObject("select count(*) from uploaded_files where url = ?", Int::class.java, stored!!)
         )
-        assertTrue(Files.exists(directory.resolve(stored!!.substringAfterLast('/'))))
+        verify(s3Client).putObject(org.mockito.ArgumentMatchers.argThat<PutObjectRequest> { request -> request.key() == stored }, org.mockito.ArgumentMatchers.any(RequestBody::class.java))
     }
 
     @TestConfiguration
