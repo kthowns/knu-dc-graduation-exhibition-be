@@ -1,19 +1,43 @@
 package com.dc2026.exhibition.backoffice.application.service
 
+import com.dc2026.exhibition.backoffice.application.port.ImageFile
+import com.dc2026.exhibition.backoffice.application.port.LocalStorageClient
+import com.dc2026.exhibition.backoffice.application.port.R2StorageClient
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import java.io.ByteArrayInputStream
 import javax.imageio.ImageIO
-import org.slf4j.LoggerFactory
-import com.dc2026.exhibition.backoffice.application.port.ImageStorage
-import com.dc2026.exhibition.backoffice.application.port.ImageFile
-import com.dc2026.exhibition.backoffice.application.port.StoredImage
 
 @Service
-class ImageUploadService(private val storage: ImageStorage, private val audits: ImageUploadAuditService) {
+class ImageUploadService(
+    private val localStorage: LocalStorageClient,
+    private val audits: ImageUploadAuditService,
+    private val r2Storage: R2StorageClient? = null
+) {
     private val log = LoggerFactory.getLogger(javaClass)
-    fun upload(bytes: ByteArray): StoredImage {
+
+    fun upload(bytes: ByteArray): String {
+        val image = readImage(bytes)
+        var localUrl: String? = null
+
+        try {
+            val url = localStorage.store(image)
+            localUrl = url
+            r2Storage?.store(image)
+            audits.record(url, image)
+            return url
+        } catch (failure: Exception) {
+            log.error("Image upload failed: key={}", image.fileKey, failure)
+            if (localUrl != null) {
+                cleanUpUpload(localUrl, image.fileKey, failure)
+            }
+            throw ImageUploadFailedException(failure)
+        }
+    }
+
+    private fun readImage(bytes: ByteArray): ImageFile {
         require(bytes.isNotEmpty() && bytes.size <= 8 * 1024 * 1024) { "이미지는 8MB 이하로 업로드해주세요." }
-        val image = ImageIO.createImageInputStream(ByteArrayInputStream(bytes)).use { input ->
+        return ImageIO.createImageInputStream(ByteArrayInputStream(bytes)).use { input ->
             val readers = ImageIO.getImageReaders(input)
             require(readers.hasNext()) { "JPEG, PNG, GIF 이미지만 업로드할 수 있습니다." }
             val reader = readers.next()
@@ -34,21 +58,22 @@ class ImageUploadService(private val storage: ImageStorage, private val audits: 
                 reader.dispose()
             }
         }
-        val stored = try { storage.store(image) } catch (e: Exception) {
-            log.error("Image file storage failed", e)
-            throw ImageUploadFailedException(e)
+    }
+
+    private fun cleanUpUpload(url: String, fileKey: String, failure: Exception) {
+        if (r2Storage != null) {
+            attemptCleanup("R2", fileKey, failure) { r2Storage.delete(fileKey) }
         }
+        attemptCleanup("local", fileKey, failure) { localStorage.delete(url) }
+    }
+
+    private fun attemptCleanup(storage: String, fileKey: String, originalFailure: Exception, cleanup: () -> Unit) {
         try {
-            audits.record(stored, image)
-        } catch (e: Exception) {
-            log.error("Image upload audit failed: url={}", stored.url, e)
-            try { storage.delete(stored) } catch (cleanup: Exception) {
-                log.error("Compensating image deletion failed: url={}", stored.url, cleanup)
-                e.addSuppressed(cleanup)
-            }
-            throw ImageUploadFailedException(e)
+            cleanup()
+        } catch (cleanupFailure: Exception) {
+            originalFailure.addSuppressed(cleanupFailure)
+            log.error("Image upload cleanup failed: storage={}, key={}", storage, fileKey, cleanupFailure)
         }
-        return stored
     }
 }
 

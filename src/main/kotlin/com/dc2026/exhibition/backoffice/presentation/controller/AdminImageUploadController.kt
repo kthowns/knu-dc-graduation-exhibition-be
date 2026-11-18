@@ -1,7 +1,8 @@
 package com.dc2026.exhibition.backoffice.presentation.controller
 
+import com.dc2026.exhibition.backoffice.application.service.ImageUploadFailedException
 import com.dc2026.exhibition.backoffice.application.service.ImageUploadService
-import com.dc2026.exhibition.backoffice.application.port.StoredImage
+import com.dc2026.exhibition.backoffice.presentation.dto.StoredImage
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.web.bind.annotation.ExceptionHandler
@@ -12,7 +13,6 @@ import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.multipart.MaxUploadSizeExceededException
 import org.springframework.web.multipart.MultipartFile
 import javax.imageio.IIOException
-import com.dc2026.exhibition.backoffice.application.service.ImageUploadFailedException
 
 @RestController
 class AdminImageUploadController(
@@ -20,7 +20,7 @@ class AdminImageUploadController(
 ) {
     @PostMapping("/admin/uploads/images", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
     @ResponseStatus(HttpStatus.CREATED)
-    fun upload(@RequestParam file: MultipartFile): StoredImage = uploads.upload(file.bytes)
+    fun upload(@RequestParam file: MultipartFile): StoredImage = StoredImage(url = uploads.upload(file.bytes))
 
     @ExceptionHandler(IllegalArgumentException::class, IIOException::class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
