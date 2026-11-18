@@ -58,7 +58,7 @@ if (projectForm) {
       }
       const image = await response.json();
       boothImageUrl.value = image.url;
-      boothImagePreview.src = image.url;
+      boothImagePreview.src = resolveAdminImage(image.url);
       boothImagePreview.hidden = false;
       boothImageRemove.hidden = false;
       boothImageStatus.textContent = '업로드 완료. 작품 저장을 눌러 적용해주세요.';
@@ -120,7 +120,8 @@ if (projectForm) {
     const frame = row.querySelector('.media-video');
     const video = row.dataset.fileType === 'VIDEO';
     image.hidden = video || !value;
-    if (!video && value) image.src = value; else image.removeAttribute('src');
+    const imageSrc = video ? '' : resolveAdminImage(value);
+    if (imageSrc) image.src = imageSrc; else image.removeAttribute('src');
     const id = video ? videoId(value) : null;
     frame.hidden = !id;
     if (id) frame.src = `https://www.youtube.com/embed/${id}`; else frame.removeAttribute('src');

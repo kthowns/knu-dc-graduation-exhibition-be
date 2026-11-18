@@ -60,14 +60,14 @@ class QuerydslProjectionIntegrationTests {
         val designer = Designer(UUID.randomUUID().toString(), "description", DesignerMajorType.INDUSTRIAL, "English Name")
         em.persist(designer)
         em.persist(DesignerContact(designer, DesignerContactType.EMAIL, "projection@example.com"))
-        em.persist(DesignerIcon(designer, "/api/images/test.png", DesignerIconType.BLACK))
+        em.persist(DesignerIcon(designer, "test.png", DesignerIconType.BLACK))
         em.flush()
         val id = requireNotNull(designer.id)
         em.clear()
         val detail = designers.getDesigner(id)
         assertEquals(designer.name, detail.name)
         assertEquals("projection@example.com", detail.contacts.single().content)
-        assertEquals("/api/images/test.png", detail.icons.single().url)
+        assertEquals("test.png", detail.icons.single().url)
         assertEquals(1, designers.getDesignerContacts(id).size)
         assertEquals(1, designers.getDesignerIcons(id).size)
         assertTrue(designers.getDesigners(0, 100, DesignerMajorType.INDUSTRIAL).content.any { it.id == id })
@@ -94,9 +94,9 @@ class QuerydslProjectionIntegrationTests {
         val deleted = Designer("summary-deleted", "description", DesignerMajorType.INDUSTRIAL, "Deleted").apply { delete(actor) }
         val otherMajor = Designer("summary-visual", "description", DesignerMajorType.VISUAL, "Visual")
         listOf(first, second, deleted, otherMajor).forEach(em::persist)
-        val black = DesignerIcon(first, "/api/images/black.png", DesignerIconType.BLACK)
-        val hovered = DesignerIcon(first, "/api/images/hovered.png", DesignerIconType.HOVERED)
-        val deletedIcon = DesignerIcon(second, "/api/images/deleted.png", DesignerIconType.BLACK).apply { delete(actor) }
+        val black = DesignerIcon(first, "black.png", DesignerIconType.BLACK)
+        val hovered = DesignerIcon(first, "hovered.png", DesignerIconType.HOVERED)
+        val deletedIcon = DesignerIcon(second, "deleted.png", DesignerIconType.BLACK).apply { delete(actor) }
         listOf(black, hovered, deletedIcon).forEach(em::persist)
         em.persist(DesignerContact(first, DesignerContactType.EMAIL, "private@example.com"))
         em.flush()
@@ -154,8 +154,8 @@ class QuerydslProjectionIntegrationTests {
         val englishOnly = Designer("검색검증C", "hidden", DesignerMajorType.VISUAL, "EngOnly Match")
         val deleted = Designer("검색검증D", "hidden", DesignerMajorType.INDUSTRIAL, "SearchToken Deleted").apply { delete(actor) }
         listOf(a, sameName, b, englishOnly, deleted).forEach(em::persist)
-        em.persist(DesignerIcon(a, "/api/images/search-black.png", DesignerIconType.BLACK))
-        em.persist(DesignerIcon(a, "/api/images/search-hover.png", DesignerIconType.HOVERED))
+        em.persist(DesignerIcon(a, "search-black.png", DesignerIconType.BLACK))
+        em.persist(DesignerIcon(a, "search-hover.png", DesignerIconType.HOVERED))
         em.flush()
         // PostgreSQL의 UUID 정렬은 부호 없는 바이트 비교 기준
         val tied = listOf(a, sameName).sortedBy { it.id.toString() }.map { it.id }

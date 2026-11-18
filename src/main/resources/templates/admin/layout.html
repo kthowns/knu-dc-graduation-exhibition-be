@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title th:text="${pageTitle + ' · DC 2026'}">DC 2026</title>
   <link rel="stylesheet" th:href="@{/admin/assets/admin.css}">
+  <script th:src="@{/admin/assets/image-cdn.js}" defer></script>
 </head>
-<body>
+<body th:attr="data-image-cdn=${imageCdn?.baseUrl}">
 <div class="admin-shell">
   <aside class="sidebar">
     <a class="brand brand-light" th:href="@{/admin}"><span class="brand-mark">DC</span><span>2026<br><small>BACKOFFICE</small></span></a>

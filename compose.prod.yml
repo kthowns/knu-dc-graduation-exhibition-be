@@ -41,7 +41,6 @@ services:
     image: "${REGISTRY}/${REPOSITORY}/${IMAGE_NAME}:latest"
     container_name: dc-exhibition-api
     volumes:
-      - ./uploads:/app/uploads
       - ./logs:/app/logs
     restart: unless-stopped
     environment:
@@ -52,6 +51,7 @@ services:
       API_DOCS_ENABLED: ${API_DOCS_ENABLED:-true}
       HASHTAG_CLEANUP_CRON: ${HASHTAG_CLEANUP_CRON:--}
       GUESTBOOK_WRITING_STARTS_AT: ${GUESTBOOK_WRITING_STARTS_AT:-2026-11-12T00:00:00+09:00}
+      R2_CDN_BASE_URL: ${R2_CDN_BASE_URL:?R2_CDN_BASE_URL is required}
       R2_ENDPOINT: ${R2_ENDPOINT:-}
       R2_BUCKET: ${R2_BUCKET:-}
       R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}

@@ -1,5 +1,6 @@
 package com.dc2026.exhibition.project.application.service
 
+import com.dc2026.exhibition.common.model.isImageFileKey
 import com.dc2026.exhibition.common.dto.PageResponse
 import com.dc2026.exhibition.common.exception.BusinessException
 import com.dc2026.exhibition.common.exception.CommonErrorCode
@@ -181,7 +182,7 @@ class ProjectService(private val repository: ProjectRepository, private val desi
             val url = if (it.fileType == ProjectFileType.VIDEO) YouTubeVideo.parse(it.url).url else {
                 val value = it.url.trim()
                 val uri = try { URI(value) } catch (_: Exception) { badRequest() }
-                if (!(value.startsWith("/api/images/") && !value.contains("..")) &&
+                if (!isImageFileKey(value) &&
                     !(uri.scheme in setOf("https", "http") && uri.host != null && uri.userInfo == null)) badRequest()
                 value
             }
@@ -209,7 +210,7 @@ class ProjectService(private val repository: ProjectRepository, private val desi
         val url = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         if (url.length > 255) badRequest()
         val uri = try { URI(url) } catch (_: Exception) { badRequest() }
-        if (!(url.startsWith("/api/images/") && !url.contains("..")) &&
+        if (!isImageFileKey(url) &&
             !(uri.scheme in setOf("https", "http") && uri.host != null && uri.userInfo == null)) badRequest()
         return url
     }

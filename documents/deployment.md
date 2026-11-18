@@ -7,7 +7,7 @@
 - API: `http://localhost:8080`, PostgreSQL: `localhost:5432`, Redis: `127.0.0.1:6379`
 - 백오피스: `http://localhost:8080/admin/login`, users의 ADMIN 또는 DESIGNER 계정으로 로그인
 - Swagger: 백오피스 로그인 후 `http://localhost:8080/api/my-docs`. OpenAPI JSON은 `/api/api-spec`
-- 이미지: 프로젝트의 `uploads/`를 API의 `/app/uploads`에 연결
+- 이미지: R2에 저장. 관리자 화면의 이미지 조회에는 `R2_CDN_BASE_URL` 사용
 - DB·Redis·JWT 값은 `.env`에서 읽음. 빈 필수값이 있으면 실행 중단
 - 이미지 빌드는 스크립트에서 처리, 로컬 네트워크는 Compose 기본 네트워크 사용
 - 중지: `docker compose -f compose.local.yml down`
@@ -59,7 +59,7 @@ compose up -d --wait --wait-timeout 300
 ```
 
 - API·DB·Redis: `dc-exhibition-be-net`만 사용, 호스트 포트 미공개
-- 이미지: `WORK_DIRECTORY/uploads/`를 API의 `/app/uploads`에 연결
+- 이미지: `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_CDN_BASE_URL` 설정
 - 업로드 디렉토리: 배포 스크립트에서 생성, 앱 UID·GID `10001`에 쓰기 권한 부여
 - ERROR 로그: `WORK_DIRECTORY/logs/`를 `/app/logs`에 연결, 배포 스크립트에서 앱 UID·GID `10001` 소유·0700 권한으로 생성
 - DB: named volume 사용, `pg_isready` 확인

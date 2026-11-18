@@ -1,7 +1,6 @@
 package com.dc2026.exhibition.backoffice.application.service
 
 import com.dc2026.exhibition.backoffice.application.port.ImageFile
-import com.dc2026.exhibition.backoffice.application.port.LocalStorageClient
 import com.dc2026.exhibition.backoffice.application.port.R2StorageClient
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
@@ -10,27 +9,20 @@ import javax.imageio.ImageIO
 
 @Service
 class ImageUploadService(
-    private val localStorage: LocalStorageClient,
     private val audits: ImageUploadAuditService,
-    private val r2Storage: R2StorageClient? = null
+    private val r2Storage: R2StorageClient
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
     fun upload(bytes: ByteArray): String {
         val image = readImage(bytes)
-        var localUrl: String? = null
-
         try {
-            val url = localStorage.store(image)
-            localUrl = url
-            r2Storage?.store(image)
-            audits.record(url, image)
-            return url
+            r2Storage.store(image)
+            audits.record(image.fileKey, image)
+            return image.fileKey
         } catch (failure: Exception) {
             log.error("Image upload failed: key={}", image.fileKey, failure)
-            if (localUrl != null) {
-                cleanUpUpload(localUrl, image.fileKey, failure)
-            }
+            cleanUpUpload(image.fileKey, failure)
             throw ImageUploadFailedException(failure)
         }
     }
@@ -60,19 +52,12 @@ class ImageUploadService(
         }
     }
 
-    private fun cleanUpUpload(url: String, fileKey: String, failure: Exception) {
-        if (r2Storage != null) {
-            attemptCleanup("R2", fileKey, failure) { r2Storage.delete(fileKey) }
-        }
-        attemptCleanup("local", fileKey, failure) { localStorage.delete(url) }
-    }
-
-    private fun attemptCleanup(storage: String, fileKey: String, originalFailure: Exception, cleanup: () -> Unit) {
+    private fun cleanUpUpload(fileKey: String, failure: Exception) {
         try {
-            cleanup()
+            r2Storage.delete(fileKey)
         } catch (cleanupFailure: Exception) {
-            originalFailure.addSuppressed(cleanupFailure)
-            log.error("Image upload cleanup failed: storage={}, key={}", storage, fileKey, cleanupFailure)
+            if (cleanupFailure !== failure) failure.addSuppressed(cleanupFailure)
+            log.error("R2 image cleanup failed: key={}", fileKey, cleanupFailure)
         }
     }
 }

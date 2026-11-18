@@ -1,5 +1,6 @@
 package com.dc2026.exhibition.backoffice.presentation.controller
 
+import com.dc2026.exhibition.common.model.IMAGE_FILE_KEY_PATTERN
 import com.dc2026.exhibition.common.exception.BusinessException
 import com.dc2026.exhibition.common.model.AuthUser
 import com.dc2026.exhibition.designer.application.service.DesignerService
@@ -207,6 +208,6 @@ data class DesignerIconForm(
     @field:NotNull(message = "이미지 종류를 선택해주세요.") var type: DesignerIconType? = null,
     @field:NotBlank(message = "이미지를 업로드해주세요.")
     @field:Size(max = 255, message = "이미지 URL은 255자 이하로 입력해주세요.")
-    @field:Pattern(regexp = "(?:/api/images/[^\\s]+|https?://[^\\s]+)", message = "올바른 이미지 URL을 입력해주세요.")
+    @field:Pattern(regexp = "(?:${IMAGE_FILE_KEY_PATTERN}|https?://[^\\s]+)", message = "올바른 이미지 URL을 입력해주세요.")
     var url: String = ""
 )

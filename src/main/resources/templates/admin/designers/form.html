@@ -25,13 +25,13 @@
       <p th:if="${designer.contacts.isEmpty()}" class="muted">등록된 연락처가 없습니다.</p>
       <form class="contact-form" method="post" th:action="@{/admin/designers/{id}/contacts(id=${designer.id})}"><label class="sr-only" for="new-contact-type">연락처 종류</label><select id="new-contact-type" name="type"><option th:each="type : ${contactTypes}" th:value="${type}" th:text="${type}"></option></select><label class="sr-only" for="new-contact-content">새 연락처</label><input id="new-contact-content" name="content" placeholder="새 연락처 입력" required><label class="sr-only" for="new-contact-url">연락처 URL</label><input id="new-contact-url" name="url" maxlength="255" placeholder="URL · 선택"><button class="button">추가</button></form>
     </section>
-    <section class="data-panel editor-panel" th:if="${isDesigner}"><h2>프로필 이미지</h2><p class="muted">프로필 이미지는 관리자가 수정합니다.</p><div class="image-grid"><article class="image-card" th:each="icon : ${designer.icons}"><h3 th:text="${icon.type}"></h3><img class="image-preview" th:src="${icon.url}" alt="프로필 이미지"></article></div></section><section class="data-panel editor-panel" th:unless="${isDesigner}"><h2>프로필 이미지</h2><p class="muted">BLACK은 기본 이미지, HOVERED는 마우스를 올렸을 때 표시할 이미지입니다. JPEG·PNG·GIF, 최대 8MB.</p>
+    <section class="data-panel editor-panel" th:if="${isDesigner}"><h2>프로필 이미지</h2><p class="muted">프로필 이미지는 관리자가 수정합니다.</p><div class="image-grid"><article class="image-card" th:each="icon : ${designer.icons}"><h3 th:text="${icon.type}"></h3><img class="image-preview" th:src="${imageCdn.resolve(icon.url)}" alt="프로필 이미지"></article></div></section><section class="data-panel editor-panel" th:unless="${isDesigner}"><h2>프로필 이미지</h2><p class="muted">BLACK은 기본 이미지, HOVERED는 마우스를 올렸을 때 표시할 이미지입니다. JPEG·PNG·GIF, 최대 8MB.</p>
       <div class="image-grid">
         <article class="image-card" th:each="icon : ${designer.icons}">
           <h3 th:text="${icon.type.name() == 'BLACK' ? '기본 이미지 (BLACK)' : '호버 이미지 (HOVERED)'}"></h3>
           <form method="post" class="image-form" th:action="@{/admin/designers/{id}/icons/{iconId}(id=${designer.id},iconId=${icon.id})}" th:attr="data-upload-url=@{/admin/uploads/images}">
             <input type="hidden" name="type" th:value="${icon.type}"><input type="hidden" name="url" th:value="${icon.url}">
-            <img class="image-preview" th:src="${icon.url}" th:alt="${icon.type.name() == 'BLACK' ? '기본 프로필 이미지' : '호버 프로필 이미지'}">
+            <img class="image-preview" th:src="${imageCdn.resolve(icon.url)}" th:alt="${icon.type.name() == 'BLACK' ? '기본 프로필 이미지' : '호버 프로필 이미지'}">
             <label>교체할 이미지<input type="file" accept="image/jpeg,image/png,image/gif" class="image-file"></label><p class="upload-status muted" role="status" aria-live="polite"></p><button class="button button-small">이미지 저장</button>
           </form>
           <form method="post" data-confirm="이 이미지를 디자이너에서 삭제할까요?" th:action="@{/admin/designers/{id}/icons/{iconId}/delete(id=${designer.id},iconId=${icon.id})}"><button class="button button-small button-danger">이미지 삭제</button></form>

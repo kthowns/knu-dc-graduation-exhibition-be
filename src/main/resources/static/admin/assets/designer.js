@@ -40,7 +40,7 @@ document.querySelectorAll('.image-form').forEach(form => {
       }
       const image = await response.json();
       url.value = image.url;
-      preview.src = image.url;
+      preview.src = resolveAdminImage(image.url);
       preview.hidden = false;
       uploadFailed = false;
       button.disabled = false;

@@ -1,5 +1,6 @@
 package com.dc2026.exhibition.commonimage.application.service
 
+import com.dc2026.exhibition.common.model.isImageFileKey
 import com.dc2026.exhibition.common.dto.PageResponse
 import com.dc2026.exhibition.common.exception.BusinessException
 import com.dc2026.exhibition.common.exception.CommonErrorCode
@@ -84,7 +85,7 @@ class CommonImageService(private val repository: CommonImageRepository, private 
         if (name.isBlank() || name.length > 255 || value.isBlank()) badRequest()
         val url = value.trim()
         val uri = try { URI(url) } catch (_: Exception) { badRequest() }
-        if (!(url.startsWith("/api/images/") && !url.contains("..") && uri.scheme == null && uri.rawAuthority == null) &&
+        if (!isImageFileKey(url) &&
             !(uri.scheme in setOf("http", "https") && uri.host != null && uri.userInfo == null)) badRequest()
     }
     private fun badRequest(): Nothing = throw BusinessException(CommonErrorCode.BAD_REQUEST)

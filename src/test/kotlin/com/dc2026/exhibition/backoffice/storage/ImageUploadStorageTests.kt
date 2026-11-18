@@ -1,7 +1,6 @@
 package com.dc2026.exhibition.backoffice.storage
 
 import com.dc2026.exhibition.backoffice.application.port.ImageFile
-import com.dc2026.exhibition.backoffice.application.port.LocalStorageClient
 import com.dc2026.exhibition.backoffice.application.port.R2StorageClient
 import com.dc2026.exhibition.backoffice.application.service.ImageUploadAuditService
 import com.dc2026.exhibition.backoffice.application.service.ImageUploadFailedException
@@ -19,79 +18,60 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest
 import software.amazon.awssdk.services.s3.model.PutObjectResponse
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
-import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class ImageUploadStorageTests {
     @Test
-    fun `service stores identical content under one key and returns the legacy local URL`() {
+    fun `service stores identical content under one key and returns the R2 file key`() {
         val stores = memoryStores()
         val audit = mock(ImageUploadAuditService::class.java)
-        val service = ImageUploadService(stores.local, audit, stores.r2)
+        val service = ImageUploadService(audit, stores.r2)
         val bytes = png()
 
         val stored = service.upload(bytes)
-        val key = stored.substringAfterLast('/')
+        val key = stored
 
-        assertEquals("/api/images/$key", stored)
-        assertEquals(key, stores.localObjects.keys.single())
         assertEquals(key, stores.r2Objects.keys.single())
-        assertContentEquals(bytes, stores.localObjects.getValue(key))
         assertContentEquals(bytes, stores.r2Objects.getValue(key))
         verify(audit).record(stored, stores.uploadedImages.single())
     }
 
     @Test
-    fun `R2 write failure cleans up both stores and fails the upload`() {
+    fun `R2 write failure cleans up R2 and fails the upload`() {
         val stores = memoryStores(failR2AfterWrite = true)
         val failure = assertFailsWith<ImageUploadFailedException> {
-            ImageUploadService(stores.local, mock(ImageUploadAuditService::class.java), stores.r2).upload(png())
+            ImageUploadService(mock(ImageUploadAuditService::class.java), stores.r2).upload(png())
         }
 
-        assertEquals(0, stores.localObjects.size)
         assertEquals(0, stores.r2Objects.size)
         assertEquals("simulated R2 write failure", failure.cause?.message)
     }
 
     @Test
-    fun `local write failure prevents R2 write and fails the upload`() {
-        val stores = memoryStores(failLocalStore = true)
-        val failure = assertFailsWith<ImageUploadFailedException> {
-            ImageUploadService(stores.local, mock(ImageUploadAuditService::class.java), stores.r2).upload(png())
-        }
-
-        assertEquals("simulated local write failure", failure.cause?.message)
-        assertEquals(0, stores.r2StoreCalls.get())
-        assertEquals(0, stores.r2Objects.size)
-    }
-
-    @Test
-    fun `audit failure removes the image from both stores`() {
+    fun `audit failure removes the image from R2`() {
         val stores = memoryStores()
         val audit = mock(
             ImageUploadAuditService::class.java,
             org.mockito.stubbing.Answer { throw IllegalStateException("simulated audit failure") }
         )
         val failure = assertFailsWith<ImageUploadFailedException> {
-            ImageUploadService(stores.local, audit, stores.r2).upload(png())
+            ImageUploadService(audit, stores.r2).upload(png())
         }
 
         assertEquals("simulated audit failure", failure.cause?.message)
-        assertEquals(0, stores.localObjects.size)
         assertEquals(0, stores.r2Objects.size)
     }
 
     @Test
     fun `cleanup failures remain attached to the original R2 failure`() {
-        val stores = memoryStores(failR2AfterWrite = true, failLocalDelete = true, failR2Delete = true)
+        val stores = memoryStores(failR2AfterWrite = true, failR2Delete = true)
         val failure = assertFailsWith<ImageUploadFailedException> {
-            ImageUploadService(stores.local, mock(ImageUploadAuditService::class.java), stores.r2).upload(png())
+            ImageUploadService(mock(ImageUploadAuditService::class.java), stores.r2).upload(png())
         }
 
-        assertEquals(2, failure.cause?.suppressed?.size)
-        assertEquals(1, stores.localObjects.size)
+        assertEquals(1, failure.cause?.suppressed?.size)
         assertEquals(1, stores.r2Objects.size)
     }
 
@@ -123,31 +103,16 @@ class ImageUploadStorageTests {
     }
 
     private fun memoryStores(
-        failLocalStore: Boolean = false,
+
         failR2AfterWrite: Boolean = false,
-        failLocalDelete: Boolean = false,
+
         failR2Delete: Boolean = false
     ): MemoryStores {
-        val localObjects = mutableMapOf<String, ByteArray>()
         val r2Objects = mutableMapOf<String, ByteArray>()
         val uploadedImages = mutableListOf<ImageFile>()
-        val r2StoreCalls = AtomicInteger()
-        val local = object : LocalStorageClient {
-            override fun store(image: ImageFile): String {
-                if (failLocalStore) throw IllegalStateException("simulated local write failure")
-                uploadedImages += image
-                localObjects[image.fileKey] = image.bytes.copyOf()
-                return "/api/images/${image.fileKey}"
-            }
-
-            override fun delete(url: String) {
-                if (failLocalDelete) throw IllegalStateException("simulated local cleanup failure")
-                localObjects.remove(url.substringAfterLast('/'))
-            }
-        }
         val r2 = object : R2StorageClient {
             override fun store(image: ImageFile) {
-                r2StoreCalls.incrementAndGet()
+                uploadedImages += image
                 r2Objects[image.fileKey] = image.bytes.copyOf()
                 if (failR2AfterWrite) throw IllegalStateException("simulated R2 write failure")
             }
@@ -157,7 +122,7 @@ class ImageUploadStorageTests {
                 r2Objects.remove(fileKey)
             }
         }
-        return MemoryStores(local, r2, localObjects, r2Objects, uploadedImages, r2StoreCalls)
+        return MemoryStores(r2, r2Objects, uploadedImages)
     }
 
     private fun png(): ByteArray = ByteArrayOutputStream().also {
@@ -165,11 +130,8 @@ class ImageUploadStorageTests {
     }.toByteArray()
 
     private data class MemoryStores(
-        val local: LocalStorageClient,
         val r2: R2StorageClient,
-        val localObjects: MutableMap<String, ByteArray>,
         val r2Objects: MutableMap<String, ByteArray>,
-        val uploadedImages: List<ImageFile>,
-        val r2StoreCalls: AtomicInteger
+        val uploadedImages: List<ImageFile>
     )
 }

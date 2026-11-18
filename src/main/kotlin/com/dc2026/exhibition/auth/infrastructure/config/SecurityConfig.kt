@@ -8,7 +8,6 @@ import org.springframework.boot.web.servlet.FilterRegistrationBean
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.HttpMethod.GET
-import org.springframework.http.HttpMethod.HEAD
 import org.springframework.security.authentication.AuthenticationManager
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity
@@ -43,8 +42,6 @@ class SecurityConfig(
                 authorize(GET, "/actuator/health", permitAll)
                 authorize(GET, "/actuator/prometheus", permitAll)
                 authorize("/api/v1/**", permitAll)
-                authorize(GET, "/api/images/**", permitAll)
-                authorize(HEAD, "/api/images/**", permitAll)
                 authorize(anyRequest, authenticated)
             }
             addFilterBefore<UsernamePasswordAuthenticationFilter>(jwtAuthenticationFilter())

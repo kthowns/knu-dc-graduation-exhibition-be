@@ -163,9 +163,7 @@ class DesignerAccessIntegrationTests {
             .file(org.springframework.mock.web.MockMultipartFile("file", "project.png", "image/png", imageBytes))
             .with(authentication(designer)).with(csrf())).andExpect(status().isCreated).andReturn().response
         val url = tools.jackson.databind.json.JsonMapper.builder().build().readTree(upload.contentAsString).get("url").stringValue()
-        try {
-            mvc.perform(get(url).with(anonymous())).andExpect(status().isOk)
-        } finally { java.nio.file.Files.deleteIfExists(java.nio.file.Path.of("uploads", url.substringAfterLast('/'))) }
+        assertTrue(url.matches(Regex("[0-9a-f-]{36}[.]png")))
         val otherProject = acting { projects.create(other.id, "other-project-${UUID.randomUUID()}", ProjectType.VISUAL, emptyList(), "body", emptyList(), null, null, null, adminId) }
         val created = mvc.perform(post("/admin/projects").with(authentication(designer)).with(csrf())
             .param("title", "own-project-${UUID.randomUUID()}").param("type", "VISUAL").param("content", "body"))

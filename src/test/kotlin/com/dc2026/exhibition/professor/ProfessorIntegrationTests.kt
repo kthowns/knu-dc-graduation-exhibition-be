@@ -132,12 +132,12 @@ class ProfessorIntegrationTests {
             for (major in listOf("", "   ", "x".repeat(65))) {
                 val page = mvc.perform(post(path).with(authentication(admin())).with(csrf())
                     .param("name", professor.name).param("campus", professor.campus).param("labAddress", professor.labAddress)
-                    .param("profileImageUrl", "/api/images/retained.png")
+                    .param("profileImageUrl", "retained.png")
                     .param("primaryMajor", major)).andExpect(status().isOk).andReturn().response.contentAsString
                 assertTrue(page.contains("notice-error"))
                 assertTrue(page.contains(professor.name))
                 assertTrue(page.contains(professor.campus))
-                assertTrue(page.contains("/api/images/retained.png"))
+                assertTrue(page.contains("retained.png"))
             }
         }
         assertEquals("Design", service.getProfessor(professor.id).primaryMajor)
