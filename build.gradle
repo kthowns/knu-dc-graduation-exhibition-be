@@ -46,6 +46,9 @@ dependencies {
     // Postgres
     runtimeOnly 'org.postgresql:postgresql'
 
+    // Cloudflare R2 (S3-compatible API)
+    implementation 'software.amazon.awssdk:s3:2.59.2'
+
     // Security
     implementation 'org.springframework.boot:spring-boot-starter-security'
     implementation 'org.springframework.boot:spring-boot-starter-session-data-redis'

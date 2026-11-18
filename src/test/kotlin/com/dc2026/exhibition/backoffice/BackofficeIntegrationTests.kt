@@ -30,6 +30,8 @@ import java.nio.file.Files
 import java.nio.file.Path
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
 import org.springframework.test.context.ActiveProfiles
+import org.springframework.test.context.bean.override.mockito.MockitoBean
+import software.amazon.awssdk.services.s3.S3Client
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get as mockGet
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
@@ -63,6 +65,9 @@ import kotlin.test.assertTrue
 @ActiveProfiles("integration")
 @Import(PostgreSqlTestConfiguration::class)
 class BackofficeIntegrationTests {
+    @MockitoBean
+    private lateinit var s3Client: S3Client
+
     @Autowired private lateinit var users: UserJpaRepository
     @Autowired private lateinit var em: EntityManager
     @Autowired private lateinit var encoder: PasswordEncoder

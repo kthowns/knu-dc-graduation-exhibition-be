@@ -10,6 +10,14 @@ app:
   hashtag-cleanup:
     cron: "-"
 
+
+storage:
+  r2:
+    endpoint: http://127.0.0.1:1
+    bucket: test-images
+    access-key-id: test-access-key
+    secret-access-key: test-secret-key
+
 jwt:
   secret: integration-tests-only-secret-key-at-least-32-bytes-long
   access-token-expiration: 3600000
