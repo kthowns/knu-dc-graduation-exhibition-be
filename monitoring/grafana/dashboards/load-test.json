@@ -629,6 +629,290 @@
       }
     },
     {
+      "id": 25,
+      "title": "HTTP 5xx by endpoint",
+      "description": "Top 10 method, URI template and status combinations by estimated error count in the selected range. Requests includes all statuses at the endpoint. Error ratio divides the row's errors by those requests. Actuator excluded.",
+      "type": "table",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 39,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "label_replace(topk(10, sum by (method, uri, status) (increase(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"5..\"}[$__range])) > 0), \"stat\", \"Errors\", \"status\", \".*\")",
+          "instant": true,
+          "format": "time_series",
+          "range": false,
+          "legendFormat": "{{method}} {{uri}} {{status}} {{stat}}"
+        },
+        {
+          "refId": "B",
+          "expr": "label_replace((topk(10, sum by (method, uri, status) (increase(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"5..\"}[$__range])) > 0) > bool 0) * on (method, uri) group_left (sum by (method, uri) (increase(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range]))), \"stat\", \"Requests\", \"status\", \".*\")",
+          "instant": true,
+          "format": "time_series",
+          "range": false,
+          "legendFormat": "{{method}} {{uri}} {{status}} {{stat}}"
+        },
+        {
+          "refId": "C",
+          "expr": "label_replace(topk(10, sum by (method, uri, status) (increase(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"5..\"}[$__range])) > 0) / on (method, uri) group_left (sum by (method, uri) (increase(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])) > 0), \"stat\", \"Error ratio\", \"status\", \".*\")",
+          "instant": true,
+          "format": "time_series",
+          "range": false,
+          "legendFormat": "{{method}} {{uri}} {{status}} {{stat}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Errors"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Requests"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Error ratio"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Errors",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns",
+            "valueLabel": "stat"
+          }
+        },
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "method",
+                "uri",
+                "status",
+                "Errors",
+                "Requests",
+                "Error ratio"
+              ]
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "method": 0,
+              "uri": 1,
+              "status": 2,
+              "Errors": 3,
+              "Requests": 4,
+              "Error ratio": 5
+            },
+            "renameByName": {
+              "method": "Method",
+              "uri": "URI",
+              "status": "Status"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "title": "HTTP 4xx by endpoint",
+      "description": "Top 10 method, URI template and status combinations by estimated error count in the selected range. Requests includes all statuses at the endpoint. Error ratio divides the row's errors by those requests. Actuator excluded.",
+      "type": "table",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 39,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "label_replace(topk(10, sum by (method, uri, status) (increase(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"4..\"}[$__range])) > 0), \"stat\", \"Errors\", \"status\", \".*\")",
+          "instant": true,
+          "format": "time_series",
+          "range": false,
+          "legendFormat": "{{method}} {{uri}} {{status}} {{stat}}"
+        },
+        {
+          "refId": "B",
+          "expr": "label_replace((topk(10, sum by (method, uri, status) (increase(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"4..\"}[$__range])) > 0) > bool 0) * on (method, uri) group_left (sum by (method, uri) (increase(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range]))), \"stat\", \"Requests\", \"status\", \".*\")",
+          "instant": true,
+          "format": "time_series",
+          "range": false,
+          "legendFormat": "{{method}} {{uri}} {{status}} {{stat}}"
+        },
+        {
+          "refId": "C",
+          "expr": "label_replace(topk(10, sum by (method, uri, status) (increase(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"4..\"}[$__range])) > 0) / on (method, uri) group_left (sum by (method, uri) (increase(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])) > 0), \"stat\", \"Error ratio\", \"status\", \".*\")",
+          "instant": true,
+          "format": "time_series",
+          "range": false,
+          "legendFormat": "{{method}} {{uri}} {{status}} {{stat}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Errors"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Requests"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Error ratio"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Errors",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns",
+            "valueLabel": "stat"
+          }
+        },
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "method",
+                "uri",
+                "status",
+                "Errors",
+                "Requests",
+                "Error ratio"
+              ]
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "method": 0,
+              "uri": 1,
+              "status": 2,
+              "Errors": 3,
+              "Requests": 4,
+              "Error ratio": 5
+            },
+            "renameByName": {
+              "method": "Method",
+              "uri": "URI",
+              "status": "Status"
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": 13,
       "title": "Requests by endpoint — ordered by p99",
       "type": "table",
@@ -638,7 +922,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 39,
+        "y": 48,
         "w": 24,
         "h": 9
       },
@@ -785,7 +1069,7 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 48,
+        "y": 57,
         "w": 24,
         "h": 1
       },
@@ -801,7 +1085,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 49,
+        "y": 58,
         "w": 12,
         "h": 8
       },
@@ -850,7 +1134,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 49,
+        "y": 58,
         "w": 12,
         "h": 8
       },
@@ -904,7 +1188,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 57,
+        "y": 66,
         "w": 12,
         "h": 8
       },
@@ -952,7 +1236,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 57,
+        "y": 66,
         "w": 12,
         "h": 8
       },
@@ -1006,7 +1290,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 65,
+        "y": 74,
         "w": 8,
         "h": 5
       },
@@ -1048,7 +1332,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 65,
+        "y": 74,
         "w": 8,
         "h": 5
       },
@@ -1090,7 +1374,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 65,
+        "y": 74,
         "w": 8,
         "h": 5
       },
@@ -1129,7 +1413,7 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 70,
+        "y": 79,
         "w": 24,
         "h": 1
       },
@@ -1145,7 +1429,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 71,
+        "y": 80,
         "w": 12,
         "h": 7
       },
@@ -1189,7 +1473,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 71,
+        "y": 80,
         "w": 12,
         "h": 7
       },

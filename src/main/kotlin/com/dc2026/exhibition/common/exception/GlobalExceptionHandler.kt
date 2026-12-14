@@ -9,10 +9,17 @@ import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.HttpRequestMethodNotSupportedException
+import org.springframework.web.servlet.resource.NoResourceFoundException
 
 
 @RestControllerAdvice
 class GlobalExceptionHandler {
+    @ExceptionHandler(NoResourceFoundException::class)
+    fun resourceNotFound(): ResponseEntity<ErrorResponse> {
+        val code = CommonErrorCode.RESOURCE_NOT_FOUND
+        return ResponseEntity.status(code.httpStatus()).body(ErrorResponse.from(code))
+    }
+
     @ExceptionHandler(HttpRequestMethodNotSupportedException::class)
     fun methodNotAllowed(): ResponseEntity<ErrorResponse> =
         ResponseEntity.status(405).body(ErrorResponse.from(CommonErrorCode.METHOD_NOT_ALLOWED))

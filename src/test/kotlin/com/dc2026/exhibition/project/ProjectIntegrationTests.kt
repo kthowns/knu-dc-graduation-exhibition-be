@@ -34,6 +34,7 @@ import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.context.WebApplicationContext
@@ -57,6 +58,13 @@ class ProjectIntegrationTests {
     @Autowired private lateinit var jdbc: JdbcTemplate
     @Autowired private lateinit var em: EntityManager
     private lateinit var mvc: MockMvc
+
+    @Test
+    fun `unknown API route returns the standard not found response`() {
+        mvc.perform(get("/api/v1/missing-route"))
+            .andExpect(status().isNotFound)
+            .andExpect(jsonPath("$.errorCode").value("COMMON_0004"))
+    }
     private val actorId = UUID.randomUUID()
     private val videoId = "dQw4w9WgXcQ"
     private fun admin() = UsernamePasswordAuthenticationToken.authenticated(

@@ -716,6 +716,290 @@
       "description": "Trend within the selected time range. Aggregation uses $__rate_interval, which adapts to graph resolution and the Prometheus scrape interval."
     },
     {
+      "id": 82,
+      "title": "HTTP 5xx by endpoint",
+      "description": "Top 10 method, URI template and status combinations by estimated error count in the selected range. Requests includes all statuses at the endpoint. Error ratio divides the row's errors by those requests. Actuator excluded.",
+      "type": "table",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "label_replace(topk(10, sum by (method, uri, status) (increase(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"5..\"}[$__range])) > 0), \"stat\", \"Errors\", \"status\", \".*\")",
+          "instant": true,
+          "format": "time_series",
+          "range": false,
+          "legendFormat": "{{method}} {{uri}} {{status}} {{stat}}"
+        },
+        {
+          "refId": "B",
+          "expr": "label_replace((topk(10, sum by (method, uri, status) (increase(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"5..\"}[$__range])) > 0) > bool 0) * on (method, uri) group_left (sum by (method, uri) (increase(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range]))), \"stat\", \"Requests\", \"status\", \".*\")",
+          "instant": true,
+          "format": "time_series",
+          "range": false,
+          "legendFormat": "{{method}} {{uri}} {{status}} {{stat}}"
+        },
+        {
+          "refId": "C",
+          "expr": "label_replace(topk(10, sum by (method, uri, status) (increase(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"5..\"}[$__range])) > 0) / on (method, uri) group_left (sum by (method, uri) (increase(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])) > 0), \"stat\", \"Error ratio\", \"status\", \".*\")",
+          "instant": true,
+          "format": "time_series",
+          "range": false,
+          "legendFormat": "{{method}} {{uri}} {{status}} {{stat}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Errors"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Requests"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Error ratio"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Errors",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns",
+            "valueLabel": "stat"
+          }
+        },
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "method",
+                "uri",
+                "status",
+                "Errors",
+                "Requests",
+                "Error ratio"
+              ]
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "method": 0,
+              "uri": 1,
+              "status": 2,
+              "Errors": 3,
+              "Requests": 4,
+              "Error ratio": 5
+            },
+            "renameByName": {
+              "method": "Method",
+              "uri": "URI",
+              "status": "Status"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 83,
+      "title": "HTTP 4xx by endpoint",
+      "description": "Top 10 method, URI template and status combinations by estimated error count in the selected range. Requests includes all statuses at the endpoint. Error ratio divides the row's errors by those requests. Actuator excluded.",
+      "type": "table",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 28,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "label_replace(topk(10, sum by (method, uri, status) (increase(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"4..\"}[$__range])) > 0), \"stat\", \"Errors\", \"status\", \".*\")",
+          "instant": true,
+          "format": "time_series",
+          "range": false,
+          "legendFormat": "{{method}} {{uri}} {{status}} {{stat}}"
+        },
+        {
+          "refId": "B",
+          "expr": "label_replace((topk(10, sum by (method, uri, status) (increase(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"4..\"}[$__range])) > 0) > bool 0) * on (method, uri) group_left (sum by (method, uri) (increase(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range]))), \"stat\", \"Requests\", \"status\", \".*\")",
+          "instant": true,
+          "format": "time_series",
+          "range": false,
+          "legendFormat": "{{method}} {{uri}} {{status}} {{stat}}"
+        },
+        {
+          "refId": "C",
+          "expr": "label_replace(topk(10, sum by (method, uri, status) (increase(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\",status=~\"4..\"}[$__range])) > 0) / on (method, uri) group_left (sum by (method, uri) (increase(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__range])) > 0), \"stat\", \"Error ratio\", \"status\", \".*\")",
+          "instant": true,
+          "format": "time_series",
+          "range": false,
+          "legendFormat": "{{method}} {{uri}} {{status}} {{stat}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Errors"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Requests"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Error ratio"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Errors",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "columns",
+            "valueLabel": "stat"
+          }
+        },
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "method",
+                "uri",
+                "status",
+                "Errors",
+                "Requests",
+                "Error ratio"
+              ]
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "method": 0,
+              "uri": 1,
+              "status": 2,
+              "Errors": 3,
+              "Requests": 4,
+              "Error ratio": 5
+            },
+            "renameByName": {
+              "method": "Method",
+              "uri": "URI",
+              "status": "Status"
+            }
+          }
+        }
+      ]
+    },
+    {
       "title": "Diagnostics — expand when investigating",
       "type": "row",
       "collapsed": true,
@@ -730,7 +1014,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 29,
+            "y": 38,
             "w": 8,
             "h": 4
           },
@@ -773,7 +1057,7 @@
           },
           "gridPos": {
             "x": 8,
-            "y": 29,
+            "y": 38,
             "w": 8,
             "h": 4
           },
@@ -816,7 +1100,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 33,
+            "y": 42,
             "w": 24,
             "h": 8
           },
@@ -965,7 +1249,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 41,
+            "y": 50,
             "w": 12,
             "h": 8
           },
@@ -1014,7 +1298,7 @@
           },
           "gridPos": {
             "x": 12,
-            "y": 41,
+            "y": 50,
             "w": 12,
             "h": 8
           },
@@ -1063,7 +1347,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 49,
+            "y": 58,
             "w": 12,
             "h": 8
           },
@@ -1107,7 +1391,7 @@
           },
           "gridPos": {
             "x": 12,
-            "y": 49,
+            "y": 58,
             "w": 12,
             "h": 8
           },
@@ -1161,7 +1445,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 57,
+            "y": 66,
             "w": 8,
             "h": 4
           },
@@ -1204,7 +1488,7 @@
           },
           "gridPos": {
             "x": 8,
-            "y": 57,
+            "y": 66,
             "w": 8,
             "h": 4
           },
@@ -1247,7 +1531,7 @@
           },
           "gridPos": {
             "x": 16,
-            "y": 57,
+            "y": 66,
             "w": 8,
             "h": 4
           },
@@ -1290,7 +1574,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 61,
+            "y": 70,
             "w": 12,
             "h": 8
           },
@@ -1318,7 +1602,7 @@
       ],
       "gridPos": {
         "x": 0,
-        "y": 28,
+        "y": 37,
         "w": 24,
         "h": 1
       },
@@ -1339,7 +1623,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 30,
+            "y": 39,
             "w": 6,
             "h": 4
           },
@@ -1382,7 +1666,7 @@
           },
           "gridPos": {
             "x": 6,
-            "y": 30,
+            "y": 39,
             "w": 6,
             "h": 4
           },
@@ -1425,7 +1709,7 @@
           },
           "gridPos": {
             "x": 12,
-            "y": 30,
+            "y": 39,
             "w": 6,
             "h": 4
           },
@@ -1468,7 +1752,7 @@
           },
           "gridPos": {
             "x": 18,
-            "y": 30,
+            "y": 39,
             "w": 6,
             "h": 4
           },
@@ -1511,7 +1795,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 34,
+            "y": 43,
             "w": 12,
             "h": 8
           },
@@ -1542,7 +1826,7 @@
           },
           "gridPos": {
             "x": 12,
-            "y": 34,
+            "y": 43,
             "w": 12,
             "h": 8
           },
@@ -1573,7 +1857,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 42,
+            "y": 51,
             "w": 12,
             "h": 8
           },
@@ -1609,7 +1893,7 @@
           },
           "gridPos": {
             "x": 12,
-            "y": 42,
+            "y": 51,
             "w": 12,
             "h": 8
           },
@@ -1649,7 +1933,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 50,
+            "y": 59,
             "w": 12,
             "h": 8
           },
@@ -1685,7 +1969,7 @@
           },
           "gridPos": {
             "x": 12,
-            "y": 50,
+            "y": 59,
             "w": 12,
             "h": 8
           },
@@ -1721,7 +2005,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 58,
+            "y": 67,
             "w": 12,
             "h": 8
           },
@@ -1761,7 +2045,7 @@
           },
           "gridPos": {
             "x": 12,
-            "y": 58,
+            "y": 67,
             "w": 12,
             "h": 8
           },
@@ -1796,7 +2080,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 66,
+            "y": 75,
             "w": 12,
             "h": 8
           },
@@ -1836,7 +2120,7 @@
           },
           "gridPos": {
             "x": 12,
-            "y": 66,
+            "y": 75,
             "w": 12,
             "h": 8
           },
@@ -1866,7 +2150,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 74,
+            "y": 83,
             "w": 12,
             "h": 8
           },
@@ -1896,7 +2180,7 @@
           },
           "gridPos": {
             "x": 12,
-            "y": 74,
+            "y": 83,
             "w": 12,
             "h": 8
           },
@@ -1926,7 +2210,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 82,
+            "y": 91,
             "w": 12,
             "h": 8
           },
@@ -1961,7 +2245,7 @@
           },
           "gridPos": {
             "x": 12,
-            "y": 82,
+            "y": 91,
             "w": 12,
             "h": 8
           },
@@ -2001,7 +2285,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 90,
+            "y": 99,
             "w": 12,
             "h": 8
           },
@@ -2041,7 +2325,7 @@
           },
           "gridPos": {
             "x": 12,
-            "y": 90,
+            "y": 99,
             "w": 12,
             "h": 8
           },
@@ -2071,7 +2355,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 98,
+            "y": 107,
             "w": 12,
             "h": 8
           },
@@ -2106,7 +2390,7 @@
           },
           "gridPos": {
             "x": 12,
-            "y": 98,
+            "y": 107,
             "w": 12,
             "h": 8
           },
@@ -2141,7 +2425,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 106,
+            "y": 115,
             "w": 12,
             "h": 8
           },
@@ -2171,7 +2455,7 @@
           },
           "gridPos": {
             "x": 12,
-            "y": 106,
+            "y": 115,
             "w": 12,
             "h": 8
           },
@@ -2201,7 +2485,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 114,
+            "y": 123,
             "w": 24,
             "h": 8
           },
@@ -2256,7 +2540,7 @@
       ],
       "gridPos": {
         "x": 0,
-        "y": 29,
+        "y": 38,
         "w": 24,
         "h": 1
       },
@@ -2277,7 +2561,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 32,
+            "y": 41,
             "w": 6,
             "h": 4
           },
@@ -2320,7 +2604,7 @@
           },
           "gridPos": {
             "x": 6,
-            "y": 32,
+            "y": 41,
             "w": 6,
             "h": 4
           },
@@ -2364,7 +2648,7 @@
           },
           "gridPos": {
             "x": 12,
-            "y": 32,
+            "y": 41,
             "w": 6,
             "h": 4
           },
@@ -2407,7 +2691,7 @@
           },
           "gridPos": {
             "x": 18,
-            "y": 32,
+            "y": 41,
             "w": 6,
             "h": 4
           },
@@ -2450,7 +2734,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 36,
+            "y": 45,
             "w": 6,
             "h": 4
           },
@@ -2493,7 +2777,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 41,
+            "y": 50,
             "w": 6,
             "h": 4
           },
@@ -2536,7 +2820,7 @@
           },
           "gridPos": {
             "x": 6,
-            "y": 41,
+            "y": 50,
             "w": 6,
             "h": 4
           },
@@ -2579,7 +2863,7 @@
           },
           "gridPos": {
             "x": 12,
-            "y": 41,
+            "y": 50,
             "w": 6,
             "h": 4
           },
@@ -2622,7 +2906,7 @@
           },
           "gridPos": {
             "x": 18,
-            "y": 41,
+            "y": 50,
             "w": 6,
             "h": 4
           },
@@ -2665,7 +2949,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 45,
+            "y": 54,
             "w": 6,
             "h": 4
           },
@@ -2708,7 +2992,7 @@
           },
           "gridPos": {
             "x": 6,
-            "y": 45,
+            "y": 54,
             "w": 6,
             "h": 4
           },
@@ -2751,7 +3035,7 @@
           },
           "gridPos": {
             "x": 12,
-            "y": 45,
+            "y": 54,
             "w": 6,
             "h": 4
           },
@@ -2794,7 +3078,7 @@
           },
           "gridPos": {
             "x": 18,
-            "y": 45,
+            "y": 54,
             "w": 6,
             "h": 4
           },
@@ -2837,7 +3121,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 49,
+            "y": 58,
             "w": 6,
             "h": 4
           },
@@ -2880,7 +3164,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 54,
+            "y": 63,
             "w": 12,
             "h": 8
           },
@@ -2910,7 +3194,7 @@
           },
           "gridPos": {
             "x": 12,
-            "y": 54,
+            "y": 63,
             "w": 12,
             "h": 8
           },
@@ -2945,7 +3229,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 62,
+            "y": 71,
             "w": 12,
             "h": 8
           },
@@ -2975,7 +3259,7 @@
           },
           "gridPos": {
             "x": 12,
-            "y": 62,
+            "y": 71,
             "w": 12,
             "h": 8
           },
@@ -3005,7 +3289,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 70,
+            "y": 79,
             "w": 12,
             "h": 8
           },
@@ -3035,7 +3319,7 @@
           },
           "gridPos": {
             "x": 12,
-            "y": 70,
+            "y": 79,
             "w": 12,
             "h": 8
           },
@@ -3065,7 +3349,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 78,
+            "y": 87,
             "w": 12,
             "h": 8
           },
@@ -3095,7 +3379,7 @@
           },
           "gridPos": {
             "x": 12,
-            "y": 78,
+            "y": 87,
             "w": 12,
             "h": 8
           },
@@ -3125,7 +3409,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 86,
+            "y": 95,
             "w": 12,
             "h": 8
           },
@@ -3155,7 +3439,7 @@
           },
           "gridPos": {
             "x": 12,
-            "y": 86,
+            "y": 95,
             "w": 12,
             "h": 8
           },
@@ -3185,7 +3469,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 94,
+            "y": 103,
             "w": 12,
             "h": 8
           },
@@ -3220,7 +3504,7 @@
           },
           "gridPos": {
             "x": 12,
-            "y": 94,
+            "y": 103,
             "w": 12,
             "h": 8
           },
@@ -3255,7 +3539,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 102,
+            "y": 111,
             "w": 12,
             "h": 8
           },
@@ -3279,7 +3563,7 @@
       ],
       "gridPos": {
         "x": 0,
-        "y": 30,
+        "y": 39,
         "w": 24,
         "h": 1
       },
