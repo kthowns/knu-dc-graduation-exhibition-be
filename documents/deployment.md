@@ -42,15 +42,13 @@
 - Nginx: 같은 네트워크 연결, upstream `dc-exhibition-api:8080`
 - Nginx: `/api/my-docs`, `/api/swagger-ui/`, `/api/api-spec`, `/api/api-spec/`, `/api/api-spec.yaml`을 경로를 유지하여 API로 전달. 기존 `/admin/` 라우팅도 유지
 - API 문서는 ADMIN 백오피스 세션만 허용. `.env`의 `API_DOCS_ENABLED=false`로 UI·명세 비활성화 가능
-- Nginx: `/api/images/` 요청도 API로 전달
-- 이미지 경로 전환: `/images/`는 FE로 전달하고 `/api/images/`는 경로를 유지하여 API로 전달. 배포 전 Nginx 라우팅을 반영
-- Flyway `V20261028_01`이 기존 로컬 이미지 URL을 `/api/images/`로 변경. 실제 업로드 파일 위치는 유지
+- 이미지 이전: 기존 로컬 파일은 파일 키를 유지해 R2로 복사한다. Flyway `V20261118_01`은 DB에 저장된 기존 `/api/images/` 접두사를 제거해 파일 키로 변환한다.
 - 서버 GHCR 로그인: 배포 스크립트에서 자동 실행
 - main 브랜치 보호: `Test` 필수 검사 등록
 
 ## 배포 실행
 
-- SCP: `compose.prod.yml`, `.env` 업로드. `.env`는 매 배포마다 갱신
+- SCP: `compose.prod.yml`, `monitoring/`, `.env` 업로드. `.env`는 매 배포마다 갱신
 - SSH: `scripts/deploy.sh` 실행 → sudo로 GHCR 로그인 → 이미지 pull → Compose 실행
 
 ```bash
@@ -60,7 +58,7 @@ compose up -d --wait --wait-timeout 300
 
 - API·DB·Redis: `dc-exhibition-be-net`만 사용, 호스트 포트 미공개
 - 이미지: `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_CDN_BASE_URL` 설정
-- 업로드 디렉토리: 배포 스크립트에서 생성, 앱 UID·GID `10001`에 쓰기 권한 부여
+- 모니터링 설정 반영: Compose 실행 후 Prometheus에 SIGHUP을 보내고 Grafana를 재시작
 - ERROR 로그: `WORK_DIRECTORY/logs/`를 `/app/logs`에 연결, 배포 스크립트에서 앱 UID·GID `10001` 소유·0700 권한으로 생성
 - DB: named volume 사용, `pg_isready` 확인
 - Redis: `redis:7.4-alpine`, 비밀번호 인증, `redis-cli ping` 확인 후 API 시작. AOF와 `redis-data` named volume 사용
