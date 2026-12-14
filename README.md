@@ -4,7 +4,7 @@
 
 백오피스를 통해 디자이너와 작품을 관리할 수 있으며, 디자이너가 본인의 작품/소개/이미지 등을 직접 수정할 수 있는 IAM(Identity and Access Management) 형태의 관리 기능을 포함합니다.
 
-[(프론트엔드 Repository)](https://github.com/kthowns/dc-exhibition-fe)
+[(프론트엔드 Repository)](https://github.com/kthowns/knu-dc-graduation-exhibition-fe)
 
 ### 🔗 Quick Links
 
