@@ -50,8 +50,9 @@
 
 - 부하 생성 도구: k6
 - 실행 방식: 별도의 상시 부하 파이프라인, k6 Remote Write, 테스트 실행 서비스 없이 필요한 시점에 k6를 일시적(단발성·수동)으로 실행. 실행 시점의 k6 결과와 Grafana `Exhibition Load Test` 대시보드를 함께 확인
-  - 로컬 스택 실행: `docker compose --env-file .env -f compose.local.yml up -d`
-  - k6 일시 실행: `docker compose --env-file .env -f compose.local.yml run --rm k6 run /scripts/<script>.js`
+  - 로컬 스택 실행: `./scripts/run-local.sh` (또는 `docker compose --env-file .env -f compose.local.yml up -d`)
+  - k6 일시 실행 (Git Bash/WSL): `./load-test/run.sh <script>.js`
+  - k6 직접 실행 (PowerShell 등, 로컬 스택 기동 후): `docker compose -f load-test/compose.load-test.yml run --rm k6 run /scripts/<script>.js`
 - 단계별 개별 실행: 사전 확인·부하·스파이크·스트레스 테스트는 한 번에 연속 실행하지 않고 단계별로 개별 실행해 이전 단계의 잔여 상태가 다음 측정에 영향을 주지 않도록 함
 - Production 부하 테스트는 실제 사용자 트래픽이 없는 시간대에 제한된 상한과 중단 기준을 두고 실행
 - 스파이크·스트레스 테스트는 Production과 유사한 별도 환경에서 실행
