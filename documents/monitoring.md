@@ -3,7 +3,7 @@
 - 운영·로컬 Docker API의 기존 `8080` 포트에서 메트릭 수집. 별도 관리 포트 없음
 - Spring Security는 GET `/actuator/health`, `/actuator/prometheus`를 인증 없이 허용하고 나머지 Actuator 경로는 기존 인증 유지
 - 운영 Nginx는 `/api`만 Spring Boot로 전달하는 기존 구성을 사용해 `/actuator` 외부 접근 차단
-- Prometheus는 15초 간격 수집, 최대 7일 또는 2GB 기준으로 보관. 실제 디스크 사용량에는 WAL 등 추가 공간 필요
+- Prometheus는 15초 간격 수집, 최대 30일 또는 2GB 기준으로 보관. 실제 디스크 사용량에는 WAL 등 추가 공간 필요
 - Grafana 데이터소스와 운영용 `Exhibition Operations`, 부하 테스트용 `Exhibition Load Test` 대시보드 자동 등록
 - 운영용 Service Health는 API·DB 상태·5xx 비율·p95·p99 카드 5개, Resource Utilization은 CPU·heap·DB 풀 사용률 게이지 3개 표시. 기본 시간 범위는 최근 6시간
 - Resource Utilization 아래 `Performance Summary`에 RPS·평균/p95/p99 응답시간·4xx/5xx 오류율·DB commit/rollback TPS 그래프를 2×2 배치. RPS는 전체 파랑·2xx/3xx 초록·4xx 노랑·5xx 빨강, 오류율도 4xx 노랑·5xx 빨강으로 구분
