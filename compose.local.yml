@@ -118,6 +118,16 @@ services:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
 
+  k6:
+    image: grafana/k6:0.56.0
+    profiles:
+      - load-test
+    working_dir: /scripts
+    environment:
+      BASE_URL: ${LOAD_TEST_BASE_URL:-http://dc-exhibition-api:8080}
+    volumes:
+      - ./scripts/load-test:/scripts:ro
+
 volumes:
   prometheus-data:
   grafana-data:
