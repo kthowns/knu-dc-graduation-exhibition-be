@@ -32,4 +32,4 @@ if [[ -z "${LOAD_TEST_BASE_URL:-}" ]]; then
   fi
 fi
 
-docker compose -f load-test/compose.load-test.yml run --rm k6 run "/scripts/${SCRIPT_NAME}" "$@"
+MSYS_NO_PATHCONV=1 docker compose -f load-test/compose.load-test.yml run --rm k6 run "${SCRIPT_NAME}" "$@"
