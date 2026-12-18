@@ -1,0 +1,15 @@
+services:
+  k6:
+    image: grafana/k6:0.56.0
+    working_dir: /scripts
+    environment:
+      BASE_URL: ${LOAD_TEST_BASE_URL:-http://dc-exhibition-api:8080}
+    volumes:
+      - ./scripts:/scripts:ro
+    networks:
+      - dc-exhibition-local
+
+networks:
+  dc-exhibition-local:
+    external: true
+    name: dc-exhibition-local_default
