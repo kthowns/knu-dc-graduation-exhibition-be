@@ -53,6 +53,7 @@
   - 로컬 스택 실행: `./scripts/run-local.sh` (또는 `docker compose --env-file .env -f compose.local.yml up -d`)
   - k6 일시 실행 (Git Bash/WSL): `./load-test/run.sh <script>.js`
   - k6 직접 실행 (PowerShell 등, 로컬 스택 기동 후): `docker compose -f load-test/compose.load-test.yml run --rm k6 run /scripts/<script>.js`
+  - 실행 스크립트: `smoke.js`(사전 확인), `load-projects.js`(작품 목록 단독), `load-mixed.js`(사용자 시나리오 혼합), `spike.js`(스파이크), `stress.js`(스트레스)
 - 단계별 개별 실행: 사전 확인·부하·스파이크·스트레스 테스트는 한 번에 연속 실행하지 않고 단계별로 개별 실행해 이전 단계의 잔여 상태가 다음 측정에 영향을 주지 않도록 함
 - Production 부하 테스트는 실제 사용자 트래픽이 없는 시간대에 제한된 상한과 중단 기준을 두고 실행
 - 스파이크·스트레스 테스트는 Production과 유사한 별도 환경에서 실행
@@ -62,6 +63,30 @@
 
 - 프론트엔드: Next.js 환경의 GA4(Google Analytics 4)
 - 백엔드: Prometheus, Grafana(`Exhibition Operations` · `Exhibition Load Test` 대시보드), Postgres Exporter
+
+## 스크립트 구성 및 실행 가이드
+
+- **스크립트 구조**
+  - `scripts/*.js` (진입점 5개): 단계별 부하 프로파일(RPS·유지 시간·합격/중단 기준)만 정의
+  - `scripts/lib/data.js`: 테스트 시작 시 1회(`setup`) 실제 API에서 유효한 UUID·페이지 수 자동 수집
+  - `scripts/lib/scenarios.js`: 작품 목록 단독 및 4개 사용자 여정(작품 45%·디자이너 25%·전시 소개/교수/위원회 15%·방명록 15%)의 실제 요청 로직
+  - `scripts/lib/config.js`: 공통 설정, 200 체크, 500ms 초과·4xx·5xx 커스텀 카운터, RPS 환산 유틸
+
+| 스크립트 | 프로파일 | 목적 |
+| --- | --- | --- |
+| `smoke.js` | 사전 확인 (1 RPS · 1분) | 연결, 200 응답, 4개 여정 정상 동작, Grafana 수집 확인 |
+| `load-projects.js` | 일반 부하 — 작품 목록 단독 (1→3 RPS · 12분) | 작품 목록 지연 재현 여부 확인 및 개선 전후 비교 기준 |
+| `load-mixed.js` | 일반 부하 — 사용자 시나리오 혼합 (1→3 RPS · 12분) | 실제 혼합 트래픽에서의 성능·자원 경합 확인 및 단독 결과 비교 |
+| `spike.js` | 스파이크 (3→10→3 RPS · 8분) | 급격한 부하 증가 시 지연·오류 및 복귀 후 회복 여부 확인 |
+| `stress.js` | 스트레스 (5→15→30→50 RPS · 최대 12분) | 단계별 한계·병목 탐색 (1분 실패율 1% 초과 시 자동 중단) |
+
+- **실행 방식 (`run.sh` 동작)**
+  - `dc-exhibition-api-local`이 이미 실행 중이면 `./scripts/run-local.sh`를 다시 호출하지 않아 불필요한 `--build` 생략
+  - 미실행 상태일 때만 `./scripts/run-local.sh`로 로컬 스택을 기동하고 `/actuator/health` 200 응답을 확인한 뒤 `k6` 일시 실행
+  - 테스트 종료 후 `--rm`으로 `k6` 컨테이너 자동 삭제
+- **결과 확인 기준 (k6 CLI vs Grafana 역할 분담)**
+  - **Grafana (`Exhibition Load Test`)**: 시계열 추이, 엔드포인트별 p95·p99 표, CPU·JVM Heap·GC·HikariCP·PostgreSQL TPS 등 병목 원인 분석 (워밍업 제외 구간 선택)
+  - **k6 CLI 요약**: Grafana에 잡히지 않는 클라이언트 측 필수 지표 확인 — `dropped_iterations == 0`(목표 부하 전달 여부), `checks` 100%(연결 실패·타임아웃 여부), `http_req_duration` p95·p99(네트워크 포함 체감 지연), `http_req_over_500ms`
 
 ## 측정 및 비교 원칙
 
