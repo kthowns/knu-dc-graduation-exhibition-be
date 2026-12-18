@@ -1,0 +1,113 @@
+{
+  "testScript": "load-projects.js",
+  "source": {
+    "type": "local-prometheus",
+    "prometheusUrl": "http://localhost:9090",
+    "grafanaSnapshotUrl": null
+  },
+  "timeRange": {
+    "fromUtc": "2026-12-18T13:51:30Z",
+    "toUtc": "2026-12-18T14:04:30Z",
+    "fromKst": "2026-12-18T22:51:30+09:00",
+    "toKst": "2026-12-18T23:04:30+09:00",
+    "window": "13m"
+  },
+  "summary": {
+    "totalRequests": 2075.04,
+    "http4xxCount": 0,
+    "http5xxCount": 0,
+    "avgRps": 2.6603,
+    "peakRps1mWindow": 3.0004,
+    "avgLatencyMs": 2.51,
+    "p95LatencyMs": 3.46,
+    "p99LatencyMs": 4.78,
+    "hikariTimeouts": 0
+  },
+  "endpoints": [
+    {
+      "method": "GET",
+      "uri": "/api/v1/projects",
+      "requests": 2075.04,
+      "rps": 2.6603,
+      "avgMs": 2.51,
+      "p95Ms": 3.46,
+      "p99Ms": 4.78,
+      "maxMs": 14.85,
+      "err4xx": 0.0,
+      "err5xx": 0.0
+    }
+  ],
+  "resources": {
+    "processCpuUsagePercent": {
+      "count": 53,
+      "min": 0.03,
+      "avg": 0.11,
+      "max": 0.34,
+      "last": 0.04
+    },
+    "jvmHeapUtilizationPercent": {
+      "count": 53,
+      "min": 3.49,
+      "avg": 6.0,
+      "max": 8.42,
+      "last": 6.22
+    },
+    "gcMaxPauseMs": {
+      "count": 53,
+      "min": 0.0,
+      "avg": 4.83,
+      "max": 7.0,
+      "last": 4.0
+    },
+    "hikariActiveConnections": {
+      "count": 53,
+      "min": 0.0,
+      "avg": 0.0,
+      "max": 0.0,
+      "last": 0.0
+    },
+    "hikariIdleConnections": {
+      "count": 53,
+      "min": 10.0,
+      "avg": 10.0,
+      "max": 10.0,
+      "last": 10.0
+    },
+    "hikariPendingConnections": {
+      "count": 53,
+      "min": 0.0,
+      "avg": 0.0,
+      "max": 0.0,
+      "last": 0.0
+    },
+    "hikariMaxConnections": 10.0,
+    "hikariAcquireTimeMaxMs": {
+      "count": 53,
+      "min": 0.0,
+      "avg": 0.55,
+      "max": 0.73,
+      "last": 0.28
+    },
+    "postgresActiveConnections": {
+      "count": 53,
+      "min": 11.0,
+      "avg": 11.0,
+      "max": 11.0,
+      "last": 11.0
+    },
+    "postgresCommitTps": {
+      "count": 53,
+      "min": 2.18,
+      "avg": 6.46,
+      "max": 8.0,
+      "last": 2.18
+    },
+    "postgresRollbackTps": {
+      "count": 53,
+      "min": 0.0,
+      "avg": 0.0,
+      "max": 0.0,
+      "last": 0.0
+    }
+  }
+}
