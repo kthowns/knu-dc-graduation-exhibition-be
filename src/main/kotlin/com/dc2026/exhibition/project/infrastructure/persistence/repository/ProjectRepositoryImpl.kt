@@ -98,8 +98,8 @@ class ProjectRepositoryImpl(
         return PageImpl(content, pageable, count)
     }
 
-    override fun incrementViews(id: UUID): Long = query.update(project)
-        .set(project.views, project.views.add(1L))
+    override fun incrementViews(id: UUID, delta: Long): Long = query.update(project)
+        .set(project.views, project.views.add(delta))
         .where(
             project.id.eq(id), project.deletedAt.isNull,
             JPAExpressions.selectOne().from(designerEntity)

@@ -1,0 +1,293 @@
+{
+  "testScript": "smoke.js",
+  "source": {
+    "type": "local-prometheus",
+    "prometheusUrl": "http://127.0.0.1:9090",
+    "grafanaSnapshotUrl": null
+  },
+  "timeRange": {
+    "fromUtc": "2026-12-19T11:47:15Z",
+    "toUtc": "2026-12-19T11:49:15Z",
+    "fromKst": "2026-12-19T20:47:15+09:00",
+    "toKst": "2026-12-19T20:49:15+09:00",
+    "window": "120s"
+  },
+  "summary": {
+    "totalRequests": 52.58,
+    "http4xxCount": 0,
+    "http5xxCount": 0,
+    "avgRps": 0.4381,
+    "peakRps1mWindow": 1.0222,
+    "avgLatencyMs": 7.16,
+    "p95LatencyMs": 24.33,
+    "p99LatencyMs": 101.56,
+    "hikariTimeouts": 0
+  },
+  "endpoints": [
+    {
+      "method": "GET",
+      "uri": "/api/v1/projects/{projectId}",
+      "requests": 8.0,
+      "rps": 0.0667,
+      "avgMs": 18.85,
+      "p95Ms": 104.02,
+      "p99Ms": 110.28,
+      "maxMs": 93.77,
+      "err4xx": 0.0,
+      "err5xx": 0.0
+    },
+    {
+      "method": "GET",
+      "uri": "/api/v1/common-images/making-process",
+      "requests": 2.29,
+      "rps": 0.019,
+      "avgMs": 13.81,
+      "p95Ms": 27.4,
+      "p99Ms": 27.85,
+      "maxMs": 24.56,
+      "err4xx": 0.0,
+      "err5xx": 0.0
+    },
+    {
+      "method": "GET",
+      "uri": "/api/v1/common-images/exhibition-view",
+      "requests": 2.29,
+      "rps": 0.019,
+      "avgMs": 13.67,
+      "p95Ms": 27.4,
+      "p99Ms": 27.85,
+      "maxMs": 24.56,
+      "err4xx": 0.0,
+      "err5xx": 0.0
+    },
+    {
+      "method": "GET",
+      "uri": "/api/v1/designers/{designerId}",
+      "requests": 2.29,
+      "rps": 0.019,
+      "avgMs": 6.52,
+      "p95Ms": 8.25,
+      "p99Ms": 8.36,
+      "maxMs": 8.37,
+      "err4xx": 0.0,
+      "err5xx": 0.0
+    },
+    {
+      "method": "GET",
+      "uri": "/api/v1/professors",
+      "requests": 2.29,
+      "rps": 0.019,
+      "avgMs": 5.68,
+      "p95Ms": 6.85,
+      "p99Ms": 6.96,
+      "maxMs": 7.59,
+      "err4xx": 0.0,
+      "err5xx": 0.0
+    },
+    {
+      "method": "GET",
+      "uri": "/api/v1/projects",
+      "requests": 8.0,
+      "rps": 0.0667,
+      "avgMs": 4.82,
+      "p95Ms": 7.9,
+      "p99Ms": 8.29,
+      "maxMs": 9.87,
+      "err4xx": 0.0,
+      "err5xx": 0.0
+    },
+    {
+      "method": "GET",
+      "uri": "/api/v1/designers",
+      "requests": 2.29,
+      "rps": 0.019,
+      "avgMs": 4.52,
+      "p95Ms": 5.52,
+      "p99Ms": 5.58,
+      "maxMs": 8.75,
+      "err4xx": 0.0,
+      "err5xx": 0.0
+    },
+    {
+      "method": "GET",
+      "uri": "/api/v1/designers/{designerId}/contacts",
+      "requests": 2.29,
+      "rps": 0.019,
+      "avgMs": 4.32,
+      "p95Ms": 6.85,
+      "p99Ms": 6.96,
+      "maxMs": 5.97,
+      "err4xx": 0.0,
+      "err5xx": 0.0
+    },
+    {
+      "method": "GET",
+      "uri": "/api/v1/professors/{professorId}",
+      "requests": 2.29,
+      "rps": 0.019,
+      "avgMs": 3.91,
+      "p95Ms": 5.45,
+      "p99Ms": 5.56,
+      "maxMs": 4.59,
+      "err4xx": 0.0,
+      "err5xx": 0.0
+    },
+    {
+      "method": "GET",
+      "uri": "/api/v1/designers/{designerId}/icons",
+      "requests": 2.29,
+      "rps": 0.019,
+      "avgMs": 3.85,
+      "p95Ms": 5.45,
+      "p99Ms": 5.56,
+      "maxMs": 5.42,
+      "err4xx": 0.0,
+      "err5xx": 0.0
+    },
+    {
+      "method": "GET",
+      "uri": "/api/v1/professors/{professorId}/contacts",
+      "requests": 2.29,
+      "rps": 0.019,
+      "avgMs": 3.84,
+      "p95Ms": 5.45,
+      "p99Ms": 5.56,
+      "maxMs": 4.57,
+      "err4xx": 0.0,
+      "err5xx": 0.0
+    },
+    {
+      "method": "GET",
+      "uri": "/api/v1/guestbooks",
+      "requests": 2.29,
+      "rps": 0.019,
+      "avgMs": 3.73,
+      "p95Ms": 4.16,
+      "p99Ms": 4.19,
+      "maxMs": 3.9,
+      "err4xx": 0.0,
+      "err5xx": 0.0
+    },
+    {
+      "method": "GET",
+      "uri": "/api/v1/committee-teams/{teamId}/members",
+      "requests": 2.29,
+      "rps": 0.019,
+      "avgMs": 3.35,
+      "p95Ms": 5.45,
+      "p99Ms": 5.56,
+      "maxMs": 4.6,
+      "err4xx": 0.0,
+      "err5xx": 0.0
+    },
+    {
+      "method": "GET",
+      "uri": "/api/v1/hashtags",
+      "requests": 1.14,
+      "rps": 0.0095,
+      "avgMs": 3.16,
+      "p95Ms": 3.48,
+      "p99Ms": 3.49,
+      "maxMs": 3.87,
+      "err4xx": 0.0,
+      "err5xx": 0.0
+    },
+    {
+      "method": "GET",
+      "uri": "/api/v1/committee-teams",
+      "requests": 2.29,
+      "rps": 0.019,
+      "avgMs": 3.03,
+      "p95Ms": 3.13,
+      "p99Ms": 3.14,
+      "maxMs": 3.19,
+      "err4xx": 0.0,
+      "err5xx": 0.0
+    },
+    {
+      "method": "GET",
+      "uri": "/api/v1/projects/{projectId}/files",
+      "requests": 8.0,
+      "rps": 0.0667,
+      "avgMs": 2.89,
+      "p95Ms": 4.07,
+      "p99Ms": 4.17,
+      "maxMs": 8.95,
+      "err4xx": 0.0,
+      "err5xx": 0.0
+    }
+  ],
+  "resources": {
+    "processCpuUsagePercent": {
+      "count": 9,
+      "min": 0.03,
+      "avg": 0.18,
+      "max": 0.63,
+      "last": 0.04
+    },
+    "jvmHeapUtilizationPercent": {
+      "count": 9,
+      "min": 4.08,
+      "avg": 5.2,
+      "max": 5.85,
+      "last": 5.85
+    },
+    "gcMaxPauseMs": {
+      "count": 9,
+      "min": 0.0,
+      "avg": 1.78,
+      "max": 4.0,
+      "last": 0.0
+    },
+    "hikariActiveConnections": {
+      "count": 9,
+      "min": 0.0,
+      "avg": 0.0,
+      "max": 0.0,
+      "last": 0.0
+    },
+    "hikariIdleConnections": {
+      "count": 9,
+      "min": 10.0,
+      "avg": 10.0,
+      "max": 10.0,
+      "last": 10.0
+    },
+    "hikariPendingConnections": {
+      "count": 9,
+      "min": 0.0,
+      "avg": 0.0,
+      "max": 0.0,
+      "last": 0.0
+    },
+    "hikariMaxConnections": 10.0,
+    "hikariAcquireTimeMaxMs": {
+      "count": 9,
+      "min": 0.01,
+      "avg": 0.44,
+      "max": 0.58,
+      "last": 0.58
+    },
+    "postgresActiveConnections": {
+      "count": 9,
+      "min": 12.0,
+      "avg": 12.0,
+      "max": 12.0,
+      "last": 12.0
+    },
+    "postgresCommitTps": {
+      "count": 9,
+      "min": 2.16,
+      "avg": 3.38,
+      "max": 4.96,
+      "last": 2.22
+    },
+    "postgresRollbackTps": {
+      "count": 9,
+      "min": 0.0,
+      "avg": 0.0,
+      "max": 0.0,
+      "last": 0.0
+    }
+  }
+}

@@ -1,6 +1,7 @@
 package com.dc2026.exhibition.project
 
 import com.dc2026.exhibition.auth.domain.model.UserRole
+import com.dc2026.exhibition.common.application.service.ViewCountFlushService
 import com.dc2026.exhibition.common.exception.BusinessException
 import com.dc2026.exhibition.common.model.AuthUser
 import com.dc2026.exhibition.designer.application.service.DesignerService
@@ -52,6 +53,7 @@ import kotlin.test.*
 class ProjectIntegrationTests {
     @Autowired private lateinit var service: ProjectService
     @Autowired private lateinit var cleanup: HashtagCleanupService
+    @Autowired private lateinit var viewCountFlush: ViewCountFlushService
     @Autowired private lateinit var transactions: PlatformTransactionManager
     @Autowired private lateinit var designers: DesignerService
     @Autowired private lateinit var context: WebApplicationContext
@@ -71,6 +73,7 @@ class ProjectIntegrationTests {
         AuthUser(actorId, UserRole.ADMIN), null, listOf(SimpleGrantedAuthority("ROLE_ADMIN"))
     )
     @BeforeEach fun setup() {
+        viewCountFlush.flush()
         com.dc2026.exhibition.support.persistSessionAdmin(context, actorId)
         TestSecurityContextHolder.clearContext()
         mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
@@ -114,41 +117,38 @@ class ProjectIntegrationTests {
         assertEquals(0L, views("projects", project.id))
         mvc.perform(get("/api/v1/projects/${project.id}"))
             .andExpect(status().isOk)
-            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.views").value(1))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.views").value(0))
         assertEquals(0L, views("designers", owner.id))
         mvc.perform(get("/api/v1/designers/${owner.id}")).andExpect(status().isOk)
+        viewCountFlush.flush()
         assertEquals(1L, views("designers", owner.id))
         assertEquals(1L, views("projects", project.id))
         mvc.perform(get("/admin/projects/${project.id}").with(authentication(admin()))).andExpect(status().isOk)
         mvc.perform(get("/admin/designers/${owner.id}").with(authentication(admin()))).andExpect(status().isOk)
+        viewCountFlush.flush()
         assertEquals(1L, views("designers", owner.id))
         assertEquals(1L, views("projects", project.id))
         mvc.perform(get("/api/v1/projects/${project.id}"))
             .andExpect(status().isOk)
-            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.views").value(2))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.views").value(1))
+        viewCountFlush.flush()
+        assertEquals(2L, views("projects", project.id))
     }
 
-    @Test fun `failed and rolled back public detail reads do not increase views`() {
+    @Test fun `failed public detail reads do not increase views`() {
         val owner = owner()
         val project = create(owner.id)
-        assertFailsWith<IllegalStateException> {
-            TransactionTemplate(transactions).execute {
-                designers.getPublicDesigner(owner.id)
-                service.getPublicProject(project.id)
-                error("rollback")
-            }
-        }
-        assertEquals(0L, jdbc.queryForObject("select views from designers where id = ?", Long::class.java, owner.id))
-        assertEquals(0L, service.getProject(project.id).views)
         val deleted = create(owner.id)
         asAdmin { service.delete(deleted.id, actorId) }
         mvc.perform(get("/api/v1/projects/${deleted.id}")).andExpect(status().isNotFound)
+        viewCountFlush.flush()
         assertEquals(0L, jdbc.queryForObject("select views from projects where id = ?", Long::class.java, deleted.id))
         jdbc.update("update designers set deleted_at = now() where id = ?", owner.id)
         for (path in listOf("/api/v1/projects/${project.id}", "/api/v1/designers/${owner.id}",
             "/api/v1/projects/${UUID.randomUUID()}", "/api/v1/designers/${UUID.randomUUID()}")) {
             mvc.perform(get(path)).andExpect(status().isNotFound)
         }
+        viewCountFlush.flush()
         assertEquals(0L, jdbc.queryForObject("select views from designers where id = ?", Long::class.java, owner.id))
         assertEquals(0L, jdbc.queryForObject("select views from projects where id = ?", Long::class.java, project.id))
     }
@@ -167,6 +167,7 @@ class ProjectIntegrationTests {
                 em.flush()
             }
         }
+        viewCountFlush.flush()
         assertEquals(1L, jdbc.queryForObject("select views from designers where id = ?", Long::class.java, owner.id))
         assertEquals(1L, service.getProject(project.id).views)
         assertEquals("변경한 소개", designers.getDesigner(owner.id).description)
@@ -181,16 +182,16 @@ class ProjectIntegrationTests {
         val start = CountDownLatch(1)
         val pool = Executors.newFixedThreadPool(count)
         try {
-            val reads = (1..count).map { pool.submit<Long> {
+            val reads = (1..count).map { pool.submit {
                 ready.countDown()
                 check(start.await(10, TimeUnit.SECONDS))
-                val views = service.getPublicProject(project.id).views
+                service.getPublicProject(project.id)
                 designers.getPublicDesigner(owner.id)
-                views
             } }
             assertTrue(ready.await(10, TimeUnit.SECONDS))
             start.countDown()
-            assertEquals((1L..count.toLong()).toList(), reads.map { it.get(30, TimeUnit.SECONDS) }.sorted())
+            reads.forEach { it.get(30, TimeUnit.SECONDS) }
+            viewCountFlush.flush()
             assertEquals(count.toLong(), service.getProject(project.id).views)
             assertEquals(count.toLong(), jdbc.queryForObject("select views from designers where id = ?", Long::class.java, owner.id))
         } finally { start.countDown(); pool.shutdownNow() }

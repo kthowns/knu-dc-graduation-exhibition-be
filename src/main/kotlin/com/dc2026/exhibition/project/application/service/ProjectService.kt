@@ -4,6 +4,9 @@ import com.dc2026.exhibition.common.model.isImageFileKey
 import com.dc2026.exhibition.common.dto.PageResponse
 import com.dc2026.exhibition.common.exception.BusinessException
 import com.dc2026.exhibition.common.exception.CommonErrorCode
+import com.dc2026.exhibition.common.event.ViewRecordedEvent
+import com.dc2026.exhibition.common.port.ViewTarget
+import org.springframework.context.ApplicationEventPublisher
 import com.dc2026.exhibition.designer.application.repository.DesignerRepository
 import com.dc2026.exhibition.project.application.repository.ProjectRepository
 import com.dc2026.exhibition.project.application.repository.HashtagUsageRepository
@@ -28,7 +31,8 @@ import com.dc2026.exhibition.auth.application.service.BackofficeAccess
 @Service
 @Transactional(readOnly = true)
 class ProjectService(private val repository: ProjectRepository, private val designers: DesignerRepository,
-                     private val access: BackofficeAccess, private val usage: HashtagUsageRepository) {
+                     private val access: BackofficeAccess, private val usage: HashtagUsageRepository,
+                     private val eventPublisher: ApplicationEventPublisher) {
     fun getProjects(page: Int, size: Int, designerId: UUID?, type: ProjectType?, sort: String = "title,asc",
                     keyword: String? = null, hashtagId: UUID? = null): PageResponse<ProjectSummaryResult> {
         if (keyword != null && keyword.length > 255) badRequest()
@@ -43,10 +47,10 @@ class ProjectService(private val repository: ProjectRepository, private val desi
         val property = if (sort.startsWith("views,")) "views" else "title"
         return PageResponse.of(repository.findResponses(pageable(page, size, Sort.by(direction, property)), designerId, type, normalizedKeyword, hashtagId))
     }
-    @Transactional
     fun getPublicProject(id: UUID): ProjectDetailResult {
-        if (repository.incrementViews(id) == 0L) notFound()
-        return getProject(id)
+        val detail = repository.findDetailResponse(id) ?: notFound()
+        eventPublisher.publishEvent(ViewRecordedEvent(ViewTarget.PROJECT, id))
+        return detail
     }
 
     fun getProject(id: UUID): ProjectDetailResult = repository.findDetailResponse(id) ?: notFound()

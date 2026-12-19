@@ -40,6 +40,9 @@ app:
       ends-at: ${GUESTBOOK_WRITING_ENDS_AT:2026-11-25T00:00:00+09:00}
   hashtag-cleanup:
     cron: ${HASHTAG_CLEANUP_CRON:-}
+  view-count:
+    flush-delay-ms: ${VIEW_COUNT_FLUSH_DELAY_MS:60000}
+    async-enabled: ${VIEW_COUNT_ASYNC_ENABLED:true}
 storage:
   r2:
     cdn-base-url: ${R2_CDN_BASE_URL}

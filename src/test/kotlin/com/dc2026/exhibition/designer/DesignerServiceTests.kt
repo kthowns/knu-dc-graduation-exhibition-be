@@ -4,6 +4,7 @@ import com.dc2026.exhibition.auth.application.service.BackofficeAccess
 import com.dc2026.exhibition.auth.application.service.DesignerAccountDeletion
 import com.dc2026.exhibition.common.exception.BusinessException
 import com.dc2026.exhibition.common.exception.CommonErrorCode
+import org.springframework.context.ApplicationEventPublisher
 import com.dc2026.exhibition.designer.application.repository.DesignerRepository
 import com.dc2026.exhibition.designer.application.service.DesignerService
 import com.dc2026.exhibition.designer.domain.entity.Designer
@@ -20,7 +21,8 @@ class DesignerServiceTests {
     private val projectDeletion = mock(DesignerProjectDeletion::class.java)
     private val accountDeletion = mock(DesignerAccountDeletion::class.java)
     private val access = mock(BackofficeAccess::class.java)
-    private val service = DesignerService(repository, projectDeletion, accountDeletion, access)
+    private val eventPublisher = mock(ApplicationEventPublisher::class.java)
+    private val service = DesignerService(repository, projectDeletion, accountDeletion, access, eventPublisher)
     private val designerId = UUID.randomUUID()
 
     @Test fun `backoffice detail includes ownership in the data query`() {
