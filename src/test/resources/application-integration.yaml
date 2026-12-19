@@ -9,6 +9,9 @@ spring:
 app:
   hashtag-cleanup:
     cron: "-"
+  view-count:
+    flush-delay-ms: 86400000
+    async-enabled: false
 
 
 storage:

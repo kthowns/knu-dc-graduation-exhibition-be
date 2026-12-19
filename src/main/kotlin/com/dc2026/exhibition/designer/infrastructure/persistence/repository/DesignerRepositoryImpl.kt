@@ -137,8 +137,8 @@ class DesignerRepositoryImpl(
         )
         .transform(GroupBy.groupBy(designer.id).`as`(designerProjection))[id]
 
-    override fun incrementViews(id: UUID): Long = query.update(designer)
-        .set(designer.views, designer.views.add(1L))
+    override fun incrementViews(id: UUID, delta: Long): Long = query.update(designer)
+        .set(designer.views, designer.views.add(delta))
         .where(designer.id.eq(id), designer.deletedAt.isNull).execute()
 
     override fun findDetailResponse(id: UUID, designerId: UUID?): DesignerDetailResult? {
