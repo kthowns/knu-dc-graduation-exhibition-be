@@ -99,6 +99,7 @@ services:
       - --storage.tsdb.retention.size=2GB
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus.rules.yml:/etc/prometheus/prometheus.rules.yml:ro
       - prometheus-data:/prometheus
     networks:
       - dc-exhibition-be-net
