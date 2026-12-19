@@ -3,6 +3,7 @@ package com.dc2026.exhibition.project
 import com.dc2026.exhibition.auth.application.service.BackofficeAccess
 import com.dc2026.exhibition.common.exception.BusinessException
 import com.dc2026.exhibition.common.exception.CommonErrorCode
+import org.springframework.context.ApplicationEventPublisher
 import com.dc2026.exhibition.designer.application.repository.DesignerRepository
 import com.dc2026.exhibition.designer.domain.entity.Designer
 import com.dc2026.exhibition.project.application.repository.HashtagUsageRepository
@@ -22,7 +23,8 @@ class ProjectServiceTests {
     private val designers = mock(DesignerRepository::class.java)
     private val access = mock(BackofficeAccess::class.java)
     private val usage = mock(HashtagUsageRepository::class.java)
-    private val service = ProjectService(repository, designers, access, usage)
+    private val eventPublisher = mock(ApplicationEventPublisher::class.java)
+    private val service = ProjectService(repository, designers, access, usage, eventPublisher)
     private val projectId = UUID.randomUUID()
     private val actorId = UUID.randomUUID()
 

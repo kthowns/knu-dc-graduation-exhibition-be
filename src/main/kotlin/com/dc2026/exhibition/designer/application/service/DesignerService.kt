@@ -3,6 +3,9 @@ package com.dc2026.exhibition.designer.application.service
 import com.dc2026.exhibition.common.dto.PageResponse
 import com.dc2026.exhibition.common.exception.BusinessException
 import com.dc2026.exhibition.common.exception.CommonErrorCode
+import com.dc2026.exhibition.common.event.ViewRecordedEvent
+import com.dc2026.exhibition.common.port.ViewTarget
+import org.springframework.context.ApplicationEventPublisher
 import com.dc2026.exhibition.designer.application.repository.DesignerRepository
 import com.dc2026.exhibition.designer.domain.entity.Designer
 import com.dc2026.exhibition.designer.domain.entity.DesignerContact
@@ -30,7 +33,8 @@ class DesignerService(
     private val repository: DesignerRepository,
     private val projectDeletion: DesignerProjectDeletion,
     private val accountDeletion: DesignerAccountDeletion,
-    private val access: BackofficeAccess
+    private val access: BackofficeAccess,
+    private val eventPublisher: ApplicationEventPublisher
 ) {
     fun getDesignerSummaries(
         page: Int, size: Int, majorType: DesignerMajorType?, keyword: String? = null, sort: String = "name,asc"
@@ -67,10 +71,10 @@ class DesignerService(
         ))
     }
 
-    @Transactional
     fun getPublicDesigner(designerId: UUID): DesignerDetailResult {
-        if (repository.incrementViews(designerId) == 0L) notFound()
-        return getDesigner(designerId)
+        val detail = repository.findDetailResponse(designerId) ?: notFound()
+        eventPublisher.publishEvent(ViewRecordedEvent(ViewTarget.DESIGNER, designerId))
+        return detail
     }
 
     fun getDesigner(designerId: UUID): DesignerDetailResult {
