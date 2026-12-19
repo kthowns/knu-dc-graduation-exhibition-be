@@ -1,0 +1,6 @@
+groups:
+  - name: exhibition_http_recording
+    interval: 15s
+    rules:
+      - record: exhibition:http_requests:rate1m
+        expr: sum by (job, instance) (rate(http_server_requests_seconds_count{job="exhibition",uri!~"/actuator.*"}[1m]))

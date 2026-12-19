@@ -44,7 +44,7 @@
 - 그래프는 같은 시간 범위와 공유 커서 사용. 엔드포인트 표는 RPS·평균·p95·p99를 제공하며 p99 내림차순으로 정렬
 - `RPS (Requests per Second)` 패널은 전체 파랑·2xx/3xx 초록·4xx 노랑·5xx 빨강으로 고정. 전체 RPS에는 오류 응답도 포함하며 각 선은 비율이 아닌 초당 완료 요청 수
 - HTTP 상세는 엔드포인트별 p95·p99 그래프를 좌우로 배치하고 method·URI 템플릿으로 구분. 오류 비율은 다음 행, API별 표는 그 아래에 배치
-- 요청·오류·타임아웃 수는 선택 시간 범위의 counter 증가량 추정값. `Peak RPS in selected range`는 짧은 구간으로 계산한 RPS를 선택 기간 안에서 15초 간격으로 평가한 최댓값. 수집·집계 간격에 따라 실제 요청 수나 순간 최대 처리량과 차이 가능
+- 요청·오류·타임아웃 수는 선택 시간 범위의 counter 증가량 추정값. `Peak RPS in selected range`는 15초마다 기록하는 1분 창 RPS Recording Rule(`exhibition:http_requests:rate1m`)의 선택 기간 최댓값을 표시하며, 규칙 적용 이전 구간은 `$__interval` 기반 서브쿼리로 fallback. 수집·집계 간격에 따라 실제 요청 수나 순간 최대 처리량과 차이 가능
 - 힙 그래프의 Eden·Old 비율은 각 풀 자체의 최대 용량이 아닌 전체 힙 최대 용량 대비 사용량으로 표시. 최대 용량이 -1인 풀의 잘못된 비율 계산 방지
 - 테스트를 수행한 시간 범위와 API instance·DB instance·Database를 선택. 기본 최근 30분, 화면 갱신 5초이며 실제 수집은 기존 15초 간격
 - 요약 카드·엔드포인트 표의 rate·histogram·증가량은 `$__range`로 선택 기간 전체를 집계. 최대 RPS 카드는 짧은 구간의 RPS 중 선택 기간 내 최댓값을 표시

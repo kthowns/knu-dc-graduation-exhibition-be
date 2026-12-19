@@ -213,7 +213,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max_over_time((sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])))[$__range:15s])",
+          "expr": "sum(max_over_time(exhibition:http_requests:rate1m{job=\"exhibition\",instance=~\"$jvm_instance\"}[$__range])) or max_over_time((sum(rate(http_server_requests_seconds_count{job=\"exhibition\",instance=~\"$jvm_instance\",uri!~\"/actuator.*\"}[$__rate_interval])))[$__range:$__interval])",
           "instant": true
         }
       ],
@@ -237,7 +237,7 @@
         "textMode": "auto",
         "orientation": "auto"
       },
-      "description": "Maximum of short-window RPS samples within the selected time range; the inner rate window uses $__rate_interval. Samples are evaluated every 15 seconds, so this is not an instantaneous peak."
+      "description": "Maximum 1-minute RPS within the selected time range from 15s recording rule (exhibition:http_requests:rate1m), falling back to dynamic $__interval subquery for earlier ranges."
     },
     {
       "id": 6,
